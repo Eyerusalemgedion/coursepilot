@@ -1,0 +1,77 @@
+# Feature Specifications — CoursePilot
+
+> Status: **Planned** unless marked. Specs are written in detail for Phase 1 (next to be built) and at outline level for later phases; each later phase gets its detail filled in before implementation starts.
+
+Common rules for every feature:
+- **Auth:** every page under `(app)` and every action requires a session; otherwise redirect to `/sign-in`.
+- **Ownership:** all reads/writes filtered by the session user's ID. Unknown or foreign IDs → "Not found".
+- **Validation:** Zod on the server; same schema drives form error messages.
+- **Errors:** field errors next to the field; other failures in a visible alert. Never show success unless the write committed.
+- **Empty states:** every list explains what it will show and links to the action that fills it.
+
+---
+
+## Phase 1
+
+### F1.1 Sign up (AUTH-1)
+- **Inputs:** name (1–100 chars, trimmed), email (valid, lower-cased), password (8–128 chars).
+- **Output:** new User + Account + Profile; session cookie; redirect to `/dashboard`.
+- **Errors:** invalid fields → per-field messages; email taken → "Could not create an account with these details"; server error → generic alert.
+- **Acceptance:**
+  - Given valid details, a user is created and lands on the dashboard signed in.
+  - Given an email already registered, no second user is created.
+  - The password is never stored in plain text (hash only, in `Account.password`).
+
+### F1.2 Sign in / sign out (AUTH-1, AUTH-2)
+- **Inputs:** email, password.
+- **Errors:** wrong email or password → one generic message.
+- **Acceptance:** valid credentials create a session; sign-out removes it and protected pages redirect to `/sign-in`.
+
+### F1.3 Protected app shell
+- Sidebar (desktop) / top bar with menu button (mobile): Dashboard, Academic, Learn, Library, Journal, History, Tasks, Settings. Links to modules not yet built show a "Coming soon" page that says the feature is planned — never fake data.
+- Skip-to-content link, visible focus rings, `<main id="main">` landmark.
+- **Acceptance:** unauthenticated visit to `/dashboard` redirects to `/sign-in`; keyboard user can reach main content with one Tab + Enter.
+
+### F1.4 Profile and preferences (AUTH-3, AUTH-4)
+- **Inputs:** display name (≤100), timezone (valid IANA zone), education level (enum, optional), theme (SYSTEM/LIGHT/DARK), AI autonomy (stored now, used in Phase 5).
+- **Acceptance:** saved values persist after reload; invalid timezone rejected on the server; user A cannot read or write user B's profile.
+
+### F1.5 Dashboard (DASH-1 … DASH-5)
+- Welcome message with the user's name and today's date in their timezone.
+- Two equal sections: **Academic overview** and **Personal learning overview**, with cards for each item in PRD §Dashboard.
+- Quick Capture and Record Learning buttons: shown, and link to "Coming soon" until Phases 3–4.
+- Each card shows a real empty state until its module exists. No hardcoded sample data.
+- **Acceptance:** a brand-new user sees only empty states and correct calls to action; layout works at 360px, 768px and 1280px.
+
+### F1.6 Site basics (polish items pulled into Phase 1 because they are cheap)
+- Custom 404 page, global error page, page titles and meta descriptions, favicon, `robots.txt`, sitemap for public pages, theme toggle.
+
+---
+
+## Phase 2 — Academic Hub (outline)
+- **Institutions/Programs/Years/Terms:** CRUD; delete blocked if children exist unless the user confirms cascade. Dates: `endDate ≥ startDate`.
+- **Courses:** CRUD; status transitions free; credits ≥ 0 with up to 2 decimals.
+- **Assignments/Assessments:** CRUD under a course; results user-entered only.
+- **Tasks & Calendar:** CRUD tasks; month/week/agenda views aggregating tasks, assignments, assessments; in-app reminders.
+- **Acceptance (shared):** cross-user ID tampering returns Not found (tested); deleting a course asks for confirmation and lists what will be removed.
+
+## Phase 3 — Learning Hub (outline)
+- **Learning Spaces, Goals, Topics:** CRUD; topic names unique per parent; understanding status changes only by user or approved AI action.
+- **Library:** file upload (max size configurable, allowed MIME list), URL capture with validation, manual entries; processing status visible; metadata editable.
+- **Errors:** oversized/unsupported file → clear message before upload; storage failure → resource not created.
+
+## Phase 4 — Learning History (outline)
+- **Journal:** create/edit activities with multi-links; edit history not required for MVP.
+- **Notes:** Markdown editor with preview; links to topics/resources/activities.
+- **Timeline/Topic history/Search:** paginated (cursor), filters combine with AND, full-text search over titles, descriptions, reflections, notes.
+- **Unresolved questions:** activities with `confusedBy` and no `questionResolvedAt`.
+
+## Phase 5 — AI Foundation (outline)
+- **Summaries:** only from extracted text we actually have; else return "content not accessible".
+- **Topic suggestions:** stored as `origin=AI` unconfirmed until accepted.
+- **Assistant:** retrieval over user's own records; each answer includes citations.
+- **Actions:** `AIAction` proposals; approve/reject UI; executed through normal services; full audit log.
+- **Acceptance:** an AI action cannot modify data before approval (tested); AI cannot create AssessmentResult (tested).
+
+## Phase 6 — Release (outline)
+- Data export (JSON), account deletion, security tests, responsive QA, error-handling review, privacy policy and terms pages, cookie notice only if non-essential cookies are introduced (auth cookies are essential), deployment.

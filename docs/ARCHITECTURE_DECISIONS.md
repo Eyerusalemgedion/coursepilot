@@ -1,0 +1,63 @@
+# Architecture Decision Records — CoursePilot
+
+Each decision is short: context, the choice, alternatives, and why. New decisions are appended; old ones are marked "Superseded" rather than deleted.
+
+---
+
+## ADR-001 Modular monolith on Next.js App Router
+- **Date:** 2026-12-10 · **Status:** Accepted
+- **Context:** One developer, early product, needs to ship and learn quickly.
+- **Decision:** A single Next.js 16 app containing UI, server actions and services, organized into feature modules under `src/modules/`.
+- **Alternatives:** Separate frontend + Express/Nest API; microservices.
+- **Why:** One codebase, one deploy, one language. Server Components and Server Actions remove most of the need for a separate API. Module boundaries keep it splittable later.
+
+## ADR-002 PostgreSQL + Prisma
+- **Date:** 2026-12-10 · **Status:** Accepted
+- **Context:** Data is highly relational (courses, topics, activities, many-to-many links) and needs full-text search.
+- **Decision:** PostgreSQL with Prisma ORM (v7, using the `pg` driver adapter).
+- **Alternatives:** MongoDB (weak for many-to-many), Drizzle ORM (good, but Prisma's schema file and migrations are easier to learn from), Supabase client directly (ties data access to one vendor).
+- **Why:** Relational integrity, cascades for account deletion, built-in full-text search and a path to `pgvector` for AI retrieval. Prisma gives typed queries and readable migrations.
+
+## ADR-003 Better Auth for authentication
+- **Date:** 2026-12-10 · **Status:** Accepted (chosen by the product owner)
+- **Context:** Need secure email/password login now, social login maybe later, and users must own their data.
+- **Decision:** Better Auth, running inside the app, storing users/sessions/accounts in our Postgres via its Prisma adapter.
+- **Alternatives:** Clerk (hosted, fast, but users live in a third-party system and it needs paid tiers at scale); Supabase Auth (hosted, bundles DB+storage, but ties us to one vendor); Auth.js (long-running v5 beta); writing our own (risky).
+- **Why:** No external account or keys needed to develop and test, data stays in our database, works with Next 16 and Prisma, has rate limiting and can add OAuth/2FA later.
+
+## ADR-004 Server Actions as the main write API
+- **Date:** 2026-12-10 · **Status:** Accepted
+- **Decision:** Forms call Server Actions; Route Handlers only for auth, uploads/downloads, export, webhooks.
+- **Why:** Less boilerplate, type-safe end to end, works with progressive enhancement. Each action still authenticates and validates as if it were a public endpoint (because it is one).
+
+## ADR-005 Zod for validation
+- **Date:** 2026-12-10 · **Status:** Accepted
+- **Decision:** Zod schemas per module, used by server actions and to show form errors.
+- **Alternatives:** Valibot, Yup.
+- **Why:** Most widely used with TypeScript and Next.js; recommended in Next's own docs.
+
+## ADR-006 Vitest + Playwright for testing
+- **Date:** 2026-12-10 · **Status:** Accepted
+- **Decision:** Vitest for unit and integration tests (integration against a real Postgres test DB), Playwright for E2E.
+- **Why:** Vitest is fast and TypeScript-native; testing services against real Postgres catches ownership and constraint bugs that mocks hide.
+
+## ADR-007 `userId` on every private table
+- **Date:** 2026-12-10 · **Status:** Accepted
+- **Decision:** Denormalize the owner onto every private row, even nested ones.
+- **Alternatives:** Derive ownership through parent joins.
+- **Why:** One simple, index-backed filter for every query; much harder to forget an ownership check. Cost: services must keep child `userId` equal to parent `userId` (enforced in services and tested).
+
+## ADR-008 AI as proposals, not direct writes
+- **Date:** 2026-12-10 · **Status:** Accepted (design; implementation in Phase 5)
+- **Decision:** AI writes `AIAction` proposals; an executor applies approved ones through normal services. AI-created content carries `origin = AI`.
+- **Why:** Meets the product rules that AI suggestions are distinguishable, consequential changes need approval, and AI never fabricates records.
+
+## ADR-009 Provider-independent AI service layer
+- **Date:** 2026-12-10 · **Status:** Accepted (design)
+- **Decision:** An internal `AIService` interface with one adapter per LLM vendor; provider and model chosen by env vars.
+- **Why:** Avoid lock-in, allow cheaper models for simple tasks, keep vendor SDK types out of feature code.
+
+## ADR-010 Local Postgres via Docker Compose
+- **Date:** 2026-12-10 · **Status:** Accepted
+- **Decision:** `docker-compose.yml` provides Postgres for development and tests; production uses a managed Postgres chosen at deployment (Phase 6).
+- **Why:** Free, offline, identical for every developer; production choice can wait.
