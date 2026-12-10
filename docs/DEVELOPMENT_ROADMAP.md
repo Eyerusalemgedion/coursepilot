@@ -24,15 +24,17 @@ Phase 3 depends only on Phase 1, so it could run in parallel with Phase 2. Phase
 |---|---|---|---|
 | 1.1 | Repository audit (`docs/REPOSITORY_AUDIT.md`) | — | ✅ |
 | 1.2 | Product + technical docs, CLAUDE.md, README | 1.1 | ✅ |
-| 1.3 | Tooling: `typecheck` + `test` scripts, Vitest, Zod, env validation | — | ⬜ |
-| 1.4 | Database: Prisma + Postgres (Docker for local), User/Profile + auth tables, first migration | 1.3 | ⬜ |
-| 1.5 | Authentication with Better Auth: sign up, sign in, sign out, `requireUser()` | 1.4 | ⬜ |
-| 1.6 | App shell: sidebar/mobile nav, skip link, theme, "Coming soon" pages | 1.3 | ⬜ |
-| 1.7 | Dashboard layout with real empty states | 1.5, 1.6 | ⬜ |
-| 1.8 | Profile & preferences page | 1.5 | ⬜ |
-| 1.9 | Site basics: 404, error page, metadata, favicon, robots.txt, sitemap | 1.6 | ⬜ |
-| 1.10 | CI: GitHub Actions running lint, typecheck, tests on PRs | 1.3 | ⬜ |
-| 1.11 | E2E smoke test (Playwright): sign up → dashboard | 1.7 | ⬜ |
+| 1.3 | Tooling: `typecheck` + `test` scripts, Vitest, Zod, env validation | — | ✅ |
+| 1.4 | Database: Prisma + Postgres (Docker for local), User/Profile + auth tables, first migration | 1.3 | ✅ |
+| 1.5 | Authentication with Better Auth: sign up, sign in, sign out, `requireUser()` | 1.4 | ✅ |
+| 1.6 | App shell: sidebar/mobile nav, skip link, theme, "Coming soon" pages | 1.3 | ✅ |
+| 1.7 | Dashboard layout with real empty states | 1.5, 1.6 | ✅ |
+| 1.8 | Profile & preferences page | 1.5 | ✅ |
+| 1.9 | Site basics: 404, error page, metadata, favicon, robots.txt, sitemap | 1.6 | ✅ |
+| 1.10 | CI: GitHub Actions running lint, typecheck, tests on PRs | 1.3 | 🟡 workflow added, first run pending |
+| 1.11 | E2E smoke test (Playwright): sign up → dashboard | 1.7 | ✅ |
+| 1.12 | Password reset by email (needs an email provider) | 1.5 | ⬜ |
+| 1.13 | Adopt the user's existing dashboard design, if one exists outside the repo | 1.7 | ⬜ waiting on owner |
 
 **Milestone M1:** a new user can register, sign in, see an honest empty dashboard and edit their profile; CI green.
 

@@ -1,0 +1,27 @@
+import { defineConfig, devices } from "@playwright/test";
+
+// End-to-end tests run a production build against the database in .env.
+// Set PW_CHROME_CHANNEL=chrome to use an installed Google Chrome instead of
+// Playwright's bundled Chromium (npx playwright install chromium).
+const PORT = 3100;
+
+export default defineConfig({
+  testDir: "e2e",
+  fullyParallel: false,
+  retries: process.env.CI ? 1 : 0,
+  use: {
+    baseURL: `http://localhost:${PORT}`,
+    trace: "retain-on-failure",
+    channel: process.env.PW_CHROME_CHANNEL,
+  },
+  projects: [
+    { name: "desktop", use: { ...devices["Desktop Chrome"], channel: process.env.PW_CHROME_CHANNEL } },
+    { name: "mobile", use: { ...devices["Pixel 7"], channel: process.env.PW_CHROME_CHANNEL } },
+  ],
+  webServer: {
+    command: `npm run build && npx next start -p ${PORT}`,
+    url: `http://localhost:${PORT}`,
+    reuseExistingServer: !process.env.CI,
+    timeout: 180_000,
+  },
+});

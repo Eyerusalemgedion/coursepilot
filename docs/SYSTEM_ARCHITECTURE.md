@@ -1,6 +1,6 @@
 # System Architecture — CoursePilot
 
-> Status: **Planned** unless a section says otherwise. See `DEVELOPMENT_ROADMAP.md` for what is built.
+> Status: layers, authentication and theming are **implemented** (Phase 1). Storage, AI and background jobs are **Planned**. See `DEVELOPMENT_ROADMAP.md` for what is built.
 
 ## 1. Style: modular monolith
 
@@ -101,7 +101,8 @@ A service never trusts an ID from the client. It loads records with `where: { id
 - `src/server/auth.ts` configures Better Auth.
 - `src/app/api/auth/[...all]/route.ts` exposes its endpoints.
 - `requireUser()` in `src/server/session.ts` is called by every protected page and action. It redirects or throws if there is no session.
-- `proxy.ts` (Next 16's name for middleware) may do a cheap cookie-presence redirect for UX, but **real** checks are always in the page/action/service (Next.js docs: proxy is not a security boundary).
+- The `(app)` layout and every protected page call `requireUser()`; Next.js layouts do not re-run on every client navigation, so the page-level check is the one that counts.
+- No `proxy.ts` yet (Next 16's name for middleware). It would only be a UX shortcut, never the security check, and it isn't needed so far.
 
 ## 6. File storage
 
@@ -147,4 +148,4 @@ Resource processing (text extraction, summaries) can be slow. MVP plan: a `Resou
 - **Validation:** Zod schemas in each module, shared by server and forms.
 - **Errors:** services throw typed errors (`NotFoundError`, `ValidationError`, `ForbiddenError`); actions convert them into user-friendly messages. Unexpected errors are logged and shown as a generic failure, never as success.
 - **Env vars:** validated at startup in `src/server/env.ts`; the app refuses to start with missing required values.
-- **Theming:** CSS variables + Tailwind; light/dark from system preference with a manual toggle.
+- **Theming:** design tokens are CSS variables in `globals.css`, exposed to Tailwind as `bg-surface`, `text-muted`, `border-border`, etc. The signed-in shell sets `data-theme` from the user's saved preference; public pages follow the device setting.

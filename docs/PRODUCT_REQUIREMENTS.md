@@ -1,7 +1,7 @@
 # Product Requirements — CoursePilot
 
 > Status legend used across all docs: **Planned** (designed, not built), **In progress**, **Done** (built and tested).
-> As of 2026-12-10 every feature below is **Planned**. Nothing user-facing is implemented yet.
+> As of 2026-12-10 the Phase 1 foundation is **Done**: sign up / sign in / sign out (AUTH-1, AUTH-2), profile and preferences (AUTH-3, AUTH-4) and the dashboard layout with empty states (DASH-1, DASH-5). Everything else is **Planned**. `DEVELOPMENT_ROADMAP.md` is the up-to-date status list.
 
 ## 1. Vision
 

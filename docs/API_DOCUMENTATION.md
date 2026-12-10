@@ -1,6 +1,6 @@
 # API Documentation — CoursePilot
 
-> Status: **Planned**. This file lists only interfaces that exist or are about to be built; each entry is marked. Update it in the same commit that adds or changes an endpoint/action.
+> Status: auth endpoints, auth actions and `updateProfileAction` are **Done**; the rest is **Planned**. This file lists only interfaces that exist or are about to be built; each entry is marked. Update it in the same commit that adds or changes an endpoint/action.
 
 ## How the app talks to the server
 
@@ -20,7 +20,7 @@ type ActionResult<T> =
 - Foreign or unknown IDs → `{ ok: false, error: "Not found" }`.
 - After a successful write, revalidates the affected paths.
 
-## Authentication endpoints (Phase 1, provided by Better Auth)
+## Authentication endpoints (Phase 1, provided by Better Auth) — Done
 
 Mounted at `/api/auth/*` by `src/app/api/auth/[...all]/route.ts`. Main ones used:
 
@@ -37,7 +37,10 @@ Sessions are HTTP-only, `SameSite=Lax`, `Secure` in production. See the Better A
 
 | Module | Action | Input | Output | Phase | Status |
 |---|---|---|---|---|---|
-| profile | `updateProfile` | `{ displayName?, timezone, educationLevel?, theme, aiAutonomy }` | `Profile` | 1 | Planned |
+| auth | `signUp(prev, formData)` | `name, email, password` | redirect to `/dashboard`, or error + echoed `values` | 1 | Done |
+| auth | `signIn(prev, formData)` | `email, password` | redirect, or "Incorrect email or password." | 1 | Done |
+| auth | `signOut()` | — | redirect to `/sign-in` | 1 | Done |
+| profile | `updateProfileAction(prev, formData)` | `displayName, timezone, educationLevel, bio, theme, aiAutonomy` (see `modules/profile/schema.ts`) | `{ ok: true }` | 1 | Done |
 | academic | `createInstitution`, `updateInstitution`, `deleteInstitution` | see `modules/academic/schema.ts` | `Institution` | 2 | Planned |
 | academic | `createCourse`, `updateCourse`, `deleteCourse` | | `Course` | 2 | Planned |
 | tasks | `createTask`, `updateTask`, `completeTask`, `deleteTask` | | `Task` | 2 | Planned |

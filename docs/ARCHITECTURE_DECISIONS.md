@@ -57,6 +57,12 @@ Each decision is short: context, the choice, alternatives, and why. New decision
 - **Decision:** An internal `AIService` interface with one adapter per LLM vendor; provider and model chosen by env vars.
 - **Why:** Avoid lock-in, allow cheaper models for simple tasks, keep vendor SDK types out of feature code.
 
+## ADR-011 Theme via CSS variables and `data-theme`
+- **Date:** 2026-12-10 · **Status:** Accepted
+- **Decision:** Colours are CSS variables (design tokens). The saved theme preference sets `data-theme` on the app shell; without it the OS setting applies.
+- **Alternatives:** Tailwind `dark:` classes on every element; a client-side theme library.
+- **Why:** Components use one set of class names, dark mode costs no extra markup, and the server can render the right theme with no flash.
+
 ## ADR-010 Local Postgres via Docker Compose
 - **Date:** 2026-12-10 · **Status:** Accepted
 - **Decision:** `docker-compose.yml` provides Postgres for development and tests; production uses a managed Postgres chosen at deployment (Phase 6).

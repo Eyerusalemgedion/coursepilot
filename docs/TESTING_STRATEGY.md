@@ -14,10 +14,10 @@ flowchart LR
 | Level | Tool | What it covers | Status |
 |---|---|---|---|
 | Static | TypeScript (`npm run typecheck`), ESLint (`npm run lint`) | Types, common bugs | Set up |
-| Unit | Vitest | Zod schemas, pure helpers, React components (with Testing Library) | Planned for Phase 1 |
-| Integration | Vitest + real Postgres test database | Services + Prisma, **ownership/authorization boundaries** | Planned for Phase 1 |
-| End-to-end | Playwright | Sign-up → dashboard, core flows in a real browser, responsive viewports | Planned for Phase 1 |
-| Accessibility | `@axe-core/playwright` in E2E | Contrast, labels, landmarks | Planned Phase 1–6 |
+| Unit | Vitest (`npm test`) | Zod schemas, env parsing, pure helpers | Set up |
+| Integration | Vitest + real Postgres test database | Services + Prisma, Better Auth, **ownership boundaries** | Set up |
+| End-to-end | Playwright (`npm run test:e2e`), desktop + mobile viewports | Sign up/in/out, dashboard, profile, 404, skip link | Set up |
+| Accessibility | `@axe-core/playwright` in E2E | Contrast, labels, landmarks | Planned (Phase 6) |
 
 ## What every increment must include
 1. Unit tests for new validation schemas and helpers.
@@ -26,8 +26,9 @@ flowchart LR
 4. `npm run lint`, `npm run typecheck`, `npm test` all pass before commit.
 
 ## Integration test database
-- A separate database (e.g. `coursepilot_test`) set via `DATABASE_URL` in `.env.test`.
-- Migrations applied before the run; tables truncated between tests.
+- A separate database, `coursepilot_test` (override with `TEST_DATABASE_URL`). `vitest.config.ts` points `DATABASE_URL` at it, so tests never touch the dev database.
+- `tests/global-setup.ts` runs `prisma migrate deploy` before the run; `resetDatabase()` clears rows between tests.
+- E2E tests run against the database in `.env` with unique throwaway emails.
 - Never run tests against a production database.
 
 ## Security tests (grow every phase, consolidated in Phase 6)

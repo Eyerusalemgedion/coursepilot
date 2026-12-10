@@ -55,7 +55,7 @@ erDiagram
 
 Fields marked `?` are optional. All tables also have `id`, `createdAt`, `updatedAt`.
 
-### Identity (Phase 1)
+### Identity (Phase 1) — implemented in `prisma/migrations/*_init_identity`
 | Entity | Key fields | Notes |
 |---|---|---|
 | **User** | `email` (unique), `name`, `emailVerified`, `image?` | Shape required by Better Auth. |

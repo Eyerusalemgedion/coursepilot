@@ -11,7 +11,7 @@ Common rules for every feature:
 
 ---
 
-## Phase 1
+## Phase 1 — Done (2026-12-10), except password reset
 
 ### F1.1 Sign up (AUTH-1)
 - **Inputs:** name (1–100 chars, trimmed), email (valid, lower-cased), password (8–128 chars).

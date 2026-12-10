@@ -4,7 +4,7 @@
 
 CoursePilot is a Personal Learning Management System for students and lifelong learners. It brings together formal education (institutions, courses, deadlines) and independent learning (Learning Spaces, resources, notes) into one persistent, searchable record of what you have learned, with AI assistance that always asks before changing your data.
 
-> **Project status: early development.** The product is being built in phases. See [`docs/DEVELOPMENT_ROADMAP.md`](docs/DEVELOPMENT_ROADMAP.md) for what is done and what is planned. The feature list below describes the target product; most of it is **not built yet**.
+> **Project status: early development.** Phase 1 (foundation) works: you can create an account, sign in and out, edit your profile and preferences, and see the dashboard layout with empty states. The modules below are **planned, not built yet**. See [`docs/DEVELOPMENT_ROADMAP.md`](docs/DEVELOPMENT_ROADMAP.md) for exact status.
 
 ## Planned features
 
@@ -23,29 +23,39 @@ CoursePilot is a Personal Learning Management System for students and lifelong l
 |---|---|
 | Framework | Next.js 16 (App Router), React 19, TypeScript |
 | Styling | Tailwind CSS 4 |
-| Database | PostgreSQL + Prisma (planned, Phase 1) |
-| Auth | Better Auth, email + password (planned, Phase 1) |
-| Validation | Zod (planned, Phase 1) |
-| Testing | Vitest, Playwright (planned, Phase 1) |
+| Database | PostgreSQL 16 + Prisma 7 |
+| Auth | Better Auth, email + password |
+| Validation | Zod 4 |
+| Testing | Vitest (unit + integration), Playwright (end-to-end) |
 
 Why these were chosen: [`docs/ARCHITECTURE_DECISIONS.md`](docs/ARCHITECTURE_DECISIONS.md).
 
 ## Getting started
 
-Requirements: Node.js 20+ and npm.
+Requirements: Node.js 22+, npm, and Docker (for the local database). You can use any PostgreSQL 16 instead of Docker.
 
 ```bash
 git clone https://github.com/Eyerusalemgedion/coursepilot.git
 cd coursepilot
-npm install
+cp .env.example .env          # then set BETTER_AUTH_SECRET (see below)
+docker compose up -d          # starts Postgres with `coursepilot` and `coursepilot_test` databases
+npm install                   # also generates the Prisma client
+npm run db:migrate            # creates the tables
 npm run dev
 ```
 
-Open http://localhost:3000.
+Open http://localhost:3000 and create an account.
 
 ### Environment variables
 
-None are required yet. They will be listed in `.env.example` when the database and authentication are added.
+| Variable | Required | Purpose |
+|---|---|---|
+| `DATABASE_URL` | yes | PostgreSQL connection string |
+| `BETTER_AUTH_SECRET` | yes | At least 32 random characters, used to sign sessions. Generate with `openssl rand -base64 32`. |
+| `BETTER_AUTH_URL` | yes | The app's public URL, e.g. `http://localhost:3000` |
+| `TEST_DATABASE_URL` | no | Overrides the test database (default `.../coursepilot_test`) |
+
+`.env` is git-ignored. Never commit real secrets.
 
 ## Development commands
 
@@ -56,10 +66,21 @@ None are required yet. They will be listed in `.env.example` when the database a
 | `npm run start` | Run the production build |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | Generate Next.js route types and run the TypeScript compiler |
+| `npm test` | Unit and integration tests (Vitest, uses the test database) |
+| `npm run test:e2e` | Browser tests (Playwright); builds and starts the app on port 3100 |
+| `npm run db:migrate` | Create/apply migrations in development |
+| `npm run db:deploy` | Apply migrations in production/CI |
+| `npm run db:studio` | Browse the database in Prisma Studio |
 
 ## Testing
 
-No automated tests exist yet. The plan is in [`docs/TESTING_STRATEGY.md`](docs/TESTING_STRATEGY.md); test commands will be added here with the first tests.
+```bash
+npm test                       # unit + integration (needs Postgres running)
+npx playwright install chromium   # once
+npm run test:e2e               # end-to-end
+```
+
+GitHub Actions runs lint, type check, unit/integration and end-to-end tests on every pull request. Details: [`docs/TESTING_STRATEGY.md`](docs/TESTING_STRATEGY.md).
 
 ## Documentation
 
