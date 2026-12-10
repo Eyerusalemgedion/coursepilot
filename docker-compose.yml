@@ -1,0 +1,18 @@
+# Local PostgreSQL for development and tests.
+# Start with: docker compose up -d
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: coursepilot
+      POSTGRES_PASSWORD: coursepilot
+      POSTGRES_DB: coursepilot
+    ports:
+      - "5432:5432"
+    volumes:
+      - coursepilot-db:/var/lib/postgresql/data
+      - ./scripts/create-test-db.sql:/docker-entrypoint-initdb.d/create-test-db.sql:ro
+
+volumes:
+  coursepilot-db:
