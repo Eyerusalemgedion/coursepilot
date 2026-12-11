@@ -111,3 +111,45 @@ test("a student finds their university in the directory, or adds one that isn't 
   await expect(page.getByRole("region", { name: "Your institutions" })).toContainText("Addis Ababa University");
   await expect(page.getByRole("region", { name: "Directory" })).not.toContainText("Addis Ababa University (AAU)");
 });
+
+test("a student pastes their course list, checks the rows and adds them", async ({ page }) => {
+  await signUp(page, "Paste Tester");
+  // One course already exists, so its row comes unticked as a duplicate.
+  await page.goto("/academic/courses/new");
+  await page.getByLabel("Course title").fill("Distributed Systems");
+  await page.getByLabel("Course code").fill("CS401");
+  await page.getByRole("button", { name: "Add course" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Distributed Systems");
+
+  await page.goto("/setup?step=courses");
+  await page.getByRole("button", { name: "Read the list" }).click();
+  await expect(page.getByText("No course codes found.", { exact: false })).toBeVisible();
+
+  await page.getByLabel("Paste your course list").fill(
+    ["Course Code | Course Title | Cr.Hr", "1. CS401 Distributed Systems 3", "2. CS305 Database Systems 3", "MATH 2010", "Lab safety briefing"].join("\n"),
+  );
+  await page.getByRole("button", { name: "Read the list" }).click();
+
+  const table = page.getByRole("table");
+  await expect(table).toContainText("CoursePilot found 3 courses");
+  await expect(page.getByRole("checkbox", { name: "Add CS401" })).not.toBeChecked();
+  await expect(table).toContainText("You already have this course: Distributed Systems");
+  await expect(page.getByRole("checkbox", { name: "Add CS305" })).toBeChecked();
+  await expect(page.getByLabel("Title, line 3")).toHaveValue("Database Systems");
+  await expect(page.getByText("1 line not recognised")).toBeVisible();
+  await expectNoViolations(page);
+
+  // MATH 2010 came without a title: CoursePilot doesn't guess one, so saving asks for it.
+  await page.getByRole("button", { name: "Add these courses" }).click();
+  await expect(page.getByText("Please fix the highlighted rows.")).toBeVisible();
+  await expect(page.getByLabel("Title, line 4")).toHaveAttribute("aria-invalid", "true");
+  await page.getByLabel("Title, line 4").fill("Linear Algebra II");
+  await page.getByLabel("Credits, line 4").fill("4");
+  await page.getByRole("button", { name: "Add these courses" }).click();
+
+  await expect(page).toHaveURL(/step=courses$/);
+  await expect(page.getByText("CS305 · Database Systems")).toBeVisible();
+  await expect(page.getByText("MATH2010 · Linear Algebra II")).toBeVisible();
+  await page.goto("/academic");
+  await expect(page.getByRole("link", { name: /Distributed Systems/ })).toHaveCount(1);
+});

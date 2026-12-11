@@ -53,7 +53,7 @@ export function normalizeCourseCode(code: string): string {
 // Upper case only in the text, so ordinary words followed by numbers ("room 204") don't match.
 const COURSE_CODE = /\b([A-Z]{2,5})[ -]?(\d{3,4}[A-Z]?)\b/g;
 // Things that look like codes but aren't courses.
-const NOT_COURSE_PREFIXES = new Set([
+export const NOT_COURSE_PREFIXES = new Set([
   "ROOM", "PAGE", "TEL", "ISBN", "AD", "BC", "PM", "AM", "UTC", "GMT", "COVID", "YEAR", "EXAM", "NOTICE", "CLASS",
   "BLOCK", "LAB", "HALL", "BATCH", "SECTION", "GROUP", "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP",
   "SEPT", "OCT", "NOV", "DEC", "JUNE", "JULY", "MARCH", "APRIL",
