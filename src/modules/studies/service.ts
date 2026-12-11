@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@/server/db";
-import { todayDateOnly } from "@/lib/dates";
+import { formatDateOnly, todayDateOnly } from "@/lib/dates";
 import { currentByDates } from "@/lib/terms";
 import type { AcademicYearInput, InstitutionInput, ProgramInput } from "./schema";
 
@@ -154,12 +154,24 @@ export async function getAcademicProfile(userId: string, now: Date = new Date())
     }),
     db.profile.findUnique({ where: { userId }, select: { timezone: true } }),
   ]);
+  // Dropped courses, so the Inbox can say "you dropped this" instead of "not your course" (ADR-029).
+  const dropped = await db.course.findMany({
+    where: { userId, status: "DROPPED" },
+    orderBy: { title: "asc" },
+    select: {
+      id: true,
+      title: true,
+      code: true,
+      changes: { where: { kind: "DROPPED" }, orderBy: { effectiveOn: "desc" }, take: 1, select: { effectiveOn: true } },
+    },
+  });
   // "Current" comes from the dates the student entered, in their time zone.
   // Between terms there is no current term; nothing is guessed.
   const today = todayDateOnly(now, profile?.timezone ?? "UTC");
   return {
     programs: programs.map(({ academicYears, ...p }) => ({ ...p, currentAcademicYears: currentByDates(academicYears, today) })),
     activeCourses: courses,
+    droppedCourses: dropped.map(({ changes, ...c }) => ({ ...c, droppedOn: changes[0] ? formatDateOnly(changes[0].effectiveOn) : null })),
     currentTerms: currentByDates(terms, today),
   };
 }

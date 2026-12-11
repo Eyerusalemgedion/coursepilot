@@ -21,7 +21,7 @@ export type Category =
   | "DEADLINE";
 
 export type ExtractedFact = {
-  name: "COURSE_CODE" | "AUDIENCE" | "YEAR_OF_STUDY" | "DATE";
+  name: "COURSE_CODE" | "AUDIENCE" | "YEAR_OF_STUDY" | "DATE" | "FACULTY" | "COHORT" | "TERM";
   value: string;
   provenance: "STATED" | "INFERRED";
   evidence: string;
@@ -165,6 +165,70 @@ export function extractAudiences(text: string): ExtractedFact[] {
   return facts;
 }
 
+// "College of Natural Sciences", "Faculty of Technology", "School of Law".
+const FACULTY = new RegExp(String.raw`\b(?:Faculty|College|School|Institute)\s+of\s+(?:the\s+)?${GROUP}`, "g");
+
+export function extractFaculties(text: string): ExtractedFact[] {
+  const facts: ExtractedFact[] = [];
+  for (const m of text.matchAll(FACULTY)) {
+    // Trim a trailing "students" style word captured by the group pattern.
+    const phrase = m[0].replace(/\s+(?:students|majors|class)$/i, "");
+    pushUnique(facts, { name: "FACULTY", value: phrase, provenance: "STATED", evidence: phrase });
+  }
+  return facts;
+}
+
+// Batch, cohort or section, normalized to a comparable key (also used for the
+// student's own `Program.cohort`). Calendars are kept as written: "2016 E.C."
+// is never converted to a Gregorian year.
+//   YEAR:<yyyy>:<EC|GC|> , BATCH:<n> , SECTION:<x>
+const CAL = String.raw`(?:\s*(E\.?\s?C\.?|G\.?\s?C\.?)(?![A-Za-z]))?`;
+const COHORT_PATTERNS: { re: RegExp; key: (m: RegExpExecArray) => string }[] = [
+  { re: new RegExp(String.raw`\b((?:19|20)\d{2})${CAL}\s+(?:batch|entry|intake|cohort|entrants)\b`, "gi"), key: (m) => `YEAR:${m[1]}:${cal(m[2])}` },
+  { re: new RegExp(String.raw`\b(?:batch|cohort|intake)\s+(?:of\s+)?((?:19|20)\d{2})${CAL}`, "gi"), key: (m) => `YEAR:${m[1]}:${cal(m[2])}` },
+  { re: /\bbatch\s+(\d{1,3})\b(?!\d)/gi, key: (m) => `BATCH:${Number(m[1])}` },
+  { re: /\b[Ss]ection\s+([A-Z]|\d{1,2})\b/g, key: (m) => `SECTION:${m[1].toUpperCase()}` },
+];
+const cal = (raw: string | undefined) => (raw ? raw.replace(/[.\s]/g, "").toUpperCase() : "");
+
+export function cohortKeys(text: string): { key: string; evidence: string }[] {
+  const out: { key: string; evidence: string }[] = [];
+  for (const { re, key } of COHORT_PATTERNS) {
+    for (const m of text.matchAll(re)) {
+      const k = key(m);
+      if (!out.some((o) => o.key === k)) out.push({ key: k, evidence: m[0].trim() });
+    }
+  }
+  return out;
+}
+
+export function extractCohorts(text: string): ExtractedFact[] {
+  return cohortKeys(text).map((c) => ({ name: "COHORT" as const, value: c.key, provenance: "STATED" as const, evidence: c.evidence }));
+}
+
+// Semester or term: SEM:<n> or SEASON:<NAME>:<yyyy>. Also applied to the student's term names.
+const ROMAN: Record<string, number> = { i: 1, ii: 2, iii: 3, one: 1, two: 2, three: 3, first: 1, second: 2, third: 3, "1st": 1, "2nd": 2, "3rd": 3 };
+const TERM_PATTERNS: { re: RegExp; key: (m: RegExpExecArray) => string }[] = [
+  { re: /\b(?:semester|term)\s+(iii|ii|i|[1-3]|one|two|three)\b/gi, key: (m) => `SEM:${ROMAN[m[1].toLowerCase()] ?? Number(m[1])}` },
+  { re: /\b(first|second|third|1st|2nd|3rd)\s+(?:semester|term)\b/gi, key: (m) => `SEM:${ROMAN[m[1].toLowerCase()]}` },
+  { re: /\b(fall|autumn|spring|summer|winter)\s+(?:semester\s+|term\s+)?((?:19|20)\d{2})\b/gi, key: (m) => `SEASON:${m[1].toUpperCase() === "AUTUMN" ? "FALL" : m[1].toUpperCase()}:${m[2]}` },
+];
+
+export function termKeys(text: string): { key: string; evidence: string }[] {
+  const out: { key: string; evidence: string }[] = [];
+  for (const { re, key } of TERM_PATTERNS) {
+    for (const m of text.matchAll(re)) {
+      const k = key(m);
+      if (!out.some((o) => o.key === k)) out.push({ key: k, evidence: m[0] });
+    }
+  }
+  return out;
+}
+
+export function extractTerms(text: string): ExtractedFact[] {
+  return termKeys(text).map((t) => ({ name: "TERM" as const, value: t.key, provenance: "STATED" as const, evidence: t.evidence }));
+}
+
 export function extractDates(text: string): ExtractedFact[] {
   const facts: ExtractedFact[] = [];
   const taken: [number, number][] = [];
@@ -196,7 +260,15 @@ export function guessCategory(text: string, facts: ExtractedFact[]): { category:
 }
 
 export function extract(text: string): Extraction {
-  const facts = [...extractCourseCodes(text), ...extractAudiences(text), ...extractYears(text), ...extractDates(text)];
+  const facts = [
+    ...extractCourseCodes(text),
+    ...extractAudiences(text),
+    ...extractYears(text),
+    ...extractFaculties(text),
+    ...extractCohorts(text),
+    ...extractTerms(text),
+    ...extractDates(text),
+  ];
   const { category, evidence } = guessCategory(text, facts);
   return { title: titleFromText(text), facts, category, categoryEvidence: evidence };
 }

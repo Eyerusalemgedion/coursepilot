@@ -6,7 +6,8 @@ import { buttonStyles } from "@/components/ui/button-styles";
 import { Badge, Card } from "@/components/ui/card";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { inputStyles } from "@/components/ui/form";
-import { formatDateOnly, parseDateOnly } from "@/lib/dates";
+import { formatDateOnly, formatDateTime, parseDateOnly } from "@/lib/dates";
+import { getProfile } from "@/modules/profile/service";
 import { listCourses } from "@/modules/courses/service";
 import {
   deleteAnnouncementAction,
@@ -17,7 +18,7 @@ import {
   setSavedAction,
   unlinkCourseAction,
 } from "@/modules/inbox/actions";
-import { ReasonList, RELEVANCE_LABELS, sourceText } from "@/modules/inbox/parts";
+import { moveText, ReasonList, RELEVANCE_LABELS, sourceText, TRIGGER_LABELS } from "@/modules/inbox/parts";
 import { CATEGORIES, CATEGORY_LABELS, type InboxCategory } from "@/modules/inbox/schema";
 import { getAnnouncement, markReadOnOpen, type AttachmentInfo } from "@/modules/inbox/service";
 import { SuggestionForm } from "@/modules/inbox/suggestion-form";
@@ -35,6 +36,9 @@ const FACT_LABELS = {
   YEAR_OF_STUDY: "Year of study",
   DATE: "Date mentioned",
   CATEGORY: "Category guess",
+  FACULTY: "Faculty or college",
+  COHORT: "Batch or section",
+  TERM: "Semester or term",
 } as const;
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -50,7 +54,21 @@ function factValue(name: keyof typeof FACT_LABELS, value: string) {
   if (name === "AUDIENCE" && value === "ALL") return "All students";
   if (name === "YEAR_OF_STUDY") return `Year ${value}`;
   if (name === "CATEGORY") return CATEGORY_LABELS[value as InboxCategory] ?? value;
+  if (name === "COHORT" || name === "TERM") return keyText(value);
   return value;
+}
+
+const SEASONS: Record<string, string> = { FALL: "Fall", SPRING: "Spring", SUMMER: "Summer", WINTER: "Winter" };
+
+// Batch and term keys from src/lib/inbox/extract.ts, in words.
+function keyText(key: string) {
+  const [kind, a, b] = key.split(":");
+  if (kind === "YEAR") return `${a}${b === "EC" ? " E.C." : b === "GC" ? " G.C." : ""} batch`;
+  if (kind === "BATCH") return `Batch ${a}`;
+  if (kind === "SECTION") return `Section ${a}`;
+  if (kind === "SEM") return `Semester ${a}`;
+  if (kind === "SEASON") return `${SEASONS[a] ?? a} ${b}`;
+  return key;
 }
 
 const SUGGESTION_LABELS = { ADD_ASSIGNMENT: "Add assignment", ADD_EXAM: "Add exam", ADD_TASK: "Add to-do" } as const;
@@ -79,7 +97,7 @@ export default async function AnnouncementPage({ params }: PageProps<"/inbox/[an
   // Opening an announcement counts as reading it (first time only).
   await markReadOnOpen(user.id, a.id);
 
-  const courses = await listCourses(user.id);
+  const [courses, { timezone }] = await Promise.all([listCourses(user.id), getProfile(user.id)]);
   const linkedIds = new Set(a.courses.map((c) => c.courseId));
   const linkable = courses.filter((c) => !linkedIds.has(c.id));
   const courseOptions = courses.map((c) => ({ id: c.id, label: c.code ? `${c.code} · ${c.title}` : c.title }));
@@ -245,6 +263,22 @@ export default async function AnnouncementPage({ params }: PageProps<"/inbox/[an
               </div>
             </div>
           </Card>
+
+          {a.relevanceChanges.length > 0 && (
+            <Card title="Sorting history" description="When you change your courses or studies, CoursePilot checks this announcement again. Your read and saved marks stay as they were.">
+              <ol className="space-y-4 text-sm">
+                {a.relevanceChanges.map((c) => (
+                  <li key={c.id} className="space-y-1">
+                    <p className="font-medium">{moveText(c.fromRelevance, c.toRelevance)}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {formatDateTime(c.createdAt, timezone)}, after {TRIGGER_LABELS[c.trigger]}
+                    </p>
+                    <ReasonList reasons={c.reasons} />
+                  </li>
+                ))}
+              </ol>
+            </Card>
+          )}
 
           <Card title="Courses">
             <div className="space-y-3">

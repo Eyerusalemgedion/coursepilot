@@ -53,6 +53,7 @@ model User {
   classroomCourses    ClassroomCourse[]
   suggestedActions    SuggestedAction[]
   courseChanges       CourseChange[]
+  relevanceChanges    AnnouncementRelevanceChange[]
 
   @@map("user")
 }
@@ -537,6 +538,10 @@ enum FactName {
   DATE
   // The keyword the category guess was based on (always INFERRED).
   CATEGORY
+  // Added in Phase 2C O4: "College of ...", "2016 E.C. batch" / "Section B", "Semester II".
+  FACULTY
+  COHORT
+  TERM
 }
 
 enum FactProvenance {
@@ -576,33 +581,69 @@ model SourceMessage {
 }
 
 model Announcement {
-  id               String        @id @default(cuid())
-  userId           String
-  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                String        @id @default(cuid())
+  userId            String
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   // The first line of the original text, shortened. Not generated.
-  title            String
-  category         InboxCategory @default(GENERAL)
-  categorySetBy    DecidedBy     @default(SYSTEM)
-  relevance        Relevance     @default(NEEDS_REVIEW)
-  relevanceSetBy   DecidedBy     @default(SYSTEM)
+  title             String
+  category          InboxCategory @default(GENERAL)
+  categorySetBy     DecidedBy     @default(SYSTEM)
+  relevance         Relevance     @default(NEEDS_REVIEW)
+  relevanceSetBy    DecidedBy     @default(SYSTEM)
   // Why CoursePilot decided `relevance`: a list of { kind, text } (see lib/inbox/match.ts).
-  relevanceReasons Json          @default("[]")
+  relevanceReasons  Json          @default("[]")
   // The date it was posted (or added, if unknown), stored as UTC midnight and shown without a time.
-  publishedAt      DateTime
-  readAt           DateTime?
-  savedAt          DateTime?
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
+  publishedAt       DateTime
+  readAt            DateTime?
+  savedAt           DateTime?
+  // Set when the source itself says it is for this student (e.g. posted in
+  // their Classroom course): { reason, courseId }. Kept so a recalculation
+  // gives the same answer (ADR-032).
+  sourceRelevance   Json?
+  // Courses the student unlinked from a system match. A recalculation never
+  // links them again.
+  unlinkedCourseIds String[]      @default([])
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
 
-  messages    SourceMessage[]
-  facts       AnnouncementFact[]
-  courses     AnnouncementCourse[]
-  suggestions SuggestedAction[]
+  messages         SourceMessage[]
+  facts            AnnouncementFact[]
+  courses          AnnouncementCourse[]
+  suggestions      SuggestedAction[]
+  relevanceChanges AnnouncementRelevanceChange[]
 
   @@index([userId, relevance, publishedAt(sort: Desc)])
   @@index([userId, savedAt])
   @@index([userId, readAt])
   @@map("announcement")
+}
+
+enum RelevanceTrigger {
+  COURSES_CHANGED
+  STUDIES_CHANGED
+  TERMS_CHANGED
+}
+
+// Every automatic change of an announcement's relevance after the student's
+// profile changed (ADR-032). Append-only; `noticedAt` is set when the student
+// has seen the "re-sorted" note in the Inbox.
+model AnnouncementRelevanceChange {
+  id             String           @id @default(cuid())
+  userId         String
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  announcementId String
+  announcement   Announcement     @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  fromRelevance  Relevance
+  toRelevance    Relevance
+  trigger        RelevanceTrigger
+  // The new reasons, as shown at the time: [{ kind, text }].
+  reasons        Json
+  noticedAt      DateTime?
+  createdAt      DateTime         @default(now())
+
+  @@index([userId, noticedAt])
+  @@index([announcementId])
+  @@map("announcement_relevance_change")
 }
 
 model AnnouncementFact {

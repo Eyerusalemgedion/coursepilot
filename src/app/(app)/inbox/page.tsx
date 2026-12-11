@@ -8,14 +8,14 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { inputStyles } from "@/components/ui/form";
 import { formatDateOnly } from "@/lib/dates";
 import { listCourses } from "@/modules/courses/service";
-import { setSavedAction } from "@/modules/inbox/actions";
-import { ReasonList, RELEVANCE_LABELS, sourceText } from "@/modules/inbox/parts";
+import { markChangesNoticedAction, setSavedAction } from "@/modules/inbox/actions";
+import { moveText, ReasonList, RELEVANCE_LABELS, sourceText } from "@/modules/inbox/parts";
 import { AddPanel } from "@/modules/inbox/add-panel";
 import { PasteForm } from "@/modules/inbox/paste-form";
 import { CATEGORIES, CATEGORY_LABELS, ListFilterSchema, VIEW_LABELS, VIEWS, type InboxView, type ListFilter } from "@/modules/inbox/schema";
 import { syncStaleClassroom } from "@/modules/classroom/service";
 import { syncStaleFeeds } from "@/modules/feeds/service";
-import { inboxCounts, listAnnouncements, type AnnouncementListItem } from "@/modules/inbox/service";
+import { inboxCounts, listAnnouncements, listUnnoticedChanges, type AnnouncementListItem } from "@/modules/inbox/service";
 import { telegramConfig } from "@/server/env";
 import { requireUser } from "@/server/session";
 
@@ -96,7 +96,12 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
     await syncStaleClassroom(user.id);
   });
 
-  const [items, counts, courses] = await Promise.all([listAnnouncements(user.id, filter), inboxCounts(user.id), listCourses(user.id)]);
+  const [items, counts, courses, resorted] = await Promise.all([
+    listAnnouncements(user.id, filter),
+    inboxCounts(user.id),
+    listCourses(user.id),
+    listUnnoticedChanges(user.id),
+  ]);
   const telegramReady = telegramConfig() !== null;
   const returnTo = hrefFor(filter, {});
   const filtered = Boolean(filter.category || filter.course || filter.q || filter.unread);
@@ -110,6 +115,37 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
           Announcements in one place, sorted by whether they concern you. Paste one from anywhere; CoursePilot keeps the original and shows why it put it where it did.
         </p>
       </header>
+
+      {resorted.total > 0 && (
+        <section aria-labelledby="resorted-heading" className="rounded-xl border border-border bg-surface p-5">
+          <h2 id="resorted-heading" className="text-sm font-semibold">
+            {resorted.total === 1 ? "1 announcement was sorted again" : `${resorted.total} announcements were sorted again`}
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            You changed your courses or studies, so CoursePilot checked your Inbox again. Nothing was deleted, and read and saved marks stay as they were.
+          </p>
+          <ul className="mt-3 space-y-3 text-sm">
+            {resorted.items.map((c) => (
+              <li key={c.id}>
+                <Link href={`/inbox/${c.announcement.id}`} className="font-medium hover:underline">{c.announcement.title}</Link>
+                <span className="text-muted-foreground">: {moveText(c.fromRelevance, c.toRelevance)}</span>
+                <div className="mt-1">
+                  <ReasonList reasons={c.reasons.filter((r) => r.kind !== "match" || c.toRelevance === "RELEVANT").slice(0, 2)} />
+                </div>
+              </li>
+            ))}
+          </ul>
+          {resorted.total > resorted.items.length && (
+            <p className="mt-3 text-xs text-muted-foreground">
+              And {resorted.total - resorted.items.length} more. Each one shows its sorting history when you open it.
+            </p>
+          )}
+          <form action={markChangesNoticedAction} className="mt-4">
+            <input type="hidden" name="returnTo" value={returnTo} />
+            <button type="submit" className={buttonStyles.secondary}>Got it</button>
+          </form>
+        </section>
+      )}
 
       <AddPanel initiallyOpen={counts.total === 0}>
         <div className="mt-4">

@@ -77,4 +77,68 @@ describe("matchAnnouncement", () => {
     const profile: MatchProfile = { programs: [], activeCourses: [{ id: "x", title: "Art", code: null }] };
     expect(run("Smart campus party tonight", profile).courseLinks).toEqual([]);
   });
+
+  describe("profile details added in O4", () => {
+    const o4: MatchProfile = {
+      programs: [
+        {
+          name: "Computer Science",
+          faculty: "College of Natural and Computational Sciences",
+          department: "Computer Science",
+          yearOfStudy: 3,
+          cohort: "2016 E.C. batch, Section B",
+          institution: { name: "Addis Ababa University", shortName: "AAU" },
+        },
+      ],
+      activeCourses: [{ id: "c1", title: "Distributed Systems", code: "CS401" }],
+      droppedCourses: [{ id: "c9", title: "Numerical Analysis", code: "MATH 302", droppedOn: "3 Dec 2026" }],
+      currentTerms: [{ name: "Semester II 2026" }],
+    };
+
+    it("says a dropped course was dropped, and doesn't count it as yours", () => {
+      const r = run("MATH302 make-up quiz on Friday", o4);
+      expect(r.relevance).toBe("NOT_RELEVANT");
+      expect(r.courseLinks).toEqual([]);
+      expect(r.reasons).toEqual([{ kind: "mismatch", text: "Mentions MATH302, Numerical Analysis, which you dropped on 3 Dec 2026" }]);
+    });
+
+    it("matches the student's batch, and rules out another batch of the same kind", () => {
+      expect(run("Section B: lab moved to Thursday", o4)).toMatchObject({ relevance: "RELEVANT" });
+      const other = run("2015 E.C. batch: graduation photos", o4);
+      expect(other.relevance).toBe("NOT_RELEVANT");
+      expect(other.reasons[0]).toMatchObject({ kind: "mismatch" });
+    });
+
+    it("keeps batches it can't compare for review instead of hiding them", () => {
+      const r = run("Batch 14 orientation", o4);
+      expect(r.relevance).toBe("NEEDS_REVIEW");
+      expect(r.reasons[0].text).toContain("can't compare");
+    });
+
+    it("asks for a check when the batch is unknown", () => {
+      const r = run("Section B: lab moved", { ...o4, programs: [{ ...o4.programs[0], cohort: null }] });
+      expect(r.relevance).toBe("NEEDS_REVIEW");
+      expect(r.reasons[0].text).toContain("Add your batch");
+    });
+
+    it("treats a faculty match as an audience match, and another faculty only as a doubt", () => {
+      expect(run("College of Natural and Computational Sciences: library hours", o4).relevance).toBe("RELEVANT");
+      const r = run("College of Business and Economics: library hours", o4);
+      expect(r.relevance).toBe("NEEDS_REVIEW");
+      expect(r.reasons[0]).toMatchObject({ kind: "unknown" });
+    });
+
+    it("uses the current term: same term is a match, another term is a doubt", () => {
+      const same = run("All students: Semester II registration closes Friday", o4);
+      expect(same.relevance).toBe("RELEVANT");
+      expect(same.reasons.some((x) => x.text.startsWith("About Semester II, your current term"))).toBe(true);
+      const other = run("All students: Semester I grade complaints", o4);
+      expect(other.relevance).toBe("NEEDS_REVIEW");
+    });
+
+    it("notes the student's own institution", () => {
+      const r = run("AAU: all students must update their ID", o4);
+      expect(r.reasons).toContainEqual({ kind: "match", text: "Mentions AAU, your institution" });
+    });
+  });
 });
