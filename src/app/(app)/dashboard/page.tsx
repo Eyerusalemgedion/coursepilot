@@ -32,7 +32,7 @@ export default async function DashboardPage() {
     listCourses(user.id, { status: "ACTIVE" }),
     listPendingAssignments(user.id, { limit: DASHBOARD_LIST_LIMIT }),
     listUpcomingAssessments(user.id, { now, limit: 3 }),
-    listOpenTasks(user.id, { limit: DASHBOARD_LIST_LIMIT }),
+    listOpenTasks(user.id, { limit: DASHBOARD_LIST_LIMIT, excludeDroppedCourses: true }),
     getCalendarItems(user.id, nextWeek, profile.timezone),
     listCourseProgress(user.id),
     inboxCounts(user.id),

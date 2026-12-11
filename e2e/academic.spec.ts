@@ -49,12 +49,36 @@ test("a student models a term, course and assignment and sees the deadline on th
   await page.getByRole("button", { name: "Mark submitted: Linked list lab" }).click();
   await expect(page.getByText("No pending assignments.", { exact: false })).toBeVisible();
 
-  // Delete the course (confirm dialog) and it is gone.
+  // Drop the course: its records stay, it leaves upcoming lists, and the history says when.
   await page.goto("/academic");
   await page.getByRole("link", { name: /Data Structures/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Data Structures");
-  page.once("dialog", (dialog) => dialog.accept());
-  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByLabel("Dropped on").fill("2026-10-03");
+  await page.getByLabel("Note").fill("Too many credits");
+  await page.getByRole("button", { name: "Drop course" }).click();
+  await expect(page.getByRole("heading", { name: /You dropped this course on/ })).toBeVisible();
+  await expect(page.getByText("Linked list lab", { exact: true })).toBeAttached(); // kept (under Submitted)
+  await expect(page.getByText("Dropped: Too many credits")).toBeVisible();
+
+  await page.goto("/academic/courses/history");
+  await expect(page.getByRole("heading", { level: 2, name: "Fall 2026" })).toBeVisible();
+  await expect(page.getByText("Dropped: Too many credits")).toBeVisible();
+  await page.getByRole("link", { name: "Data Structures" }).click();
+
+  // Re-add it.
+  await page.getByText("Add this course again").click();
+  await page.getByLabel("Added again on").fill("2026-10-10");
+  await page.getByRole("button", { name: "Add course again" }).click();
+  await expect(page.getByText("Added again after being dropped")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Drop this course" })).toBeVisible();
+
+  // Delete needs the title typed; a wrong title is refused.
+  await page.getByText("Delete this course permanently").click();
+  await page.getByLabel('Type "Data Structures" to confirm').fill("Data");
+  await page.getByRole("button", { name: "Delete course permanently" }).click();
+  await expect(page.getByText("This doesn't match the course title.")).toBeVisible();
+  await page.getByLabel('Type "Data Structures" to confirm').fill("data structures");
+  await page.getByRole("button", { name: "Delete course permanently" }).click();
   await expect(page).toHaveURL(/\/academic$/);
   await expect(page.getByText("No courses yet.", { exact: false })).toBeVisible();
 });

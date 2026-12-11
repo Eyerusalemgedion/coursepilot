@@ -83,7 +83,14 @@ export default async function AcademicPage() {
       </section>
 
       <section aria-labelledby="courses-heading" className="space-y-3">
-        <h2 id="courses-heading" className="text-lg font-semibold">Courses</h2>
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 id="courses-heading" className="text-lg font-semibold">Courses</h2>
+          {courses.length > 0 && (
+            <Link href="/academic/courses/history" className="text-sm font-medium text-primary underline-offset-4 hover:underline">
+              Course history
+            </Link>
+          )}
+        </div>
         {courses.length === 0 ? (
           <EmptyState message="No courses yet. Add the courses you are taking this term." actionLabel="Add your first course" actionHref="/academic/courses/new" />
         ) : (

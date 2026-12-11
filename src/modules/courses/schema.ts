@@ -1,5 +1,5 @@
 import * as z from "zod";
-import { optionalDecimal, optionalId, optionalText, requiredText } from "@/lib/zod-helpers";
+import { optionalDate, optionalDecimal, optionalId, optionalText, requiredDate, requiredId, requiredText } from "@/lib/zod-helpers";
 
 export const COURSE_STATUSES = ["PLANNED", "ACTIVE", "COMPLETED", "DROPPED"] as const;
 export type CourseStatus = (typeof COURSE_STATUSES)[number];
@@ -22,3 +22,14 @@ export const CourseSchema = z.object({
 
 export type CourseInput = z.infer<typeof CourseSchema>;
 export const COURSE_FIELDS = ["title", "code", "description", "credits", "status", "termId"] as const;
+
+/** Only on "Add course": when the student registered for it (defaults to today). */
+export const AddedOnSchema = optionalDate("Added on");
+
+/** Drop or re-add: the date it happened at university, and an optional note. */
+export const CourseStatusMoveSchema = z.object({
+  id: requiredId,
+  on: requiredDate("Date"),
+  note: optionalText(300, "Note"),
+});
+export const STATUS_MOVE_FIELDS = ["id", "on", "note"] as const;

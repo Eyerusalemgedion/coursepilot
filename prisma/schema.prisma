@@ -52,6 +52,7 @@ model User {
   googleOAuthStates   GoogleOAuthState[]
   classroomCourses    ClassroomCourse[]
   suggestedActions    SuggestedAction[]
+  courseChanges       CourseChange[]
 
   @@map("user")
 }
@@ -213,10 +214,43 @@ model Course {
   tasks             Task[]
   announcementLinks AnnouncementCourse[]
   classroomCourses  ClassroomCourse[]
+  changes           CourseChange[]
 
   @@index([userId, status])
   @@index([termId])
   @@map("course")
+}
+
+enum CourseChangeKind {
+  ADDED
+  DROPPED
+  READDED
+  COMPLETED
+  STATUS_CHANGED
+  DETAILS_CHANGED
+}
+
+// Append-only history of a course's registration (ADR-029): when it was
+// added, dropped, re-added or completed, and edits to its title, code,
+// credits or term. Deleting the course deletes its history; dropping keeps it.
+model CourseChange {
+  id          String           @id @default(cuid())
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId    String
+  course      Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  kind        CourseChangeKind
+  // When it happened at university (the student can set it), not when it was recorded.
+  effectiveOn DateTime         @db.Date
+  fromStatus  CourseStatus?
+  toStatus    CourseStatus?
+  // For DETAILS_CHANGED: { field: [old, new] } with display values.
+  details     Json?
+  note        String?
+  createdAt   DateTime         @default(now())
+
+  @@index([userId, courseId, effectiveOn])
+  @@map("course_change")
 }
 
 enum AssignmentStatus {
