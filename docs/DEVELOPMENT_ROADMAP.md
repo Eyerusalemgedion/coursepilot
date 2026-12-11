@@ -74,6 +74,26 @@ Collects announcements from sources the student authorizes (Telegram, email, Moo
 
 **M2B:** a student can forward a Telegram announcement or paste one, see whether it concerns them and why, and turn a deadline in it into a task with one confirmation.
 
+## Phase 2C — Onboarding, academic records and fees (proposed 2026-12-11, waiting for approval)
+
+Helps a student understand CoursePilot before signing up, set up their studies quickly (or skip it), keep a history of added and dropped courses, sort Inbox announcements by their full profile, and keep a private record of fees. Audit, design and decisions: [`ONBOARDING_AND_ACADEMIC_RECORDS.md`](ONBOARDING_AND_ACADEMIC_RECORDS.md). Nothing below is built yet.
+
+| # | Item | MVP? | Depends on | Status |
+|---|---|---|---|---|
+| O1 | Landing page: features with real Available / Coming soon labels, how AI works, what we collect and why; `/privacy` draft (pulls 6.5 forward) | MVP | — | ⬜ |
+| O2 | `Program.cohort`; current term from term dates; richer `getAcademicProfile` | MVP | 2.2 | ⬜ |
+| O3 | Course history: `CourseChange` log, Drop / Re-add with dates, history page by term, dropped items hidden from upcoming lists | MVP | 2.3 | ⬜ |
+| O4 | Inbox matches institution, faculty, cohort, term and dropped courses; re-sorts recent announcements after profile changes | MVP | O2, O3, I1 | ⬜ |
+| O5 | Guided, skippable setup (`/setup` + dashboard card) | MVP | O2 | ⬜ |
+| O6 | Institution search (own entries + read-only directory) | MVP | O5 | ⬜ |
+| O7 | "Paste your course list" (rules, review before saving) | MVP | O5 | ⬜ |
+| O8 | Fee ledger: fees, payments, derived balances, due dates on calendar, reminders | Owner decides | O2 | ⬜ |
+| O9 | Institution logo upload, receipt files | Later | 3.5, O8 | ⬜ |
+| O10 | AI-assisted setup (quotes required, checked on the server) | Later | 5.1, O7 | ⬜ |
+| O11 | Inbox suggests fee entries from fee announcements | Later | O8, I4 | ⬜ |
+
+**M2C:** a new student understands the product before signing up, can describe their term and courses in a few minutes without being forced to, and the Inbox explains its sorting using their batch, term and course changes.
+
 ## Phase 3 — Learning Hub
 | # | Item | Status |
 |---|---|---|
