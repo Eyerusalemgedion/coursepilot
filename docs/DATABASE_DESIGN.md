@@ -78,7 +78,10 @@ Fields marked `?` are optional. All tables also have `id`, `createdAt`, `updated
 | **AssessmentResult** | `userId`, `assessmentId`, `score?`, `maxScore?`, `grade?`, `feedback?`, `origin` | Must be user-entered; AI may never create one. |
 | **Task** | `userId`, `title`, `dueAt?`, `completedAt?`, `courseId?`, `learningSpaceId?`, `kind` (`TASK`/`STUDY_SESSION`/`EVENT`), `remindAt?` | Calendar is a view over Tasks, Assignments and Assessments. |
 
-### Academic Inbox (Phase 2B, proposed)
+### Academic Inbox (Phase 2B)
+
+> **Implemented** in `*_academic_inbox` (I1): **SourceMessage** (immutable original; `kind` `MANUAL`; `contentHash` = sha256 of normalized text, indexed with `userId` for duplicate checks), **Announcement** (`category`/`categorySetBy`, `relevance`/`relevanceSetBy`, `relevanceReasons` JSON, `publishedAt` as UTC-midnight date, `readAt?`, `savedAt?`), **AnnouncementFact** (`name`, `value`, `provenance` `STATED`/`INFERRED`/`USER`, `evidence?`, `extractor`), **AnnouncementCourse** (unique `(announcementId, courseId)`, `reason`, `setBy`; deleting a course removes the link). Deleting an announcement deletes its messages, facts and links. The rest below is still planned.
+
 Full table list, fields and reasons are in [`ACADEMIC_INBOX.md` §5](ACADEMIC_INBOX.md#5-proposed-data-model). Summary: **SourceConnection** (a connected account/link, encrypted credentials, status, last sync), **ConnectedSource** (a channel/folder/course inside it, included or not), **SourceMessage** (the immutable original, unique per source + external ID), **Announcement** (the inbox item; relevance `RELEVANT`/`NOT_RELEVANT`/`NEEDS_REVIEW` with reasons, read/saved), **AnnouncementField** (one extracted fact with provenance `STATED`/`INFERRED`/`USER` and evidence quote), **AnnouncementCourse**, **AnnouncementAttachment** (sha256 dedup, optional `resourceId`), **TelegramLink**, plus the shared **Job** table (ADR-021). Suggestions reuse **AIAction**. Every table has `userId` (ADR-020).
 
 ### Learning (Phase 3–4)
