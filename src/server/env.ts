@@ -25,6 +25,15 @@ const EnvSchema = z.object({
     .string()
     .regex(/^[A-Za-z0-9_-]{32,256}$/, { error: "TELEGRAM_WEBHOOK_SECRET must be 32-256 letters, digits, _ or -" })
     .optional(),
+  // Key for encrypting stored links and tokens (ADR-023): 32 random bytes,
+  // base64. Optional: without it a key is derived from BETTER_AUTH_SECRET.
+  INTEGRATIONS_ENCRYPTION_KEY: z
+    .string()
+    .refine((v) => Buffer.from(v, "base64").length === 32, { error: "INTEGRATIONS_ENCRYPTION_KEY must be 32 bytes, base64 (openssl rand -base64 32)" })
+    .optional(),
+  // Only for development and end-to-end tests: let calendar links point at
+  // localhost or private network addresses. Never set this on a public server.
+  INTEGRATIONS_ALLOW_PRIVATE_URLS: z.enum(["true", "false"]).optional(),
 }).superRefine((e, ctx) => {
   const telegram = [e.TELEGRAM_BOT_TOKEN, e.TELEGRAM_BOT_USERNAME, e.TELEGRAM_WEBHOOK_SECRET];
   if (telegram.some(Boolean) && !telegram.every(Boolean)) {

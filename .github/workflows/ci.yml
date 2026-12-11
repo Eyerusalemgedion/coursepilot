@@ -30,6 +30,9 @@ jobs:
       TELEGRAM_BOT_TOKEN: "123456789:ci-only-fake-token-ci-only-fake-token"
       TELEGRAM_BOT_USERNAME: CoursePilotCiBot
       TELEGRAM_WEBHOOK_SECRET: ci-only-webhook-secret-ci-only-webhook-secret
+      # Lets the end-to-end test serve a Moodle-style calendar from localhost.
+      # Never set this on a public server.
+      INTEGRATIONS_ALLOW_PRIVATE_URLS: "true"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

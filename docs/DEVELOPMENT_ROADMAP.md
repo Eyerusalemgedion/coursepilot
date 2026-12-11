@@ -2,7 +2,7 @@
 
 Status legend: ✅ Done · 🟡 In progress · ⬜ Planned. Update this file in the same commit as the work.
 
-_Last updated: 2026-12-11 (Academic Inbox I4 suggested actions in progress)_
+_Last updated: 2026-12-11 (Academic Inbox I6 Moodle calendar in progress)_
 
 ## Phase overview
 
@@ -66,7 +66,7 @@ Collects announcements from sources the student authorizes (Telegram, email, Moo
 | I3 | Telegram forward-to-bot (account linking, webhook/polling, original links, attachments ≤ 20 MB) | I2, storage (3.5) | ✅ linking with one-time code, webhook with secret check, dev polling script, original links, file names recorded (files not downloaded until storage exists). Setup: `TELEGRAM_SETUP.md` |
 | I4 | Suggestions via `AIAction` + approval UI, deadline-change diffs, save attachments to Library | I3, 5.5, 3.4 | 🟡 suggestions done: `SuggestedAction` table (ADR-025), rules propose an assignment, exam or to-do from a dated announcement; the student edits and confirms each one. Not yet: deadline-change diffs (needs I5), saving files (needs file storage) |
 | I5 | AI extraction and summaries (stated vs inferred, quotes), duplicate/conflict hints | I4, 5.1 | ⬜ |
-| I6 | Email forwarding address, Moodle calendar `.ics` URL, RSS/iCal web feeds | I2 | ⬜ |
+| I6 | Email forwarding address, Moodle calendar `.ics` URL, RSS/iCal web feeds | I2 | 🟡 Moodle calendar link (any iCal link works) done: added in Settings, stored encrypted, checked on add, with "Check now", and again when the Inbox is opened if older than 6 hours (ADR-026). Not yet: email forwarding (needs an inbound email provider), RSS feeds, background sync without opening the app (needs the job runner, ADR-021) |
 | I7 | Telegram automatic collection where an admin adds the bot | I3, deployment | ⬜ |
 | I8 | Outlook (Graph `Mail.Read`) and Gmail (`gmail.readonly`) OAuth sync | I2, ADR-023 | ⬜ |
 | I9 | Google Classroom (read-only) and Moodle web services (per site) | I8 | ⬜ |

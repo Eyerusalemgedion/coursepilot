@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { ProfileForm } from "@/modules/profile/profile-form";
 import { getProfile } from "@/modules/profile/service";
 import { formatDateTime } from "@/lib/dates";
+import { FeedCard } from "@/modules/feeds/feed-card";
+import { listFeeds } from "@/modules/feeds/service";
 import { TelegramCard } from "@/modules/telegram/telegram-card";
 import { getTelegramLink } from "@/modules/telegram/service";
 import { telegramConfig } from "@/server/env";
@@ -11,7 +13,7 @@ export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   const user = await requireUser();
-  const [profile, telegramLink] = await Promise.all([getProfile(user.id), getTelegramLink(user.id)]);
+  const [profile, telegramLink, feeds] = await Promise.all([getProfile(user.id), getTelegramLink(user.id), listFeeds(user.id)]);
   const telegram = telegramConfig();
   const timeZones = Intl.supportedValuesOf("timeZone");
   if (!timeZones.includes(profile.timezone)) timeZones.unshift(profile.timezone);
@@ -43,8 +45,17 @@ export default async function SettingsPage() {
           botUsername={telegram?.username ?? null}
           link={telegramLink ? { username: telegramLink.username, linkedAt: formatDateTime(telegramLink.linkedAt, profile.timezone) } : null}
         />
+        <FeedCard
+          feeds={feeds.map((f) => ({
+            id: f.id,
+            label: f.label,
+            isMoodle: f.isMoodle,
+            lastSync: f.lastSyncAt ? formatDateTime(f.lastSyncAt, profile.timezone) : null,
+            lastError: f.lastError,
+          }))}
+        />
         <p className="border-t border-border pt-3 text-sm text-muted-foreground">
-          Coming later: your Moodle calendar and Google Classroom.
+          Coming later: Moodle announcements and Google Classroom.
         </p>
       </section>
       <section className="rounded-xl border border-border bg-surface p-5">

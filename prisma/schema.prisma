@@ -47,6 +47,7 @@ model User {
   announcementCourses AnnouncementCourse[]
   telegramLink        TelegramLink?
   telegramLinkCode    TelegramLinkCode?
+  calendarFeeds       CalendarFeed[]
   suggestedActions    SuggestedAction[]
 
   @@map("user")
@@ -457,6 +458,8 @@ enum SourceKind {
   MANUAL
   // Forwarded or sent to the CoursePilot Telegram bot in a private chat.
   TELEGRAM_FORWARD
+  // An event from a calendar link the student added (e.g. Moodle's calendar export).
+  CALENDAR_FEED
 }
 
 enum InboxCategory {
@@ -662,4 +665,28 @@ model SuggestedAction {
   @@index([userId, status])
   @@index([announcementId])
   @@map("suggested_action")
+}
+
+// A calendar link the student added in Settings, usually Moodle's calendar
+// export URL (ADR-026). The link contains the student's personal Moodle token,
+// so it is stored encrypted (ADR-023) and never shown back in full; urlHash
+// stops the same link being added twice.
+model CalendarFeed {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Shown instead of the URL, e.g. "moodle.example.edu".
+  label          String
+  isMoodle       Boolean   @default(false)
+  urlEncrypted   String
+  urlHash        String
+  lastSyncAt     DateTime?
+  lastSuccessAt  DateTime?
+  // Plain-language reason the last sync failed, shown in Settings.
+  lastError      String?
+  lastAddedCount Int?
+  createdAt      DateTime  @default(now())
+
+  @@unique([userId, urlHash])
+  @@map("calendar_feed")
 }
