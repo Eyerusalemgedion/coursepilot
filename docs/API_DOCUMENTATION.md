@@ -56,6 +56,8 @@ Sessions are HTTP-only, `SameSite=Lax`, `Secure` in production. See the Better A
 | studies | `getAcademicProfile(userId)` (service, not an action) | — | active programs (institution, faculty, department, yearOfStudy) + active courses | 2 | Done |
 | tasks | `saveTaskAction(prev, formData)` | `id?`, `title, notes, kind, dueAt` (local time), `durationMinutes, courseId` (`modules/tasks/schema.ts`; sessions/events need `dueAt`) | create: `{ ok: true }`; edit: redirect to `/tasks` | 2 | Done |
 | tasks | `setTaskDoneAction(formData)`, `deleteTaskAction(formData)` | `id`, `done` (`"true"`/`"false"`) / `returnTo` (must start with `/tasks` or `/dashboard`) | redirect to `returnTo` | 2 | Done |
+| reminders | `createReminderAction(prev, formData)` | `targetType` (`assignment`/`assessment`/`task`), `targetId`, `when` (`1h`/`1d`/`3d`/`1w`/`custom`), `customAt` (local time, for `custom`) | `{ ok: true }`; errors for not found, no date, time in the past | 2 | Done |
+| reminders | `dismissReminderAction`, `snoozeReminderAction` (`snooze` = `1h`/`1d`), `deleteReminderAction` (formData) | `id`, `returnTo` (app paths only) | redirect to `returnTo` | 2 | Done |
 | learn | `createSpace`, `createGoal`, `createTopic` … | | | 3 | Planned |
 | library | `createResource`, `updateResource`, `linkResource` | | `Resource` | 3 | Planned |
 | journal | `recordActivity`, `updateActivity`, `resolveQuestion` | | `LearningActivity` | 4 | Planned |

@@ -40,6 +40,7 @@ model User {
   institutions      Institution[]
   programs          Program[]
   academicYears     AcademicYear[]
+  reminders         Reminder[]
 
   @@map("user")
 }
@@ -224,6 +225,7 @@ model Assignment {
   status      AssignmentStatus @default(NOT_STARTED)
   // Share of the course grade, in percent (0-100).
   weight      Decimal?         @db.Decimal(5, 2)
+  reminders   Reminder[]
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
 
@@ -262,6 +264,7 @@ model Assessment {
   location    String?
   // Share of the course grade, in percent (0-100).
   weight      Decimal?       @db.Decimal(5, 2)
+  reminders   Reminder[]
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 
@@ -301,12 +304,12 @@ enum TaskKind {
 // Personal planning: to-dos, study sessions and other events. The calendar is
 // a view over Tasks, Assignments, Assessments and Term dates.
 model Task {
-  id              String    @id @default(cuid())
+  id              String     @id @default(cuid())
   userId          String
-  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   title           String
   notes           String?
-  kind            TaskKind  @default(TASK)
+  kind            TaskKind   @default(TASK)
   // For a TASK: when it is due. For a STUDY_SESSION or EVENT: when it starts.
   // UTC instant, entered in the user's profile time zone.
   dueAt           DateTime?
@@ -315,9 +318,10 @@ model Task {
   completedAt     DateTime?
   // Optional link to one of the user's courses. Deleting the course keeps the task.
   courseId        String?
-  course          Course?   @relation(fields: [courseId], references: [id], onDelete: SetNull)
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  course          Course?    @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  reminders       Reminder[]
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
 
   @@index([userId, dueAt])
   @@index([userId, completedAt])
@@ -404,4 +408,29 @@ model AcademicYear {
   @@index([userId, startDate])
   @@index([programId])
   @@map("academic_year")
+}
+
+// An in-app reminder about one assignment, exam or task (exactly one of the
+// three ids is set; enforced by a CHECK constraint in the migration and by the
+// service). Shown when the user opens CoursePilot; no email or push yet (ADR-018).
+model Reminder {
+  id           String      @id @default(cuid())
+  userId       String
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  remindAt     DateTime
+  dismissedAt  DateTime?
+  assignmentId String?
+  assignment   Assignment? @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  assessmentId String?
+  assessment   Assessment? @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  taskId       String?
+  task         Task?       @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([userId, dismissedAt, remindAt])
+  @@index([assignmentId])
+  @@index([assessmentId])
+  @@index([taskId])
+  @@map("reminder")
 }

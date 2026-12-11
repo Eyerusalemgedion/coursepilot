@@ -11,6 +11,7 @@ import { ResultForm } from "@/modules/assessments/result-form";
 import { getAssessment } from "@/modules/assessments/service";
 import { listCourses } from "@/modules/courses/service";
 import { getProfile } from "@/modules/profile/service";
+import { ReminderPanel } from "@/modules/reminders/reminder-panel";
 import { requireUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Exam or quiz" };
@@ -83,6 +84,9 @@ export default async function EditAssessmentPage({ params }: PageProps<"/academi
           }}
         />
       </Card>
+      <div className="mt-8">
+        <ReminderPanel userId={user.id} targetType="assessment" targetId={assessment.id} itemAt={assessment.scheduledAt} timeZone={profile.timezone} returnTo={`/academic/assessments/${assessment.id}/edit`} />
+      </div>
     </div>
   );
 }

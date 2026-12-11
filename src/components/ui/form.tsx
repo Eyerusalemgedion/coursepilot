@@ -105,9 +105,10 @@ type SelectFieldProps = {
   options: ReadonlyArray<readonly [string, string]>;
   errors?: string[];
   hint?: string;
+  onValueChange?: (value: string) => void;
 };
 
-export function SelectField({ label, name, id = name, defaultValue, options, errors, hint }: SelectFieldProps) {
+export function SelectField({ label, name, id = name, defaultValue, options, errors, hint, onValueChange }: SelectFieldProps) {
   return (
     <div className="space-y-1.5">
       <label htmlFor={id} className="block text-sm font-medium">{label}</label>
@@ -115,6 +116,7 @@ export function SelectField({ label, name, id = name, defaultValue, options, err
         id={id}
         name={name}
         defaultValue={defaultValue}
+        onChange={onValueChange ? (e) => onValueChange(e.target.value) : undefined}
         className={inputStyles}
         aria-invalid={errors?.length ? true : undefined}
         aria-describedby={errors?.length ? `${id}-error` : hint ? `${id}-hint` : undefined}

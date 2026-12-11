@@ -110,3 +110,10 @@ Each decision is short: context, the choice, alternatives, and why. New decision
 - **Why:** The product promise is that progress is based on recorded evidence. Time elapsed says nothing about learning, and a predicted grade would be a guess shown as fact. A course with no assignments says "No assignments added" rather than 0% or 100%.
 - **Week view:** `/tasks/calendar?view=week&week=YYYY-MM-DD` reuses the month grid with a single row (any day in the week is accepted and normalised to its Monday; helpers in `src/lib/calendar.ts`, unit-tested).
 
+## ADR-018 In-app reminders as rows checked on page load; no email or push yet
+- **Date:** 2026-12-11 · **Status:** Accepted
+- **Decision:** A `Reminder` row points at exactly one assignment, exam or task (a database CHECK constraint enforces "exactly one"). Its time is either relative to the item's date (1 hour / 1 day / 3 days / 1 week before) or a time the user chooses. Every signed-in page counts due, undismissed reminders and shows a banner; `/reminders` lists them with Dismiss and Snooze.
+- **Alternatives:** A `remindAt` column on each table (as first sketched for Task); a background job that sends email or web push.
+- **Why:** One table lets an item have several reminders and keeps the reminders page a single query. Sending email or push needs a job runner, an email provider and notification consent, none of which exist yet (the same gap that blocks password reset, 1.12). The UI says plainly that reminders only appear inside the app.
+- **Known limit:** a relative reminder is calculated when it is set. If the item's date changes later, the reminder keeps its old time; the user can remove it and set a new one. Recalculating on date change is a candidate for later.
+

@@ -50,7 +50,7 @@ Phase 3 depends only on Phase 1, so it could run in parallel with Phase 2. Phase
 | 2.5 | Tasks, study sessions, events | ✅ `/tasks`: add, tick off, edit, delete; optional course link; length for sessions/events |
 | 2.6 | Calendar views (month/week/agenda) | ✅ month and week views (`?view=week`) at `/tasks/calendar`; agenda list on phones |
 | 2.7 | Dashboard academic cards wired to real data | ✅ all Phase 2 cards show real data; "Course progress" = assignments submitted + grade so far per active course |
-| 2.8 | In-app reminders | ⬜ |
+| 2.8 | In-app reminders | ✅ set on assignments, exams and tasks (relative or a chosen time); `/reminders` with dismiss/snooze; banner when due. No email/push yet (ADR-018) |
 
 **M2:** a student can model their semester and see real deadlines on the dashboard.
 
