@@ -127,7 +127,8 @@ describe("syncing Google Classroom", () => {
     await connect(user.id, fakeGoogle());
 
     const state = await getClassroomState(user.id);
-    expect(state?.courses.map((c) => [c.name, c.courseId])).toEqual([
+    // Sorted here because the database's text order depends on its collation.
+    expect(state?.courses.map((c) => [c.name, c.courseId]).sort()).toEqual([
       ["CS401 Distributed Systems", course.id], // linked by code
       ["Choir", null],
     ]);
