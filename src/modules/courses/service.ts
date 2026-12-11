@@ -71,3 +71,30 @@ export async function deleteCourse(userId: string, id: string): Promise<boolean>
   const { count } = await db.course.deleteMany({ where: { id, userId } });
   return count === 1;
 }
+
+/**
+ * Per active course: how much assigned work is submitted, and the inputs for
+ * "grade so far". Only recorded data is used; nothing is estimated.
+ */
+export async function listCourseProgress(userId: string) {
+  const courses = await db.course.findMany({
+    where: { userId, status: "ACTIVE" },
+    orderBy: { title: "asc" },
+    select: {
+      id: true,
+      title: true,
+      code: true,
+      assignments: { select: { status: true } },
+      assessments: { select: { weight: true, result: { select: { score: true, maxScore: true } } } },
+    },
+  });
+  const num = (d: { toNumber(): number } | null | undefined) => (d ? d.toNumber() : null);
+  return courses.map((c) => ({
+    id: c.id,
+    title: c.title,
+    code: c.code,
+    assignmentsTotal: c.assignments.length,
+    assignmentsSubmitted: c.assignments.filter((a) => a.status === "SUBMITTED").length,
+    gradeItems: c.assessments.map((a) => ({ weight: num(a.weight), score: num(a.result?.score), maxScore: num(a.result?.maxScore) })),
+  }));
+}

@@ -14,7 +14,7 @@ Students get academic news from many places: Telegram channels and groups, Gmail
 |---|---|---|
 | Auth (Phase 1) | Better Auth, email + password, `requireUser()`, Profile with time zone and `aiAutonomy` | Session user for every query. Later: OAuth sign-in to Google/Microsoft for email/Classroom (Better Auth can link accounts). |
 | Academic Hub (Phase 2) | `Term`, `Course` (with `code`), `Assignment`, `Assessment`, `AssessmentResult`, `Task`, calendar view | Courses and course codes are the strongest relevance signal. Suggested actions create Tasks, Assignments, Assessments. |
-| Academic profile | **Missing on develop today**: Institution, Program, AcademicYear (2.1/2.2). Being built now in a parallel Phase 2 increment: `Program` with `faculty`, `department` and `yearOfStudy`, plus `getAcademicProfile(userId)` in `src/modules/studies/service.ts` returning only fields the student filled in. | Audience matching ("4th-year Computer Science") needs institution, department/program and current year of study. |
+| Academic profile | **Now on develop** (2.1/2.2, ADR-016): Institution, Program, AcademicYear, with `Program` with `faculty`, `department` and `yearOfStudy`, plus `getAcademicProfile(userId)` in `src/modules/studies/service.ts` returning only fields the student filled in. | Audience matching ("4th-year Computer Science") needs institution, department/program and current year of study. |
 | Library + storage (Phase 3) | **Not built**: no `Resource`, no object storage, no upload | Attachments must be stored somewhere and saved as Library resources. |
 | Background jobs | **Not built**; job runner decision was deferred to Phase 3 (SYSTEM_ARCHITECTURE §8) | Syncing, file downloads and AI processing cannot run inside a page request. |
 | AI (Phase 5) | **Not built**: no `AIService`, no `AIAction` table (designed in ADR-008/009) | Classification, extraction, summaries, and the approval flow for suggestions. |
@@ -156,7 +156,7 @@ Order adjusted from the brief because of what the research found: forwarding (Te
 
 | # | Increment | Depends on | Delivers (all real, nothing faked) |
 |---|---|---|---|
-| I0 | **Prerequisites**: Institution/Program/AcademicYear with faculty, department and year of study (Phase 2, in progress); Inbox reads them only through `getAcademicProfile(userId)` | 2.1, 2.2 | Profile data to match against |
+| I0 | **Prerequisites**: Institution/Program/AcademicYear with faculty, department and year of study (done in Phase 2); Inbox reads them only through `getAcademicProfile(userId)` | 2.1, 2.2 | Profile data to match against |
 | I1 | **Inbox data model + UI + "Paste an announcement"** (MANUAL source) + rules extractor + matching + reasons + Needs review + read/save | I0 (works with courses only if I0 isn't finished) | A usable inbox from day one: the student pastes text from anywhere |
 | I2 | **Ingestion foundation**: `Job` table + worker (ADR-021), idempotent ingest, duplicate detection, retries | I1 | Connectors can plug in safely |
 | I3 | **Telegram forward-to-bot**: bot, account linking with one-time code, webhook (polling in dev), original links, attachments ≤ 20 MB stored (pulls 3.5 storage forward) | I2; reem creates the bot with @BotFather | First real connector |

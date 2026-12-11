@@ -9,7 +9,8 @@ import { listUpcomingAssessments } from "@/modules/assessments/service";
 import { AssignmentList } from "@/modules/assignments/assignment-list";
 import { listPendingAssignments } from "@/modules/assignments/service";
 import { getCalendarItems } from "@/modules/calendar/service";
-import { listCourses } from "@/modules/courses/service";
+import { courseGradeSummary } from "@/lib/grades";
+import { listCourseProgress, listCourses } from "@/modules/courses/service";
 import { TaskList } from "@/modules/tasks/task-list";
 import { listOpenTasks } from "@/modules/tasks/service";
 import { getProfile } from "@/modules/profile/service";
@@ -26,12 +27,13 @@ export default async function DashboardPage() {
   const now = new Date();
   const profile = await getProfile(user.id);
   const nextWeek = { from: now, to: new Date(now.getTime() + 7 * 86_400_000) };
-  const [activeCourses, pendingAssignments, upcomingExams, openTasks, weekItems] = await Promise.all([
+  const [activeCourses, pendingAssignments, upcomingExams, openTasks, weekItems, progress] = await Promise.all([
     listCourses(user.id, { status: "ACTIVE" }),
     listPendingAssignments(user.id, { limit: DASHBOARD_LIST_LIMIT }),
     listUpcomingAssessments(user.id, { now, limit: 3 }),
     listOpenTasks(user.id, { limit: DASHBOARD_LIST_LIMIT }),
     getCalendarItems(user.id, nextWeek, profile.timezone),
+    listCourseProgress(user.id),
   ]);
   const weekCount = weekItems.filter((i) => !i.done).length;
   const name = firstName(profile.displayName ?? user.name);
@@ -125,8 +127,42 @@ export default async function DashboardPage() {
               Open the calendar
             </Link>
           </Card>
-          <Card title="Course progress" badge="Phase 2">
-            <EmptyState message="Progress is calculated from your recorded work, not estimated." />
+          <Card title="Course progress" description="From the work and marks you recorded. Nothing is estimated.">
+            {progress.length === 0 ? (
+              <EmptyState message="Progress appears here once your active courses have assignments or exam results." />
+            ) : (
+              <ul className="space-y-3">
+                {progress.slice(0, DASHBOARD_LIST_LIMIT).map((c) => {
+                  const grade = courseGradeSummary(c.gradeItems);
+                  const share = c.assignmentsTotal ? Math.round((c.assignmentsSubmitted / c.assignmentsTotal) * 100) : 0;
+                  return (
+                    <li key={c.id}>
+                      <div className="flex items-baseline justify-between gap-3 text-sm">
+                        <Link href={`/academic/courses/${c.id}`} className="font-medium hover:underline">
+                          {c.code ? `${c.code} · ` : ""}
+                          {c.title}
+                        </Link>
+                        <span className="shrink-0 text-xs text-muted-foreground">
+                          {grade ? `Grade so far ${grade.percent}%` : "No marks yet"}
+                        </span>
+                      </div>
+                      {c.assignmentsTotal > 0 ? (
+                        <>
+                          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-muted" aria-hidden="true">
+                            <div className="h-full rounded-full bg-primary" style={{ width: `${share}%` }} />
+                          </div>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {c.assignmentsSubmitted} of {c.assignmentsTotal} assignment{c.assignmentsTotal === 1 ? "" : "s"} submitted
+                          </p>
+                        </>
+                      ) : (
+                        <p className="mt-1 text-xs text-muted-foreground">No assignments added</p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </Card>
         </section>
 

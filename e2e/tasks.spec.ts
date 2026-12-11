@@ -51,7 +51,16 @@ test("a student plans tasks, ticks one off and sees everything on the calendar",
   await expect(view.getByRole("link", { name: /Assignment: .*Scheduler lab/ })).toBeVisible();
   await expect(view.getByRole("link", { name: /Task: .*Revise paging/ })).toBeVisible();
 
+  // Week view of tomorrow's week shows the same items.
+  await page.goto(`/tasks/calendar?view=week&week=${localDay(1)}`);
+  await expect(page.getByRole("link", { name: "Week", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(view.getByRole("link", { name: /Task: .*Revise paging/ })).toBeVisible();
+  await page.getByRole("link", { name: /^Next week/ }).click();
+  await expect(page).toHaveURL(/view=week&week=\d{4}-\d{2}-\d{2}/);
+  await expect(view.getByRole("link", { name: /Revise paging/ })).toHaveCount(0);
+
   // Month navigation.
+  await page.getByRole("link", { name: "Month", exact: true }).click();
   await page.getByRole("link", { name: /^Next month/ }).click();
   await expect(page).toHaveURL(/month=\d{4}-\d{2}/);
 });

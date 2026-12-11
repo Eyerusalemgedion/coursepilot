@@ -6,6 +6,7 @@ import { listCourses } from "@/modules/courses/service";
 import { getProfile } from "@/modules/profile/service";
 import { TaskForm } from "@/modules/tasks/task-form";
 import { getTask } from "@/modules/tasks/service";
+import { ReminderPanel } from "@/modules/reminders/reminder-panel";
 import { requireUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Edit task" };
@@ -33,6 +34,9 @@ export default async function EditTaskPage({ params }: PageProps<"/tasks/[taskId
           courseId: task.courseId ?? "",
         }}
       />
+      <div className="mt-8">
+        <ReminderPanel userId={user.id} targetType="task" targetId={task.id} itemAt={task.dueAt} timeZone={profile.timezone} returnTo={`/tasks/${task.id}/edit`} />
+      </div>
     </div>
   );
 }

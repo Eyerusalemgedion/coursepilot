@@ -129,4 +129,8 @@ test("a student adds an exam, enters the result and sees the grade so far", asyn
   await expect(page.getByText("Result: 42 / 50 (84%) · A-")).toBeVisible();
   await page.goto("/academic/deadlines");
   await expect(page.getByText("No upcoming exams or quizzes.", { exact: false })).toBeVisible();
+
+  // The dashboard's Course progress card uses the same recorded mark.
+  await page.goto("/dashboard");
+  await expect(page.getByText("Grade so far 84%")).toBeVisible();
 });

@@ -97,6 +97,25 @@ Each decision is short: context, the choice, alternatives, and why. New decision
 - **Why:** One source of truth: editing an assignment's due date moves it on the calendar with no syncing. A table plus icons with hidden text labels keeps the view usable with a screen reader and doesn't rely on colour. No library is needed for a month grid, and the grid maths is small and unit-tested (`src/lib/calendar.ts`).
 - **Related fix:** React resets a form after a server action, and a `<select>` returns to its first-render value even when we echo a different one. Forms now use `key={formKey(state)}` so they remount with the echoed values after an error.
 
+## ADR-016 Institution → Program → AcademicYear as optional parents; an academic profile for relevance
+- **Date:** 2026-12-11 · **Status:** Accepted
+- **Decision:** Add Institution, Program and AcademicYear as ADR-013 planned. A Term may point to an AcademicYear (optional, SET NULL on delete), so nothing built earlier changes. Program stores free-text `faculty` and `department` plus `yearOfStudy` (the student's current year). `getAcademicProfile(userId)` returns the student's active programs and active courses.
+- **Alternatives:** Put faculty/department/year on the Profile; pick from a shared directory of universities.
+- **Why:** A student can be in more than one program (e.g. a double degree), so these belong to the program, not the profile. A shared directory needs curation and admin tools that don't exist yet; free text works today and `Institution.verified` (always false for now) leaves room for one. The planned Academic Inbox needs institution, department and year of study to judge which announcements are relevant; `getAcademicProfile` is the one place it should read them from. It returns only what the student typed and never fills gaps.
+- **Security note:** "Add program" and "Add academic year" pages take a parent id from the URL only to pre-select it, and only if the user owns it; the save action checks ownership again.
+
+## ADR-017 Course progress means recorded work, never a time-based estimate
+- **Date:** 2026-12-11 · **Status:** Accepted
+- **Decision:** The dashboard's "Course progress" shows, per active course, how many of its assignments are submitted and the "grade so far" from ADR-014. It does not show "% of term elapsed" or any predicted grade.
+- **Why:** The product promise is that progress is based on recorded evidence. Time elapsed says nothing about learning, and a predicted grade would be a guess shown as fact. A course with no assignments says "No assignments added" rather than 0% or 100%.
+- **Week view:** `/tasks/calendar?view=week&week=YYYY-MM-DD` reuses the month grid with a single row (any day in the week is accepted and normalised to its Monday; helpers in `src/lib/calendar.ts`, unit-tested).
+
+## ADR-018 In-app reminders as rows checked on page load; no email or push yet
+- **Date:** 2026-12-11 · **Status:** Accepted
+- **Decision:** A `Reminder` row points at exactly one assignment, exam or task (a database CHECK constraint enforces "exactly one"). Its time is either relative to the item's date (1 hour / 1 day / 3 days / 1 week before) or a time the user chooses. Every signed-in page counts due, undismissed reminders and shows a banner; `/reminders` lists them with Dismiss and Snooze.
+- **Alternatives:** A `remindAt` column on each table (as first sketched for Task); a background job that sends email or web push.
+- **Why:** One table lets an item have several reminders and keeps the reminders page a single query. Sending email or push needs a job runner, an email provider and notification consent, none of which exist yet (the same gap that blocks password reset, 1.12). The UI says plainly that reminders only appear inside the app.
+- **Known limit:** a relative reminder is calculated when it is set. If the item's date changes later, the reminder keeps its old time; the user can remove it and set a new one. Recalculating on date change is a candidate for later.
 
 ## ADR-020 Academic Inbox data is per-user, originals are immutable
 - **Date:** 2026-12-11 · **Status:** Proposed (awaiting owner approval; see `ACADEMIC_INBOX.md`)
