@@ -92,7 +92,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByRole("button", { name: "Link Telegram" }).click();
       await expect(page.locator("code")).toBeVisible();
       await expectNoViolations(page);
-      for (const path of ["/inbox", "/inbox?view=all", inboxItemPath, "/academic/studies", coursePath, `${coursePath}/edit`, examPath, "/academic", "/academic/deadlines", "/tasks", taskPath, "/tasks/calendar", "/tasks/calendar?view=week", "/dashboard"]) {
+      for (const path of ["/inbox", "/inbox?view=all", inboxItemPath, "/academic/studies", "/academic/courses/history", coursePath, `${coursePath}/edit`, examPath, "/academic", "/academic/deadlines", "/tasks", taskPath, "/tasks/calendar", "/tasks/calendar?view=week", "/dashboard"]) {
         await page.goto(path);
         await expectNoViolations(page);
       }

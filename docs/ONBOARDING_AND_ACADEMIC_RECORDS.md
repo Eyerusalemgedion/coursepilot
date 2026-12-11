@@ -102,7 +102,7 @@ flowchart LR
 - **Delete** means permanent removal. It sits apart from Drop (a separate "Danger zone" on the course page), lists exactly what will be removed (the course, its assignments, exams, results, reminders and change history), and only proceeds after the student **types the course name** to confirm. Journal entries and notes (Phase 4) linked to it are kept and just lose the link (SET NULL), because they are the student's learning record, not part of the course.
 - **Course history** page (`/academic/courses/history`): courses grouped by term, newest first, each with its status and a timeline of its changes ("Added 2 Sep · Code changed CS201 → CS2011 on 10 Sep · Dropped 3 Oct").
 - **Effects of dropping, without deleting history:**
-  - Dashboard, deadlines, calendar and reminders hide open items of dropped courses by default, with a "Show items from dropped courses" toggle. Submitted work and results stay visible on the course page.
+  - Dashboard, deadlines and calendar hide open items of dropped courses, and their pending reminders are dismissed. Everything stays on the course page (and tasks on the Tasks page), which is where to find them; a "show dropped" toggle was left out to keep the lists simple.
   - Academic Inbox: the course leaves the active profile, so new announcements for it say "Mentions CS201, a course you dropped on 3 Oct" and go to Not for you (the student can still move them); existing links to old announcements stay.
   - Future learning records (Phase 4) keep their course link; the course shows a "Dropped" label.
 

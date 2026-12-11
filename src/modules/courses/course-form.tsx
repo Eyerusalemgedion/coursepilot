@@ -25,12 +25,14 @@ type CourseFormProps = {
   initial?: CourseValues;
   terms: { id: string; name: string }[];
   cancelHref: string;
+  /** Only when adding: today's date in the student's time zone, the default for "Added on". */
+  today?: string;
 };
 
-export function CourseForm({ id, initial = EMPTY, terms, cancelHref }: CourseFormProps) {
+export function CourseForm({ id, initial = EMPTY, terms, cancelHref, today }: CourseFormProps) {
   const [state, action, pending] = useActionState<CourseFormState, FormData>(saveCourseAction, undefined);
   const errors = state && !state.ok ? state.fieldErrors : undefined;
-  const values = { ...initial, ...(state && !state.ok ? state.values : {}) };
+  const values: CourseValues & { addedOn?: string } = { ...initial, addedOn: today, ...(state && !state.ok ? state.values : {}) };
   const termOptions = [["", "No term"] as const, ...terms.map((t) => [t.id, t.name] as const)];
 
   return (
@@ -43,6 +45,9 @@ export function CourseForm({ id, initial = EMPTY, terms, cancelHref }: CourseFor
         <TextField label="Credits" name="credits" inputMode="decimal" defaultValue={values.credits} errors={errors?.credits} hint="Optional, for example 3 or 3.5." />
         <SelectField label="Term" name="termId" defaultValue={values.termId} options={termOptions} errors={errors?.termId} hint={terms.length === 0 ? "Add a term on the Academic page to group courses by semester." : undefined} />
         <SelectField label="Status" name="status" defaultValue={values.status} options={STATUS_OPTIONS} errors={errors?.status} />
+        {!id && (
+          <TextField label="Added on" name="addedOn" type="date" defaultValue={values.addedOn} errors={errors?.addedOn} hint="When you registered for it. Kept in the course history." />
+        )}
       </div>
       <TextAreaField label="Description" name="description" defaultValue={values.description} maxLength={2000} errors={errors?.description} hint="Optional notes about the course." />
       <div className="flex gap-2">

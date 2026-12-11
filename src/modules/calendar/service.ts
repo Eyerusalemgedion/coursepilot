@@ -29,11 +29,13 @@ export async function getCalendarItems(userId: string, range: { from: Date; to: 
   const toDay = toDateTimeLocalValue(new Date(range.to.getTime() - 1), timeZone).slice(0, 10);
   const termWindow = { gte: new Date(`${fromDay}T00:00:00Z`), lte: new Date(`${toDay}T00:00:00Z`) };
   const course = { select: { title: true, code: true } } as const;
+  const notDropped = { status: { not: "DROPPED" as const } };
 
   const [assignments, assessments, tasks, terms] = await Promise.all([
-    db.assignment.findMany({ where: { userId, dueAt: inRange }, include: { course } }),
-    db.assessment.findMany({ where: { userId, scheduledAt: inRange }, include: { course, result: { select: { id: true } } } }),
-    db.task.findMany({ where: { userId, dueAt: inRange }, include: { course } }),
+    // Items of dropped courses stay on the course page but leave the calendar (ADR-029).
+    db.assignment.findMany({ where: { userId, dueAt: inRange, course: notDropped }, include: { course } }),
+    db.assessment.findMany({ where: { userId, scheduledAt: inRange, course: notDropped }, include: { course, result: { select: { id: true } } } }),
+    db.task.findMany({ where: { userId, dueAt: inRange, OR: [{ courseId: null }, { course: notDropped }] }, include: { course } }),
     db.term.findMany({ where: { userId, OR: [{ startDate: termWindow }, { endDate: termWindow }] } }),
   ]);
 

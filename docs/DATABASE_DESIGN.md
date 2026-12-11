@@ -85,7 +85,7 @@ Fields marked `?` are optional. All tables also have `id`, `createdAt`, `updated
 | Entity / change | Key fields | Notes |
 |---|---|---|
 | `Program.cohort?` | free text ("2023 batch", "Section B") | **Implemented** (`*_program_cohort`, O2). Used by Inbox matching from O4. |
-| **CourseChange** | `userId`, `courseId`, `kind` (`ADDED`/`DROPPED`/`READDED`/`COMPLETED`/`STATUS_CHANGED`/`DETAILS_CHANGED`), `effectiveOn` DATE, `fromStatus?`, `toStatus?`, `details?` JSON, `note?` | Append-only; back-filled with one `ADDED` row per existing course. Dropping never deletes linked records. |
+| **CourseChange** | `userId`, `courseId`, `kind` (`ADDED`/`DROPPED`/`READDED`/`COMPLETED`/`STATUS_CHANGED`/`DETAILS_CHANGED`), `effectiveOn` DATE, `fromStatus?`, `toStatus?`, `details?` JSON, `note?` | **Implemented** (`*_course_history`, O3). Append-only; back-filled with one `ADDED` row per existing course (dated its `createdAt`) plus a `DROPPED`/`COMPLETED` row for courses already in that status (dated `updatedAt`, noted as approximate). Dropping never deletes linked records. |
 | **InstitutionDirectoryEntry** | `slug` (unique), `name`, `shortName?`, `aliases[]`, `country`, `website?`, `source`, `active` | The only table without `userId`: public facts, read-only, upserted from a reviewed data file so it can grow. `Institution.directoryId?` points to it; the student's row stays their own and `verified` stays false. |
 | `Institution.logoFileId?` | → `StoredFile` | Later (O9). |
 | **FeeItem** | `userId`, `termId?`, `academicYearId?`, `label`, `kind`, `amount` DECIMAL(12,2), `currency` CHAR(3), `dueDate?` DATE, `note?` | Personal record only. |

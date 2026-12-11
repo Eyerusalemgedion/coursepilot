@@ -11,10 +11,17 @@ async function courseBelongsToUser(userId: string, courseId: string | null) {
 
 const courseSelect = { select: { id: true, title: true, code: true } } as const;
 
-/** Open tasks: dated ones soonest first, then undated ones. */
-export async function listOpenTasks(userId: string, options: { limit?: number } = {}) {
+/**
+ * Open tasks: dated ones soonest first, then undated ones. Upcoming lists
+ * (dashboard) pass `excludeDroppedCourses`; the Tasks page shows everything.
+ */
+export async function listOpenTasks(userId: string, options: { limit?: number; excludeDroppedCourses?: boolean } = {}) {
   return db.task.findMany({
-    where: { userId, completedAt: null },
+    where: {
+      userId,
+      completedAt: null,
+      ...(options.excludeDroppedCourses ? { OR: [{ courseId: null }, { course: { status: { not: "DROPPED" } } }] } : {}),
+    },
     orderBy: [{ dueAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
     take: options.limit,
     include: { course: courseSelect },
