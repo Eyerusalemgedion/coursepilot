@@ -218,3 +218,10 @@ Each increment follows the project rules: plan → code → tests (including a c
 - **Safety:** link stored encrypted and never shown back; https only; private network addresses refused; 15 s and 2 MB limits (ADR-026).
 - **Freshness:** checked when added, on "Check now", and when the Inbox is opened if over 6 hours old. A moved deadline arrives as a new item; the old one stays (spotting changes is I5).
 - **Not yet:** email forwarding, RSS, and syncing while nobody has the app open (needs the job runner).
+
+## 15. What I9 built so far: Google Classroom (2026-12-11)
+
+- **For the student:** go to Settings → Connected sources → Google Classroom → Connect, then approve read-only access at Google. Your active courses are listed. For each one, choose whether to include it and which CoursePilot course it belongs to (CoursePilot guesses this when the course code matches). Announcements from the last 30 days and upcoming coursework go into the Inbox, marked "Posted in your Google Classroom course …". Coursework with a due date comes with a suggested assignment.
+- **Code:** `src/modules/classroom/` (`google.ts` is the only file that talks to Google; `service.ts` connects, syncs and disconnects; `classroom-card.tsx`), routes `src/app/api/google/{connect,callback}`.
+- **Owner setup:** a Google Cloud OAuth client, see `GOOGLE_CLASSROOM_SETUP.md`. Schools may block outside apps; CoursePilot says so plainly and never works around it.
+- **Not yet:** Classroom "material" posts (only announcements and coursework are read), and syncing while nobody has the app open.

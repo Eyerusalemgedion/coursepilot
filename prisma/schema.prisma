@@ -48,6 +48,9 @@ model User {
   telegramLink        TelegramLink?
   telegramLinkCode    TelegramLinkCode?
   calendarFeeds       CalendarFeed[]
+  googleConnection    GoogleConnection?
+  googleOAuthStates   GoogleOAuthState[]
+  classroomCourses    ClassroomCourse[]
   suggestedActions    SuggestedAction[]
 
   @@map("user")
@@ -209,6 +212,7 @@ model Course {
   assessments       Assessment[]
   tasks             Task[]
   announcementLinks AnnouncementCourse[]
+  classroomCourses  ClassroomCourse[]
 
   @@index([userId, status])
   @@index([termId])
@@ -460,6 +464,8 @@ enum SourceKind {
   TELEGRAM_FORWARD
   // An event from a calendar link the student added (e.g. Moodle's calendar export).
   CALENDAR_FEED
+  // An announcement or piece of coursework from a Google Classroom course.
+  GOOGLE_CLASSROOM
 }
 
 enum InboxCategory {
@@ -689,4 +695,62 @@ model CalendarFeed {
 
   @@unique([userId, urlHash])
   @@map("calendar_feed")
+}
+
+// The student's Google account, connected for read-only Classroom access
+// (ADR-027). The refresh token is encrypted (ADR-023); access tokens are
+// fetched when needed and never stored.
+model GoogleConnection {
+  id                    String            @id @default(cuid())
+  userId                String            @unique
+  user                  User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  googleEmail           String
+  refreshTokenEncrypted String
+  scopes                String
+  lastSyncAt            DateTime?
+  lastSuccessAt         DateTime?
+  // Plain-language reason the last sync failed, shown in Settings.
+  lastError             String?
+  lastAddedCount        Int?
+  connectedAt           DateTime          @default(now())
+  courses               ClassroomCourse[]
+
+  @@map("google_connection")
+}
+
+// One "Connect Google Classroom" attempt. The state value protects the
+// redirect back from Google (only its hash is stored); the PKCE verifier is
+// encrypted. Expires after 10 minutes.
+model GoogleOAuthState {
+  id                    String   @id @default(cuid())
+  userId                String
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stateHash             String   @unique
+  codeVerifierEncrypted String
+  expiresAt             DateTime
+  createdAt             DateTime @default(now())
+
+  @@index([userId])
+  @@map("google_oauth_state")
+}
+
+// A Classroom course the student is enrolled in. The student chooses whether
+// it is included and which CoursePilot course it belongs to.
+model ClassroomCourse {
+  id             String           @id @default(cuid())
+  userId         String
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  connectionId   String
+  connection     GoogleConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  googleCourseId String
+  name           String
+  section        String?
+  included       Boolean          @default(true)
+  courseId       String?
+  course         Course?          @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  createdAt      DateTime         @default(now())
+
+  @@unique([userId, googleCourseId])
+  @@index([courseId])
+  @@map("classroom_course")
 }

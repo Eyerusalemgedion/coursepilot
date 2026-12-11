@@ -112,3 +112,15 @@ export function describeWhen(at: Date, now: Date, timeZone: string): string {
   if (days === -1) return "Yesterday";
   return days > 1 ? `In ${days} days` : `${-days} days ago`;
 }
+
+/**
+ * "15 December 2026, 23:59" (or "15 December 2026" without a time) in
+ * `timeZone`. Connectors write dates this way into inbox text because the
+ * inbox rules read it as a stated date and time.
+ */
+export function formatStatedDate(instant: Date, timeZone: string, withTime = true): string {
+  const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone }).format(instant);
+  if (!withTime) return date;
+  const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }).format(instant);
+  return `${date}, ${time}`;
+}

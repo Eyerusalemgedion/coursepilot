@@ -22,7 +22,7 @@ export type AttachmentInfo = { kind: string; fileName: string | null; mimeType: 
 
 /** A message from any source, already normalized by its connector (ADR-022). */
 export type IncomingMessage = {
-  kind: "MANUAL" | "TELEGRAM_FORWARD" | "CALENDAR_FEED";
+  kind: "MANUAL" | "TELEGRAM_FORWARD" | "CALENDAR_FEED" | "GOOGLE_CLASSROOM";
   /** The source's own ID for the message. Receiving the same ID again changes nothing. */
   externalId: string | null;
   sourceLabel: string | null;
@@ -31,6 +31,12 @@ export type IncomingMessage = {
   /** When it was published at the source, if known. */
   postedAt: Date | null;
   attachments?: AttachmentInfo[];
+  /**
+   * Set when where the message came from already says it is for this student,
+   * e.g. it was posted in a Classroom course they are enrolled in. It makes the
+   * item relevant with this reason, and links `courseId` (checked to be theirs).
+   */
+  sourceRelevance?: { reason: string; courseId: string | null };
 };
 
 export type IngestResult = {
@@ -105,6 +111,7 @@ export async function ingestMessage(userId: string, msg: IncomingMessage, today:
   const matchExtraction = fileNames.length ? extract(matchText) : extraction;
   const profile = await getAcademicProfile(userId);
   const result = matchAnnouncement(matchText, matchExtraction.facts, profile);
+  if (msg.sourceRelevance) await applySourceRelevance(userId, result, msg.sourceRelevance);
 
   const facts: Prisma.AnnouncementFactCreateManyAnnouncementInput[] = matchExtraction.facts.map((f) => ({
     ...f,
@@ -149,6 +156,14 @@ export async function ingestMessage(userId: string, msg: IncomingMessage, today:
     select: summary,
   });
   return { status: "added", ...row };
+}
+
+async function applySourceRelevance(userId: string, result: ReturnType<typeof matchAnnouncement>, source: NonNullable<IncomingMessage["sourceRelevance"]>) {
+  result.relevance = "RELEVANT";
+  result.reasons.unshift({ kind: "match", text: source.reason });
+  if (!source.courseId || result.courseLinks.some((l) => l.courseId === source.courseId)) return;
+  const course = await db.course.findFirst({ where: { id: source.courseId, userId }, select: { id: true } });
+  if (course) result.courseLinks.unshift({ courseId: course.id, reason: source.reason });
 }
 
 /**

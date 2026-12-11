@@ -13,6 +13,7 @@ import { ReasonList, RELEVANCE_LABELS, sourceText } from "@/modules/inbox/parts"
 import { AddPanel } from "@/modules/inbox/add-panel";
 import { PasteForm } from "@/modules/inbox/paste-form";
 import { CATEGORIES, CATEGORY_LABELS, ListFilterSchema, VIEW_LABELS, VIEWS, type InboxView, type ListFilter } from "@/modules/inbox/schema";
+import { syncStaleClassroom } from "@/modules/classroom/service";
 import { syncStaleFeeds } from "@/modules/feeds/service";
 import { inboxCounts, listAnnouncements, type AnnouncementListItem } from "@/modules/inbox/service";
 import { telegramConfig } from "@/server/env";
@@ -88,9 +89,12 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
   const pick = (k: string) => (typeof raw[k] === "string" ? (raw[k] as string) : undefined);
   const filter = ListFilterSchema.parse({ view: pick("view"), category: pick("category"), course: pick("course"), q: pick("q"), unread: pick("unread") });
 
-  // Moodle calendar links older than 6 hours are re-read after this page is
+  // Moodle calendar links (over 6 hours old) and Google Classroom (over 3 hours) are re-read after this page is
   // sent, so opening the Inbox never waits on Moodle. New items show on the next visit.
-  after(() => syncStaleFeeds(user.id));
+  after(async () => {
+    await syncStaleFeeds(user.id);
+    await syncStaleClassroom(user.id);
+  });
 
   const [items, counts, courses] = await Promise.all([listAnnouncements(user.id, filter), inboxCounts(user.id), listCourses(user.id)]);
   const telegramReady = telegramConfig() !== null;
@@ -113,8 +117,8 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
         </div>
         <p className="mt-4 text-xs text-muted-foreground">
           {telegramReady ? "You can also forward announcements to the CoursePilot Telegram bot. " : ""}
-          Your Moodle deadlines can come in automatically:{" "}
-          <Link href="/settings#sources-heading" className="font-medium text-primary hover:underline">add your Moodle calendar in Settings</Link>.
+          Moodle deadlines and Google Classroom posts can come in automatically:{" "}
+          <Link href="/settings#sources-heading" className="font-medium text-primary hover:underline">connect them in Settings</Link>.
         </p>
       </AddPanel>
 
