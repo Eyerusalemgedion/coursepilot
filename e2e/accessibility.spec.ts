@@ -79,7 +79,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Add academic year");
       await expectNoViolations(page);
       await page.goto("/inbox");
-      await page.getByLabel("Announcement text").fill("Accessible Course midterm exam on 15 December 2026 for all students");
+      await page.getByLabel("Announcement text").fill("Accessible Course midterm exam on 15 December 2030 for all students");
       await page.getByRole("button", { name: "Add to inbox" }).click();
       await page.getByRole("link", { name: "Open it" }).click();
       await expect(page.getByRole("heading", { level: 1 })).toContainText("Accessible Course midterm");

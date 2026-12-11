@@ -56,6 +56,7 @@ function Item({ a, returnTo }: { a: AnnouncementListItem; returnTo: string }) {
             </Link>
             <Badge>{CATEGORY_LABELS[a.category]}</Badge>
             {a.relevance !== "RELEVANT" && <Badge>{RELEVANCE_LABELS[a.relevance]}</Badge>}
+            {a._count.suggestions > 0 && <Badge>{a._count.suggestions === 1 ? "1 suggestion" : `${a._count.suggestions} suggestions`}</Badge>}
           </p>
           <p className="text-xs text-muted-foreground">
             {[sourceText(message), formatDateOnly(a.publishedAt), ...a.courses.map((c) => c.course.code ?? c.course.title)].join(" · ")}

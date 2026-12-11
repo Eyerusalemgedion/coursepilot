@@ -4,6 +4,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { parseDateOnly } from "@/lib/dates";
 import { extract, normalizeForHash, RULES_EXTRACTOR } from "@/lib/inbox/extract";
 import { matchAnnouncement, type Reason } from "@/lib/inbox/match";
+import { SUGGESTION_RULES, suggestActions, type SuggestionPayload } from "@/lib/inbox/suggest";
 import { getAcademicProfile } from "@/modules/studies/service";
 import { db } from "@/server/db";
 import type { InboxCategory, ListFilter, PasteInput } from "./schema";
@@ -133,6 +134,17 @@ export async function ingestMessage(userId: string, msg: IncomingMessage, today:
       facts: { createMany: { data: facts } },
       // Courses come from this user's own profile, so they belong to them.
       courses: { create: result.courseLinks.map((l) => ({ userId, courseId: l.courseId, reason: l.reason, setBy: "SYSTEM" as const })) },
+      // Proposals only: nothing is created until the student accepts one.
+      suggestions: {
+        create: suggestActions({
+          category: matchExtraction.category,
+          title,
+          text: matchText,
+          facts: matchExtraction.facts,
+          linkedCourseIds: result.courseLinks.map((l) => l.courseId),
+          today: today.toISOString().slice(0, 10),
+        }).map((sg) => ({ userId, kind: sg.kind, payload: sg.payload as unknown as Prisma.InputJsonValue, proposedBy: SUGGESTION_RULES })),
+      },
     },
     select: summary,
   });
@@ -165,6 +177,7 @@ export async function addPastedAnnouncement(
 const listInclude = {
   messages: { orderBy: { receivedAt: "asc" }, take: 1, select: { sourceLabel: true, kind: true, originalUrl: true } },
   courses: { select: { course: { select: { id: true, title: true, code: true } } } },
+  _count: { select: { suggestions: { where: { status: "PROPOSED" } } } },
 } as const satisfies Prisma.AnnouncementInclude;
 
 export async function listAnnouncements(userId: string, filter: ListFilter, limit = 100) {
@@ -209,9 +222,16 @@ export async function getAnnouncement(userId: string, id: string) {
       messages: { orderBy: { receivedAt: "asc" } },
       facts: { orderBy: [{ name: "asc" }, { createdAt: "asc" }] },
       courses: { orderBy: { createdAt: "asc" }, include: { course: { select: { id: true, title: true, code: true } } } },
+      suggestions: { where: { status: { not: "DISMISSED" } }, orderBy: { createdAt: "asc" } },
     },
   });
-  return row ? { ...row, relevanceReasons: row.relevanceReasons as unknown as Reason[] } : null;
+  return row
+    ? {
+        ...row,
+        relevanceReasons: row.relevanceReasons as unknown as Reason[],
+        suggestions: row.suggestions.map((sg) => ({ ...sg, payload: sg.payload as unknown as SuggestionPayload })),
+      }
+    : null;
 }
 
 async function changed(userId: string, id: string, data: Prisma.AnnouncementUpdateManyMutationInput) {

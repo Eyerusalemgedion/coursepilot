@@ -19,6 +19,7 @@ import {
   setSaved,
   unlinkCourse,
 } from "./service";
+import { acceptSuggestion, AcceptSchema, dismissSuggestion } from "./suggestions";
 
 export type PasteFormState = FormState<{ id: string; title: string }>;
 
@@ -97,4 +98,34 @@ export async function deleteAnnouncementAction(formData: FormData) {
   if (parsed.success) await deleteAnnouncement(user.id, parsed.data.id);
   revalidatePath("/", "layout");
   redirect("/inbox");
+}
+
+export type AcceptFormState = FormState<{ href: string; type: string }>;
+
+const ACCEPT_FIELDS = ["id", "addAs", "title", "courseId", "date", "time"] as const;
+
+export async function acceptSuggestionAction(_prev: AcceptFormState, formData: FormData): Promise<AcceptFormState> {
+  const user = await requireUser();
+  const values = formValues(formData, ACCEPT_FIELDS);
+  const parsed = AcceptSchema.safeParse(values);
+  if (!parsed.success) {
+    return { ...fail("Please fix the highlighted fields.", z.flattenError(parsed.error).fieldErrors), values };
+  }
+  try {
+    const { timezone } = await getProfile(user.id);
+    const result = await acceptSuggestion(user.id, parsed.data, timezone);
+    if (!result.ok) return { ...fail(result.error, result.fieldErrors), values };
+    revalidatePath("/", "layout");
+    return { ok: true, data: { href: result.data.href, type: result.data.type } };
+  } catch (error) {
+    console.error("acceptSuggestion failed", error);
+    return { ...fail("Could not add it. Please try again."), values };
+  }
+}
+
+export async function dismissSuggestionAction(formData: FormData) {
+  const user = await requireUser();
+  const parsed = IdSchema.safeParse({ id: formText(formData, "id") });
+  if (parsed.success) await dismissSuggestion(user.id, parsed.data.id);
+  back(formData);
 }

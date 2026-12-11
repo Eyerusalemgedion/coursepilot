@@ -47,6 +47,7 @@ model User {
   announcementCourses AnnouncementCourse[]
   telegramLink        TelegramLink?
   telegramLinkCode    TelegramLinkCode?
+  suggestedActions    SuggestedAction[]
 
   @@map("user")
 }
@@ -547,9 +548,10 @@ model Announcement {
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
-  messages SourceMessage[]
-  facts    AnnouncementFact[]
-  courses  AnnouncementCourse[]
+  messages    SourceMessage[]
+  facts       AnnouncementFact[]
+  courses     AnnouncementCourse[]
+  suggestions SuggestedAction[]
 
   @@index([userId, relevance, publishedAt(sort: Desc)])
   @@index([userId, savedAt])
@@ -621,4 +623,43 @@ model TelegramLinkCode {
   createdAt DateTime @default(now())
 
   @@map("telegram_link_code")
+}
+
+// A change CoursePilot proposes and the student confirms or dismisses
+// (ADR-008, ADR-025). Nothing is created until the student accepts; then the
+// normal task/assignment/exam services create the record, so ownership checks
+// still apply. Made by rules now ("rules@1"), later also by AI.
+enum SuggestedActionKind {
+  ADD_TASK
+  ADD_ASSIGNMENT
+  ADD_EXAM
+}
+
+enum SuggestionStatus {
+  PROPOSED
+  ACCEPTED
+  DISMISSED
+}
+
+model SuggestedAction {
+  id             String              @id @default(cuid())
+  userId         String
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  announcementId String?
+  announcement   Announcement?       @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  kind           SuggestedActionKind
+  // What was proposed: { title, date, time, courseId, dateEvidence, timeEvidence }.
+  payload        Json
+  proposedBy     String
+  status         SuggestionStatus    @default(PROPOSED)
+  decidedAt      DateTime?
+  // What accepting created, e.g. "assignment" + its id.
+  resultType     String?
+  resultId       String?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  @@index([userId, status])
+  @@index([announcementId])
+  @@map("suggested_action")
 }

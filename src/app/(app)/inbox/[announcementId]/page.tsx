@@ -20,6 +20,7 @@ import {
 import { ReasonList, RELEVANCE_LABELS, sourceText } from "@/modules/inbox/parts";
 import { CATEGORIES, CATEGORY_LABELS, type InboxCategory } from "@/modules/inbox/schema";
 import { getAnnouncement, markReadOnOpen, type AttachmentInfo } from "@/modules/inbox/service";
+import { SuggestionForm } from "@/modules/inbox/suggestion-form";
 import { requireUser } from "@/server/session";
 
 export async function generateMetadata({ params }: PageProps<"/inbox/[announcementId]">): Promise<Metadata> {
@@ -52,6 +53,11 @@ function factValue(name: keyof typeof FACT_LABELS, value: string) {
   return value;
 }
 
+const SUGGESTION_LABELS = { ADD_ASSIGNMENT: "Add assignment", ADD_EXAM: "Add exam", ADD_TASK: "Add to-do" } as const;
+
+// Where an accepted suggestion's record is listed.
+const resultHref = (type: string | null) => (type === "task" ? "/tasks" : "/academic/deadlines");
+
 function formatSize(bytes: number) {
   return bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1000))} KB`;
 }
@@ -76,6 +82,7 @@ export default async function AnnouncementPage({ params }: PageProps<"/inbox/[an
   const courses = await listCourses(user.id);
   const linkedIds = new Set(a.courses.map((c) => c.courseId));
   const linkable = courses.filter((c) => !linkedIds.has(c.id));
+  const courseOptions = courses.map((c) => ({ id: c.id, label: c.code ? `${c.code} · ${c.title}` : c.title }));
   const self = `/inbox/${a.id}`;
   const original = a.messages[0];
 
@@ -117,6 +124,30 @@ export default async function AnnouncementPage({ params }: PageProps<"/inbox/[an
           )}
         </div>
       </header>
+
+      {a.suggestions.length > 0 && (
+        <Card title="Suggested actions" description="Suggestions only. Nothing is added to your courses or tasks until you press Add, and you can change every field first.">
+          <ul className="space-y-4">
+            {a.suggestions.map((sg) => (
+              <li key={sg.id} className="rounded-lg border border-border p-4">
+                <p className="mb-3 text-sm font-medium">
+                  {SUGGESTION_LABELS[sg.kind]}: {sg.payload.title} · {formatDateOnly(parseDateOnly(sg.payload.date)!)}
+                </p>
+                {sg.status === "ACCEPTED" ? (
+                  <p className="text-sm text-muted-foreground">
+                    Added.{" "}
+                    <a href={resultHref(sg.resultType)} className="font-medium text-primary hover:underline">
+                      See it
+                    </a>
+                  </p>
+                ) : (
+                  <SuggestionForm suggestion={{ id: sg.id, kind: sg.kind, payload: sg.payload }} courses={courseOptions} returnTo={self} />
+                )}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
         <div className="space-y-6">
