@@ -2,7 +2,7 @@
 
 Status legend: ✅ Done · 🟡 In progress · ⬜ Planned. Update this file in the same commit as the work.
 
-_Last updated: 2026-12-10_
+_Last updated: 2026-12-11_
 
 ## Phase overview
 
@@ -35,6 +35,8 @@ Phase 3 depends only on Phase 1, so it could run in parallel with Phase 2. Phase
 | 1.11 | E2E smoke test (Playwright): sign up → dashboard | 1.7 | ✅ |
 | 1.12 | Password reset by email (needs an email provider) | 1.5 | ⬜ |
 | 1.13 | Adopt the user's existing dashboard design, if one exists outside the repo | 1.7 | ⬜ waiting on owner |
+| 1.14 | UI toolkit: shadcn/ui setup, Lucide icons, shadcn token names, design skills (`.claude/skills`) | 1.6 | ✅ |
+| 1.15 | Automated accessibility checks (axe in Playwright) + WCAG 2.2 AA checklist (`ACCESSIBILITY.md`) | 1.6 | ✅ |
 
 **Milestone M1:** a new user can register, sign in, see an honest empty dashboard and edit their profile; CI green.
 
@@ -42,12 +44,12 @@ Phase 3 depends only on Phase 1, so it could run in parallel with Phase 2. Phase
 | # | Item | Status |
 |---|---|---|
 | 2.1 | Institutions (user-entered, never "verified") | ⬜ |
-| 2.2 | Programs, academic years, terms | ⬜ |
-| 2.3 | Courses (code, description, credits, status) | ⬜ |
-| 2.4 | Assignments and assessments (+ user-entered results) | ⬜ |
+| 2.2 | Programs, academic years, terms | 🟡 terms done (create/edit/delete); programs and academic years planned (ADR-013) |
+| 2.3 | Courses (code, description, credits, status) | ✅ list, detail, create/edit/delete, optional term |
+| 2.4 | Assignments and assessments (+ user-entered results) | 🟡 assignments done (due date in your time zone, status, weight, deadlines page); assessments/results planned |
 | 2.5 | Tasks, study sessions, events | ⬜ |
 | 2.6 | Calendar views (month/week/agenda) | ⬜ |
-| 2.7 | Dashboard academic cards wired to real data | ⬜ |
+| 2.7 | Dashboard academic cards wired to real data | 🟡 "Active courses" and "Pending assignments" are real; calendar and course progress still empty states |
 | 2.8 | In-app reminders | ⬜ |
 
 **M2:** a student can model their semester and see real deadlines on the dashboard.
@@ -92,7 +94,7 @@ Phase 3 depends only on Phase 1, so it could run in parallel with Phase 2. Phase
 |---|---|---|
 | 6.1 | Security test pass (authz, IDOR, uploads, AI) | ⬜ |
 | 6.2 | Data export (JSON) and account deletion | ⬜ |
-| 6.3 | Responsive + accessibility audit (axe, keyboard, contrast) | ⬜ |
+| 6.3 | Responsive + accessibility audit (keyboard, screen reader, contrast; axe already runs in E2E since 1.15) | ⬜ |
 | 6.4 | Error handling review, logging/monitoring | ⬜ |
 | 6.5 | Privacy policy and terms pages | ⬜ |
 | 6.6 | Performance pass (image compression, page speed) | ⬜ |

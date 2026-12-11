@@ -1,0 +1,60 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+// Automated WCAG checks with axe-core. These catch roughly a third of WCAG
+// problems (contrast, missing labels, bad ARIA, heading/landmark issues).
+// The rest needs a human: see docs/ACCESSIBILITY.md for the manual checklist.
+const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+async function expectNoViolations(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+  // Map to a short summary so a failure message says what and where.
+  const summary = results.violations.map((v) => ({
+    id: v.id,
+    impact: v.impact,
+    help: v.help,
+    targets: v.nodes.map((n) => n.target.join(" ")),
+  }));
+  expect(summary).toEqual([]);
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test.describe(`${colorScheme} theme`, () => {
+    test.use({ colorScheme });
+
+    for (const path of ["/", "/sign-in", "/sign-up", "/this-page-does-not-exist"]) {
+      test(`public page ${path} has no detectable WCAG A/AA violations`, async ({ page }) => {
+        await page.goto(path);
+        await expectNoViolations(page);
+      });
+    }
+
+    test("signed-in pages have no detectable WCAG A/AA violations", async ({ page }) => {
+      await page.goto("/sign-up");
+      await page.getByLabel("Name").fill("A11y Tester");
+      await page.getByLabel("Email").fill(`a11y-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`);
+      await page.getByLabel("Password", { exact: true }).fill("correct-horse-1");
+      await page.getByRole("button", { name: "Create account" }).click();
+      await expect(page).toHaveURL(/\/dashboard$/);
+
+      for (const path of ["/dashboard", "/settings", "/academic", "/academic/deadlines", "/academic/courses/new"]) {
+        await page.goto(path);
+        await expectNoViolations(page);
+      }
+
+      // Pages with real data: a course with an assignment, and the dashboard showing them.
+      await page.goto("/academic/courses/new");
+      await page.getByLabel("Course title").fill("Accessible Course");
+      await page.getByRole("button", { name: "Add course" }).click();
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("Accessible Course");
+      await page.getByLabel("Assignment title").fill("Essay");
+      await page.getByRole("button", { name: "Add assignment" }).click();
+      await expect(page.getByRole("status")).toContainText("Assignment added.");
+      const coursePath = new URL(page.url()).pathname;
+      for (const path of [coursePath, `${coursePath}/edit`, "/academic", "/academic/deadlines", "/dashboard"]) {
+        await page.goto(path);
+        await expectNoViolations(page);
+      }
+    });
+  });
+}

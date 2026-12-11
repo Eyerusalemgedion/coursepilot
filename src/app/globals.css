@@ -1,25 +1,60 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
 /*
- * Design tokens. Components use these names (bg-surface, text-muted, ...)
- * instead of raw colours, so light/dark themes only change values here.
+ * Design tokens. Names follow shadcn/ui's convention so components added with
+ * `npx shadcn add <name>` pick up CoursePilot's palette without edits:
+ *   background/foreground  page        card/popover   raised surfaces
+ *   primary                brand indigo (buttons, links, focus ring)
+ *   muted                  quiet surface   muted-foreground  secondary text
+ *   accent                 soft highlight (hover, active nav item)
+ *   destructive            errors and dangerous actions
+ * Components use these names (bg-card, text-muted-foreground, ...) instead of
+ * raw colours, so light/dark themes only change values here.
  *
  * Theme selection:
  *  - default: follows the operating system (prefers-color-scheme)
  *  - [data-theme="light"] / [data-theme="dark"]: user's saved preference
  */
+
+/* Make Tailwind's `dark:` variant follow the same rules as the tokens below. */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:not([data-theme="light"], [data-theme="light"] *)) {
+      @slot;
+    }
+  }
+}
+
 :root,
 [data-theme="light"] {
+  --radius: 0.5rem;
   --background: #f8fafc;
-  --surface: #ffffff;
-  --surface-muted: #f1f5f9;
-  --border: #e2e8f0;
   --foreground: #0f172a;
-  --muted: #475569;
-  --accent: #4f46e5;
-  --accent-foreground: #ffffff;
-  --accent-soft: #eef2ff;
-  --danger: #b91c1c;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #4f46e5;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #475569;
+  --accent: #eef2ff;
+  --accent-foreground: #3730a3;
+  --destructive: #b91c1c;
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --ring: #4f46e5;
+  /* CoursePilot extras (not part of shadcn's set) */
+  --surface: var(--card);
+  --surface-muted: var(--muted);
+  --danger: var(--destructive);
   --danger-soft: #fef2f2;
   --success: #15803d;
   --success-soft: #f0fdf4;
@@ -30,15 +65,26 @@
   :root:not([data-theme="light"]),
   [data-theme="system"] {
     --background: #0b1120;
-    --surface: #111827;
-    --surface-muted: #1e293b;
-    --border: #273449;
     --foreground: #f1f5f9;
-    --muted: #a5b4c8;
-    --accent: #818cf8;
-    --accent-foreground: #0b1120;
-    --accent-soft: #1e1b4b;
-    --danger: #f87171;
+    --card: #111827;
+    --card-foreground: #f1f5f9;
+    --popover: #111827;
+    --popover-foreground: #f1f5f9;
+    --primary: #818cf8;
+    --primary-foreground: #0b1120;
+    --secondary: #1e293b;
+    --secondary-foreground: #f1f5f9;
+    --muted: #1e293b;
+    --muted-foreground: #a5b4c8;
+    --accent: #1e1b4b;
+    --accent-foreground: #c7d2fe;
+    --destructive: #f87171;
+    --border: #273449;
+    --input: #334155;
+    --ring: #818cf8;
+    --surface: var(--card);
+    --surface-muted: var(--muted);
+    --danger: var(--destructive);
     --danger-soft: #2a1215;
     --success: #4ade80;
     --success-soft: #0f2418;
@@ -48,15 +94,26 @@
 
 [data-theme="dark"] {
   --background: #0b1120;
-  --surface: #111827;
-  --surface-muted: #1e293b;
-  --border: #273449;
   --foreground: #f1f5f9;
-  --muted: #a5b4c8;
-  --accent: #818cf8;
-  --accent-foreground: #0b1120;
-  --accent-soft: #1e1b4b;
-  --danger: #f87171;
+  --card: #111827;
+  --card-foreground: #f1f5f9;
+  --popover: #111827;
+  --popover-foreground: #f1f5f9;
+  --primary: #818cf8;
+  --primary-foreground: #0b1120;
+  --secondary: #1e293b;
+  --secondary-foreground: #f1f5f9;
+  --muted: #1e293b;
+  --muted-foreground: #a5b4c8;
+  --accent: #1e1b4b;
+  --accent-foreground: #c7d2fe;
+  --destructive: #f87171;
+  --border: #273449;
+  --input: #334155;
+  --ring: #818cf8;
+  --surface: var(--card);
+  --surface-muted: var(--muted);
+  --danger: var(--destructive);
   --danger-soft: #2a1215;
   --success: #4ade80;
   --success-soft: #0f2418;
@@ -65,18 +122,33 @@
 
 @theme inline {
   --color-background: var(--background);
-  --color-surface: var(--surface);
-  --color-surface-muted: var(--surface-muted);
-  --color-border: var(--border);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
-  --color-accent-soft: var(--accent-soft);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -89,7 +161,7 @@ body {
 
 /* Visible keyboard focus everywhere. */
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 

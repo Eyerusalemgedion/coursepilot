@@ -1,0 +1,37 @@
+{
+  "skills": {
+    "frontend-design": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "installMode": "copy",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "wensity-layout": {
+      "commit": "ec90193fb5d7aeb84288a2c552ddd64388dcff58",
+      "computedHash": "08104f7cc1d2c9269a3ed438704b95c315ee979b4ecfe37c42dc550023376380",
+      "installMode": "copy",
+      "skillPath": "skills/wensity-layout/SKILL.md",
+      "source": "wensity/skills",
+      "sourceType": "github"
+    },
+    "wensity-typography": {
+      "commit": "ec90193fb5d7aeb84288a2c552ddd64388dcff58",
+      "computedHash": "4b93a9eafae881dc1cbe4d634da41c95c7dec3c797184bc905288c6de08ec6bc",
+      "installMode": "copy",
+      "skillPath": "skills/wensity-typography/SKILL.md",
+      "source": "wensity/skills",
+      "sourceType": "github"
+    },
+    "wensity-ui-copy": {
+      "commit": "ec90193fb5d7aeb84288a2c552ddd64388dcff58",
+      "computedHash": "885d7806aade7a6a0451209ffa3fd5197a53a47b2298e17e5e7fb58a99d97b12",
+      "installMode": "copy",
+      "skillPath": "skills/wensity-ui-copy/SKILL.md",
+      "source": "wensity/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

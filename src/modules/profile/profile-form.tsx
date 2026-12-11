@@ -1,8 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import { buttonStyles } from "@/components/ui/button";
-import { FieldMessage, FormAlert, inputStyles, TextField } from "@/components/ui/form";
+import { buttonStyles } from "@/components/ui/button-styles";
+import { FieldMessage, FormAlert, inputStyles, SelectField, TextField } from "@/components/ui/form";
 import { updateProfileAction, type ProfileFormState } from "./actions";
 
 type ProfileFormProps = {
@@ -64,14 +64,14 @@ export function ProfileForm({ profile, timeZones }: ProfileFormProps) {
         <SelectField label="Theme" name="theme" defaultValue={profile.theme} options={THEME_OPTIONS} errors={errors?.theme} />
         <div className="space-y-2">
           <p className="text-sm font-medium" id="ai-label">AI autonomy</p>
-          <p className="text-xs text-muted">AI features arrive in Phase 5. Your choice is saved now and applied then.</p>
+          <p className="text-xs text-muted-foreground">AI features arrive in Phase 5. Your choice is saved now and applied then.</p>
           <div role="radiogroup" aria-labelledby="ai-label" className="space-y-2">
             {AI_OPTIONS.map(([value, label, description]) => (
-              <label key={value} className="flex cursor-pointer gap-3 rounded-lg border border-border p-3 hover:bg-surface-muted has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
-                <input type="radio" name="aiAutonomy" value={value} defaultChecked={profile.aiAutonomy === value} className="mt-1 accent-[var(--accent)]" />
+              <label key={value} className="flex cursor-pointer gap-3 rounded-lg border border-border p-3 hover:bg-surface-muted has-[:checked]:border-primary has-[:checked]:bg-accent">
+                <input type="radio" name="aiAutonomy" value={value} defaultChecked={profile.aiAutonomy === value} className="mt-1 accent-[var(--primary)]" />
                 <span>
                   <span className="block text-sm font-medium">{label}</span>
-                  <span className="block text-xs text-muted">{description}</span>
+                  <span className="block text-xs text-muted-foreground">{description}</span>
                 </span>
               </label>
             ))}
@@ -84,33 +84,5 @@ export function ProfileForm({ profile, timeZones }: ProfileFormProps) {
         {pending ? "Saving…" : "Save changes"}
       </button>
     </form>
-  );
-}
-
-function SelectField({
-  label,
-  name,
-  defaultValue,
-  options,
-  errors,
-  hint,
-}: {
-  label: string;
-  name: string;
-  defaultValue: string;
-  options: ReadonlyArray<readonly [string, string]>;
-  errors?: string[];
-  hint?: string;
-}) {
-  return (
-    <div className="space-y-1.5">
-      <label htmlFor={name} className="block text-sm font-medium">{label}</label>
-      <select id={name} name={name} defaultValue={defaultValue} className={inputStyles} aria-invalid={errors?.length ? true : undefined} aria-describedby={errors?.length ? `${name}-error` : hint ? `${name}-hint` : undefined}>
-        {options.map(([value, text]) => (
-          <option key={value} value={value}>{text}</option>
-        ))}
-      </select>
-      <FieldMessage id={name} errors={errors} hint={hint} />
-    </div>
   );
 }

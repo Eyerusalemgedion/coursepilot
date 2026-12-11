@@ -11,7 +11,7 @@ type FieldProps = {
 } & InputHTMLAttributes<HTMLInputElement>;
 
 export const inputStyles =
-  "w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-muted/70 focus:border-accent focus:outline-none aria-[invalid=true]:border-danger";
+  "w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/70 focus:border-primary focus:outline-none aria-[invalid=true]:border-danger";
 
 export function TextField({ label, name, errors, hint, ...props }: FieldProps) {
   const id = props.id ?? name;
@@ -56,7 +56,7 @@ export function PasswordField({ label, name, errors, hint, ...props }: FieldProp
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
-          className="absolute inset-y-0 right-0 px-3 text-xs font-medium text-muted hover:text-foreground"
+          className="absolute inset-y-0 right-0 px-3 text-xs font-medium text-muted-foreground hover:text-foreground"
           aria-controls={id}
           aria-pressed={visible}
         >
@@ -78,7 +78,7 @@ export function FieldMessage({ id, errors, hint }: { id: string; errors?: string
   }
   if (hint) {
     return (
-      <p id={`${id}-hint`} className="text-xs text-muted">
+      <p id={`${id}-hint`} className="text-xs text-muted-foreground">
         {hint}
       </p>
     );
@@ -92,6 +92,65 @@ export function FormAlert({ tone, children }: { tone: "error" | "success"; child
   return (
     <div role={tone === "error" ? "alert" : "status"} className={`rounded-lg border px-3 py-2 text-sm ${styles}`}>
       {children}
+    </div>
+  );
+}
+
+type SelectFieldProps = {
+  label: string;
+  name: string;
+  defaultValue: string;
+  options: ReadonlyArray<readonly [string, string]>;
+  errors?: string[];
+  hint?: string;
+};
+
+export function SelectField({ label, name, defaultValue, options, errors, hint }: SelectFieldProps) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={name} className="block text-sm font-medium">{label}</label>
+      <select
+        id={name}
+        name={name}
+        defaultValue={defaultValue}
+        className={inputStyles}
+        aria-invalid={errors?.length ? true : undefined}
+        aria-describedby={errors?.length ? `${name}-error` : hint ? `${name}-hint` : undefined}
+      >
+        {options.map(([value, text]) => (
+          <option key={value} value={value}>{text}</option>
+        ))}
+      </select>
+      <FieldMessage id={name} errors={errors} hint={hint} />
+    </div>
+  );
+}
+
+type TextAreaFieldProps = {
+  label: string;
+  name: string;
+  defaultValue: string;
+  rows?: number;
+  maxLength?: number;
+  errors?: string[];
+  hint?: string;
+};
+
+export function TextAreaField({ label, name, defaultValue, rows = 3, maxLength, errors, hint }: TextAreaFieldProps) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={name} className="block text-sm font-medium">{label}</label>
+      <textarea
+        id={name}
+        name={name}
+        rows={rows}
+        maxLength={maxLength}
+        defaultValue={defaultValue}
+        className={inputStyles}
+        aria-invalid={errors?.length ? true : undefined}
+        aria-describedby={errors?.length ? `${name}-error` : hint ? `${name}-hint` : undefined}
+      />
+      <FieldMessage id={name} errors={errors} hint={hint} />
     </div>
   );
 }

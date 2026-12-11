@@ -21,7 +21,7 @@ export function Card({ title, description, badge, action, children, className = 
             {title}
             {badge && <Badge>{badge}</Badge>}
           </h3>
-          {description && <p className="mt-0.5 text-xs text-muted">{description}</p>}
+          {description && <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>}
         </div>
         {action}
       </header>
@@ -32,7 +32,7 @@ export function Card({ title, description, badge, action, children, className = 
 
 export function Badge({ children }: { children: ReactNode }) {
   return (
-    <span className="rounded-full border border-border bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-muted">
+    <span className="rounded-full border border-border bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
       {children}
     </span>
   );

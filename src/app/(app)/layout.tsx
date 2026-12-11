@@ -1,5 +1,5 @@
 import { AppNav } from "@/components/layout/app-nav";
-import { buttonStyles } from "@/components/ui/button";
+import { buttonStyles } from "@/components/ui/button-styles";
 import { signOut } from "@/modules/auth/actions";
 import { getProfile } from "@/modules/profile/service";
 import { requireUser } from "@/server/session";
@@ -19,7 +19,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         footer={
           <div className="space-y-2 px-3">
             <p className="truncate text-sm font-medium">{profile.displayName ?? user.name}</p>
-            <p className="truncate text-xs text-muted">{user.email}</p>
+            <p className="truncate text-xs text-muted-foreground">{user.email}</p>
             <form action={signOut}>
               <button type="submit" className={`${buttonStyles.secondary} w-full`}>
                 Sign out

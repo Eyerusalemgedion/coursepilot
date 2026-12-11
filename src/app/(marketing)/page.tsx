@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { buttonStyles } from "@/components/ui/button";
+import { buttonStyles } from "@/components/ui/button-styles";
 import { getCurrentUser } from "@/server/session";
 
 const PILLARS = [
@@ -14,7 +14,7 @@ export default async function LandingPage() {
     <main id="main" className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-10">
       <header className="flex items-center justify-between">
         <span className="flex items-center gap-2 text-lg font-semibold">
-          <span aria-hidden className="grid h-8 w-8 place-items-center rounded-lg bg-accent text-accent-foreground">C</span>
+          <span aria-hidden className="grid h-8 w-8 place-items-center rounded-lg bg-primary text-primary-foreground">C</span>
           CoursePilot
         </span>
         <nav aria-label="Account" className="flex gap-2">
@@ -33,7 +33,7 @@ export default async function LandingPage() {
         <h1 className="mx-auto max-w-2xl text-4xl font-semibold tracking-tight sm:text-5xl">
           Your learning, organized. Your progress, remembered.
         </h1>
-        <p className="mx-auto mt-5 max-w-xl text-lg text-muted">
+        <p className="mx-auto mt-5 max-w-xl text-lg text-muted-foreground">
           CoursePilot is a personal learning management system for students and lifelong learners.
         </p>
         <div className="mt-8 flex justify-center">
@@ -41,14 +41,14 @@ export default async function LandingPage() {
             {user ? "Go to your dashboard" : "Create your free account"}
           </Link>
         </div>
-        <p className="mt-4 text-xs text-muted">Early development: some features are still being built.</p>
+        <p className="mt-4 text-xs text-muted-foreground">Early development: some features are still being built.</p>
       </section>
 
       <section aria-label="What CoursePilot does" className="grid gap-4 sm:grid-cols-3">
         {PILLARS.map(([title, text]) => (
           <div key={title} className="rounded-xl border border-border bg-surface p-5">
             <h2 className="text-sm font-semibold">{title}</h2>
-            <p className="mt-2 text-sm text-muted">{text}</p>
+            <p className="mt-2 text-sm text-muted-foreground">{text}</p>
           </div>
         ))}
       </section>
