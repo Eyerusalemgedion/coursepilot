@@ -92,3 +92,23 @@ test("keyboard users can skip to content", async ({ page }) => {
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
 });
+
+test("visitors can learn what CoursePilot does and what it stores before signing up", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "What you can use" })).toBeVisible();
+  // Planned sections are labelled as such, never as available.
+  const library = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Library" }) });
+  await expect(library).toContainText("Coming soon");
+  const inbox = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Inbox" }) });
+  await expect(inbox).toContainText("Available");
+  await expect(page.getByRole("heading", { name: "How the AI works" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What we collect and why" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Read the full privacy details" }).click();
+  await expect(page).toHaveURL(/\/privacy$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Privacy" })).toBeVisible();
+
+  await page.goto("/sign-up");
+  await page.getByRole("link", { name: "What we collect" }).click();
+  await expect(page).toHaveURL(/\/privacy$/);
+});

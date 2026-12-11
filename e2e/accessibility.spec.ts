@@ -22,7 +22,7 @@ for (const colorScheme of ["light", "dark"] as const) {
   test.describe(`${colorScheme} theme`, () => {
     test.use({ colorScheme });
 
-    for (const path of ["/", "/sign-in", "/sign-up", "/this-page-does-not-exist"]) {
+    for (const path of ["/", "/privacy", "/sign-in", "/sign-up", "/this-page-does-not-exist"]) {
       test(`public page ${path} has no detectable WCAG A/AA violations`, async ({ page }) => {
         await page.goto(path);
         await expectNoViolations(page);
