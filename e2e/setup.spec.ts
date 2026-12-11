@@ -79,3 +79,35 @@ test("the setup card can be hidden and setup is still reachable", async ({ page 
   await page.getByRole("link", { name: "Use the guided setup" }).click();
   await expect(page).toHaveURL(/\/setup\?step=institution$/);
 });
+
+test("a student finds their university in the directory, or adds one that isn't listed", async ({ page }) => {
+  await signUp(page, "Directory Tester");
+  await page.goto("/setup?step=institution");
+
+  await page.getByLabel("Search for your institution").fill("AAU");
+  await page.getByRole("button", { name: "Search" }).click();
+  const directory = page.getByRole("region", { name: "Directory" });
+  await expect(directory).toContainText("Addis Ababa University");
+  await expect(directory).toContainText("doesn’t mean CoursePilot works with the university");
+  await expectNoViolations(page);
+  await directory.getByRole("button", { name: "Add Addis Ababa University" }).click();
+  await expect(page).toHaveURL(/step=program$/);
+
+  // A university that isn't listed: the name carries over to the form.
+  await page.goto("/academic/studies?q=Kotebe");
+  await expect(page.getByText("No institution matches “Kotebe”")).toBeVisible();
+  await expect(page.getByLabel("University or school name")).toHaveValue("Kotebe");
+  await page.getByLabel("University or school name").fill("Kotebe University of Education");
+  await page.getByRole("button", { name: "Add institution" }).click();
+
+  // Each says where it came from; neither says verified.
+  await expect(page.getByRole("listitem").filter({ hasText: "Addis Ababa University" }).getByText("From directory")).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Kotebe University of Education" }).getByText("Added by you")).toBeVisible();
+  await expect(page.getByText(/verified/i)).toHaveCount(0);
+
+  // Searching again lists it under "Your institutions", not the directory.
+  await page.getByLabel("Search for your institution").fill("addis");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page.getByRole("region", { name: "Your institutions" })).toContainText("Addis Ababa University");
+  await expect(page.getByRole("region", { name: "Directory" })).not.toContainText("Addis Ababa University (AAU)");
+});

@@ -12,6 +12,7 @@ CoursePilot is a Personal Learning Management System (Next.js 16 App Router, Typ
 - `npm test` — Vitest unit + integration tests (test DB `coursepilot_test`, see `vitest.config.ts`)
 - `npm run test:e2e` — Playwright (set `PW_CHROME_CHANNEL=chrome` to use system Chrome)
 - `npm run db:migrate` — new/apply migration (dev); `npx prisma generate` after schema edits
+- `npm run db:seed` — upsert the institution directory from `prisma/data/institutions.ts` (plain Node, by slug)
 - `docker compose up -d` — local Postgres
 
 ## Key files

@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "@/server/db";
 import { formatDateOnly, todayDateOnly } from "@/lib/dates";
 import { currentByDates } from "@/lib/terms";
+import { MIN_QUERY_LENGTH, normalizeName, rankMatches } from "@/lib/institution-search";
 import type { AcademicYearInput, InstitutionInput, ProgramInput } from "./schema";
 
 // Institutions, programs and academic years (ADR-016). Same ownership pattern
@@ -23,6 +24,47 @@ export async function listInstitutions(userId: string) {
       },
     },
   });
+}
+
+// ---- Institution search (ADR-030) -------------------------------------------
+
+const DIRECTORY_RESULTS = 8;
+
+/**
+ * The student's own institutions and the shared directory, for one search box.
+ * Directory entries the student already added are left out of "Directory".
+ */
+export async function searchInstitutions(userId: string, query: string) {
+  if (normalizeName(query).length < MIN_QUERY_LENGTH) return { mine: [], directory: [] };
+  const [mine, entries] = await Promise.all([
+    db.institution.findMany({ where: { userId }, select: { id: true, name: true, shortName: true, country: true, directoryId: true } }),
+    // The directory is a short list, so it is filtered here rather than in SQL.
+    db.institutionDirectoryEntry.findMany({
+      where: { active: true },
+      select: { id: true, name: true, shortName: true, aliases: true, country: true },
+    }),
+  ]);
+  const taken = new Set(mine.map((i) => i.directoryId).filter(Boolean));
+  return {
+    mine: rankMatches(mine, query),
+    directory: rankMatches(entries.filter((e) => !taken.has(e.id)), query).slice(0, DIRECTORY_RESULTS),
+  };
+}
+
+/**
+ * Picking a directory entry creates the student's own Institution row copied
+ * from it, with `directoryId` set. Picking it again returns the same row.
+ */
+export async function addInstitutionFromDirectory(userId: string, entryId: string): Promise<WriteResult> {
+  const entry = await db.institutionDirectoryEntry.findFirst({ where: { id: entryId, active: true } });
+  if (!entry) return { ok: false, reason: "not-found" };
+  const existing = await db.institution.findFirst({ where: { userId, directoryId: entry.id }, select: { id: true } });
+  if (existing) return { ok: true, id: existing.id };
+  const row = await db.institution.create({
+    data: { userId, name: entry.name, shortName: entry.shortName, country: entry.country, website: entry.website, directoryId: entry.id },
+    select: { id: true },
+  });
+  return { ok: true, id: row.id };
 }
 
 export async function getInstitution(userId: string, id: string) {

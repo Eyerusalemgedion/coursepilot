@@ -12,7 +12,8 @@ import { listCourses } from "@/modules/courses/service";
 import { getProfile } from "@/modules/profile/service";
 import { getSetupStatus } from "@/modules/setup/service";
 import { InstitutionForm, ProgramForm } from "@/modules/studies/forms";
-import { listAcademicYears, listInstitutions } from "@/modules/studies/service";
+import { InstitutionSearch } from "@/modules/studies/institution-search";
+import { listAcademicYears, listInstitutions, searchInstitutions } from "@/modules/studies/service";
 import { listTerms } from "@/modules/terms/service";
 import { TermForm } from "@/modules/terms/term-form";
 import { requireUser } from "@/server/session";
@@ -24,7 +25,7 @@ export const metadata: Metadata = { title: "Set up your studies" };
 // on. Nothing here needs AI, and everything stays editable in Academic.
 
 const STEP_INTRO: Record<SetupStep, string> = {
-  institution: "Where do you study? Type the name your university uses. It stays your own entry; CoursePilot doesn't check it with the university.",
+  institution: "Where do you study? Search the short list, or type the name your university uses. Either way it's your own entry, and CoursePilot doesn't check it with the university.",
   program: "What are you studying? Only the program name is needed. Faculty, department, year and batch help the Inbox tell which announcements are for you.",
   term: "Which semester or term are you in now? Its dates tell CoursePilot what is current.",
   courses: "Which courses are you taking this term? Add them one at a time. Course codes help the Inbox match announcements.",
@@ -32,7 +33,9 @@ const STEP_INTRO: Record<SetupStep, string> = {
 
 export default async function SetupPage({ searchParams }: PageProps<"/setup">) {
   const user = await requireUser();
-  const raw = (await searchParams).step;
+  const params = await searchParams;
+  const raw = params.step;
+  const query = typeof params.q === "string" ? params.q.slice(0, 100) : "";
   const now = new Date();
   const status = await getSetupStatus(user.id, now);
   const requested = parseSetupStep(typeof raw === "string" ? raw : undefined);
@@ -79,7 +82,7 @@ export default async function SetupPage({ searchParams }: PageProps<"/setup">) {
         </ol>
       </nav>
 
-      {step === "done" ? <Finished complete={status.complete} next={status.next} /> : <Step step={step} userId={user.id} now={now} />}
+      {step === "done" ? <Finished complete={status.complete} next={status.next} /> : <Step step={step} userId={user.id} now={now} query={query} />}
     </div>
   );
 }
@@ -108,18 +111,22 @@ function Finished({ complete, next }: { complete: boolean; next: SetupStep | nul
   );
 }
 
-async function Step({ step, userId, now }: { step: SetupStep; userId: string; now: Date }) {
+async function Step({ step, userId, now, query }: { step: SetupStep; userId: string; now: Date; query: string }) {
   const next = nextSetupStep(step);
   const self = setupHref(step);
   const returnTo = setupHref(next);
   let body: React.ReactNode;
 
   if (step === "institution") {
-    const institutions = await listInstitutions(userId);
+    const [institutions, results] = await Promise.all([listInstitutions(userId), searchInstitutions(userId, query)]);
     body = (
-      <div className="space-y-4">
+      <div className="space-y-6">
         {institutions.length > 0 && <SavedList label="Already added" items={institutions.map((i) => i.name)} />}
-        <InstitutionForm returnTo={returnTo} />
+        <InstitutionSearch action="/setup" hidden={{ step: "institution" }} query={query} results={results} returnTo={returnTo} useMineHref={returnTo} />
+        <div className="space-y-3 border-t border-border pt-4">
+          <h3 className="text-sm font-semibold">Not in the list? Add it yourself</h3>
+          <InstitutionForm key={query} returnTo={returnTo} initial={{ name: query, shortName: "", country: "", website: "" }} />
+        </div>
       </div>
     );
   } else if (step === "program") {
