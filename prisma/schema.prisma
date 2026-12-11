@@ -386,21 +386,51 @@ model Task {
 // Typed in by the student. `verified` is reserved for a future admin-curated
 // directory and is never set from a user form.
 model Institution {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name      String
-  shortName String?
-  country   String?
-  website   String?
-  verified  Boolean  @default(false)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          String                     @id @default(cuid())
+  userId      String
+  user        User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  shortName   String?
+  country     String?
+  website     String?
+  verified    Boolean                    @default(false)
+  // Set when the student picked this from the directory (ADR-030). The row
+  // is still theirs: they can edit it, and it is never shown as verified.
+  directoryId String?
+  directory   InstitutionDirectoryEntry? @relation(fields: [directoryId], references: [id], onDelete: SetNull)
+  createdAt   DateTime                   @default(now())
+  updatedAt   DateTime                   @updatedAt
 
   programs Program[]
 
   @@index([userId])
+  @@index([directoryId])
   @@map("institution")
+}
+
+// A short, hand-curated list of institutions, shared by everyone and
+// read-only in the app (ADR-030). The only table without `userId`: it holds
+// public facts, never anything a student typed. Rows come from
+// prisma/data/institutions.ts via `npm run db:seed`, matched by `slug`.
+model InstitutionDirectoryEntry {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String
+  shortName String?
+  // Former names and common spellings, so search finds them.
+  aliases   String[] @default([])
+  country   String
+  website   String?
+  // Who added the entry and from where.
+  source    String
+  // Retired entries are hidden from search, never deleted.
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  institutions Institution[]
+
+  @@map("institution_directory_entry")
 }
 
 enum ProgramStatus {

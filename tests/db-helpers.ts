@@ -4,6 +4,8 @@ import { db } from "@/server/db";
 export async function resetDatabase() {
   await db.verification.deleteMany();
   await db.user.deleteMany();
+  // Shared directory rows (ADR-030); tests add the ones they need.
+  await db.institutionDirectoryEntry.deleteMany();
 }
 
 export async function createTestUser(email: string) {

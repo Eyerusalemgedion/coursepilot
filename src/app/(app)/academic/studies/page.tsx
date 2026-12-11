@@ -10,16 +10,19 @@ import { formatDateOnly } from "@/lib/dates";
 import { deleteAcademicYearAction, deleteInstitutionAction, deleteProgramAction } from "@/modules/studies/actions";
 import { InstitutionForm } from "@/modules/studies/forms";
 import { PROGRAM_STATUS_LABELS } from "@/modules/studies/schema";
-import { listInstitutions } from "@/modules/studies/service";
+import { InstitutionSearch } from "@/modules/studies/institution-search";
+import { listInstitutions, searchInstitutions } from "@/modules/studies/service";
 import { requireUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Your studies" };
 
 const iconButton = `${buttonStyles.ghost} px-2`;
 
-export default async function StudiesPage() {
+export default async function StudiesPage({ searchParams }: PageProps<"/academic/studies">) {
   const user = await requireUser();
-  const institutions = await listInstitutions(user.id);
+  const q = (await searchParams).q;
+  const query = typeof q === "string" ? q.slice(0, 100) : "";
+  const [institutions, results] = await Promise.all([listInstitutions(user.id), searchInstitutions(user.id, query)]);
 
   return (
     <div className="space-y-8">
@@ -55,7 +58,7 @@ export default async function StudiesPage() {
                         <span className="sr-only">(opens in a new tab)</span>
                       </a>
                     )}
-                    <span>Entered by you</span>
+                    <span>{inst.directoryId ? "From directory" : "Added by you"}</span>
                   </p>
                 </div>
                 <div className="flex gap-1">
@@ -156,7 +159,13 @@ export default async function StudiesPage() {
       )}
 
       <Card title="Add an institution" description="Your university, college or school. CoursePilot does not check or verify it.">
-        <InstitutionForm />
+        <div className="space-y-6">
+          <InstitutionSearch action="/academic/studies" query={query} results={results} />
+          <div className="space-y-3 border-t border-border pt-4">
+            <h3 className="text-sm font-semibold">Not in the list? Add it yourself</h3>
+            <InstitutionForm key={query} initial={{ name: query, shortName: "", country: "", website: "" }} />
+          </div>
+        </div>
       </Card>
     </div>
   );

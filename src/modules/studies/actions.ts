@@ -6,6 +6,7 @@ import * as z from "zod";
 import { fail, type FormState } from "@/lib/action-result";
 import { formText, formValues } from "@/lib/form-data";
 import { safeSetupReturn } from "@/lib/setup";
+import { requiredId } from "@/lib/zod-helpers";
 import { queueInboxRecalculation } from "@/modules/inbox/recalculate";
 import { requireUser } from "@/server/session";
 import {
@@ -17,6 +18,7 @@ import {
   ProgramSchema,
 } from "./schema";
 import {
+  addInstitutionFromDirectory,
   createAcademicYear,
   createInstitution,
   createProgram,
@@ -104,4 +106,13 @@ export async function deleteAcademicYearAction(formData: FormData) {
   queueInboxRecalculation(user.id, "STUDIES_CHANGED");
   revalidatePath("/", "layout");
   redirect(STUDIES_PATH);
+}
+
+export async function addFromDirectoryAction(formData: FormData) {
+  const user = await requireUser();
+  const parsed = z.object({ entryId: requiredId }).safeParse({ entryId: formText(formData, "entryId") });
+  const result = parsed.success ? await addInstitutionFromDirectory(user.id, parsed.data.entryId) : null;
+  if (result?.ok) queueInboxRecalculation(user.id, "STUDIES_CHANGED");
+  revalidatePath("/", "layout");
+  redirect(safeSetupReturn(formText(formData, "returnTo")) ?? STUDIES_PATH);
 }
