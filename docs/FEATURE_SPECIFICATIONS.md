@@ -55,6 +55,10 @@ Common rules for every feature:
 - **Tasks & Calendar:** CRUD tasks; month/week/agenda views aggregating tasks, assignments, assessments; in-app reminders.
 - **Acceptance (shared):** cross-user ID tampering returns Not found (tested); deleting a course asks for confirmation and lists what will be removed.
 
+## Phase 2B — Academic Inbox (proposed outline)
+- Full plan: `ACADEMIC_INBOX.md`. First increment (I1): `/inbox` with For me / Needs review / All / Saved, "Paste an announcement", rules-based extraction with quotes, matching with visible reasons, read/save, corrections.
+- **Acceptance (shared):** another user's announcement, attachment or suggestion ID returns Not found (tested); ingesting the same message twice creates one row (tested); no suggestion changes a record before approval (tested); a deadline change keeps the previous value; uncertain items land in Needs review, never deleted.
+
 ## Phase 3 — Learning Hub (outline)
 - **Learning Spaces, Goals, Topics:** CRUD; topic names unique per parent; understanding status changes only by user or approved AI action.
 - **Library:** file upload (max size configurable, allowed MIME list), URL capture with validation, manual entries; processing status visible; metadata editable.

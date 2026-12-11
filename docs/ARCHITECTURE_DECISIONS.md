@@ -117,3 +117,26 @@ Each decision is short: context, the choice, alternatives, and why. New decision
 - **Why:** One table lets an item have several reminders and keeps the reminders page a single query. Sending email or push needs a job runner, an email provider and notification consent, none of which exist yet (the same gap that blocks password reset, 1.12). The UI says plainly that reminders only appear inside the app.
 - **Known limit:** a relative reminder is calculated when it is set. If the item's date changes later, the reminder keeps its old time; the user can remove it and set a new one. Recalculating on date change is a candidate for later.
 
+## ADR-020 Academic Inbox data is per-user, originals are immutable
+- **Date:** 2026-12-11 · **Status:** Proposed (awaiting owner approval; see `ACADEMIC_INBOX.md`)
+- **Context:** Several students may receive the same channel post. Storing it once and sharing it would save space and AI cost, but it would be the first table without a single owner.
+- **Decision:** Every Inbox row (`SourceConnection`, `ConnectedSource`, `SourceMessage`, `Announcement`, ...) has a `userId`, like the rest of the app (ADR-007). The received message (`SourceMessage`) is stored as-is and never edited; interpretations live in separate rows with provenance `STATED` / `INFERRED` / `USER`.
+- **Alternatives:** Shared `SourceMessage` per public channel with per-user `Announcement` rows.
+- **Why:** Keeps the one simple ownership rule and makes account deletion and export trivial. Sharing can be added later with its own ADR if cost requires it. Keeping the original untouched lets the student always compare the AI's reading with what was actually said.
+
+## ADR-021 Background jobs: one Postgres `Job` table and a worker process
+- **Date:** 2026-12-11 · **Status:** Proposed (decision moved forward from Phase 3 because Inbox needs it)
+- **Decision:** A single `Job` table (type, payload, status, attempts, `runAfter`, `lockedAt`, `lastError`) used by Inbox sync/ingest/download and later by Library processing (replacing the planned `ResourceProcessingJob`). A small Node worker claims jobs with `SELECT ... FOR UPDATE SKIP LOCKED`, retries with backoff, and respects provider rate limits by scheduling `runAfter`.
+- **Alternatives:** A hosted queue (Inngest, QStash), Redis + BullMQ, or doing work inside the request.
+- **Why:** No new infrastructure for development and tests, jobs are visible with a SQL query, and failures are stored instead of lost. If hosting is serverless, the same table can be driven by a scheduled function instead of a long-running worker; that choice is made at deployment (6.7).
+
+## ADR-022 Connectors only fetch; extraction, matching and suggestions are separate layers
+- **Date:** 2026-12-11 · **Status:** Proposed
+- **Decision:** Each source is a connector module (`src/modules/inbox/connectors/<kind>`) with one job: turn provider data into a normalized message and hand it to the ingest service. Extraction (rules first, AI behind `AIService` later), relevance matching (plain code against `getAcademicProfile`) and suggestions (`AIAction` proposals, ADR-008) are separate services. Connectors never write to Academic Hub tables.
+- **Why:** Adding a source doesn't touch business rules, AI can be swapped or turned off without breaking ingestion, and relevance reasons stay exact because they are computed, not generated.
+
+## ADR-023 External credentials encrypted at rest, minimum scopes
+- **Date:** 2026-12-11 · **Status:** Proposed
+- **Decision:** OAuth refresh tokens and other per-user credentials are encrypted with AES-256-GCM using a key from a validated env var (`INTEGRATIONS_ENCRYPTION_KEY`) before they are saved; only the server decrypts them. Each connector requests the narrowest read-only scope (Graph delegated `Mail.Read`, `gmail.readonly`, Classroom `*.readonly`). Disconnecting deletes the credentials and revokes the token where the provider supports it. A Moodle password, if ever used, is exchanged for a token and never stored.
+- **Alternatives:** Store tokens in plain columns (as Better Auth's `Account` table does by default); a cloud secrets manager per user.
+- **Why:** A database leak should not hand out access to students' mailboxes. A single app-level key is simple enough for one developer and can move to a managed key service at deployment.

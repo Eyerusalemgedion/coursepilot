@@ -113,6 +113,15 @@ Hierarchy: Institution → Program → Academic Year → Term → Course → top
 - AI-5 Important answers cite the underlying records.
 - AI-6 User-configurable autonomy level.
 
+### K. Academic Inbox (`INBOX`) — proposed, see `ACADEMIC_INBOX.md`
+- INBOX-1 Collect announcements only from sources the student explicitly authorizes (forwarding, OAuth, or an admin-added bot); never read private groups or accounts secretly.
+- INBOX-2 Keep the original message and link unchanged next to CoursePilot's interpretation; mark each extracted fact as stated (with quote) or inferred.
+- INBOX-3 Match announcements to the student's institution, program, year and courses, show the reason, and put uncertain items in "Needs review" instead of hiding them.
+- INBOX-4 Students can correct classifications and mark items relevant / not relevant; corrections are kept.
+- INBOX-5 Suggest tasks, calendar entries, deadline changes (showing old vs new) and library items; nothing is created or changed without confirmation.
+- INBOX-6 Attachments are stored once (deduplicated), linked to the source, and never summarized unless their content was actually retrieved.
+- INBOX-7 Settings show each source's real status, permissions, included channels/courses, last successful sync, manual sync and disconnect.
+
 ### Dashboard (`DASH`)
 - DASH-1 Welcome message, Quick Capture, Record Learning.
 - DASH-2 Academic overview: active courses, pending assignments, upcoming exams, calendar, deadlines, course progress.
@@ -136,7 +145,9 @@ Hierarchy: Institution → Program → Academic Year → Term → Course → top
 
 **In:** Phases 1–5 of `DEVELOPMENT_ROADMAP.md` (auth, profile, dashboard, Academic Hub, tasks/calendar, Learning Spaces, Library with file+URL capture, Journal, notes, timeline + topic history, search, basic AI with approvals) and Phase 6 hardening.
 
-**Out (postponed):** offline support, visual knowledge graph, automatic external integrations (LMS, Google Calendar), institutional admin portals, advanced AI autonomy, mobile apps, multi-affiliation UI.
+**Academic Inbox (proposed 2026-12-11):** if approved, Phase 2B brings source integrations into scope, one optional connector at a time, starting with paste and Telegram forwarding (`ACADEMIC_INBOX.md` §8).
+
+**Out (postponed):** offline support, visual knowledge graph, calendar sync to Google Calendar, automatic LMS integrations beyond the Academic Inbox plan, institutional admin portals, advanced AI autonomy, mobile apps, multi-affiliation UI.
 
 ## 7. Future features
 Offline/PWA mode, knowledge graph, spaced-repetition review, LMS and calendar sync, sharing a public learning portfolio, collaborative study groups, verified institution directory.

@@ -2,7 +2,7 @@
 
 Status legend: ✅ Done · 🟡 In progress · ⬜ Planned. Update this file in the same commit as the work.
 
-_Last updated: 2026-12-11_
+_Last updated: 2026-12-11 (Phase 2B Academic Inbox proposed)_
 
 ## Phase overview
 
@@ -16,7 +16,7 @@ flowchart LR
   P5 --> P6[Phase 6<br/>Testing & Release]
 ```
 
-Phase 3 depends only on Phase 1, so it could run in parallel with Phase 2. Phase 4 needs courses (2) and spaces/topics/resources (3). AI (5) needs data to work on (4).
+Phase 3 depends only on Phase 1, so it could run in parallel with Phase 2. Phase 2B (Academic Inbox, proposed) sits between Phase 2 and Phase 3 and borrows small foundations from Phases 3 and 5; see its section below. Phase 4 needs courses (2) and spaces/topics/resources (3). AI (5) needs data to work on (4).
 
 ## Phase 1 — Foundation
 
@@ -53,6 +53,26 @@ Phase 3 depends only on Phase 1, so it could run in parallel with Phase 2. Phase
 | 2.8 | In-app reminders | ✅ set on assignments, exams and tasks (relative or a chosen time); `/reminders` with dismiss/snooze; banner when due. No email/push yet (ADR-018) |
 
 **M2:** a student can model their semester and see real deadlines on the dashboard.
+
+## Phase 2B — Academic Inbox (proposed, awaiting owner approval)
+
+Collects announcements from sources the student authorizes (Telegram, email, Moodle, Google Classroom, university sites), shows what is relevant to them with reasons, and suggests tasks/calendar items they confirm. Full audit, API research and design: [`ACADEMIC_INBOX.md`](ACADEMIC_INBOX.md). **Nothing here is built.** Proposed to run after Phase 2 and before Phase 3, pulling small Phase 3/5 foundations (storage, `Resource`, `AIService`, `AIAction`) forward when an increment needs them.
+
+| # | Item | Depends on | Status |
+|---|---|---|---|
+| I0 | Academic profile for matching (Institution, Program with faculty/department/year of study) | 2.1, 2.2 | ✅ done in Phase 2 (`getAcademicProfile`, ADR-016) |
+| I1 | Inbox data model + `/inbox` UI + "Paste an announcement" + rules extractor + matching with reasons + Needs review | I0 | ⬜ |
+| I2 | Ingestion foundation: `Job` table + worker, idempotent ingest, duplicate detection, retries (ADR-021) | I1 | ⬜ |
+| I3 | Telegram forward-to-bot (account linking, webhook/polling, original links, attachments ≤ 20 MB) | I2, storage (3.5) | ⬜ |
+| I4 | Suggestions via `AIAction` + approval UI, deadline-change diffs, save attachments to Library | I3, 5.5, 3.4 | ⬜ |
+| I5 | AI extraction and summaries (stated vs inferred, quotes), duplicate/conflict hints | I4, 5.1 | ⬜ |
+| I6 | Email forwarding address, Moodle calendar `.ics` URL, RSS/iCal web feeds | I2 | ⬜ |
+| I7 | Telegram automatic collection where an admin adds the bot | I3, deployment | ⬜ |
+| I8 | Outlook (Graph `Mail.Read`) and Gmail (`gmail.readonly`) OAuth sync | I2, ADR-023 | ⬜ |
+| I9 | Google Classroom (read-only) and Moodle web services (per site) | I8 | ⬜ |
+| I10 | University-specific adapters on request, advanced intelligence | I6 | ⬜ |
+
+**M2B:** a student can forward a Telegram announcement or paste one, see whether it concerns them and why, and turn a deadline in it into a task with one confirmation.
 
 ## Phase 3 — Learning Hub
 | # | Item | Status |
@@ -144,4 +164,7 @@ Not kept (they suit marketing/local-business sites, not this product): maps + di
 | Serverless hosting vs background jobs | Processing jobs may time out | Decide job runner at Phase 3 start (ADR) |
 | Postgres connection limits on serverless | Errors under load | Use a pooled connection URL from the hosting provider |
 | Data loss on account deletion with files in storage | Orphaned private files | Cleanup job keyed by `storageKey`; tested |
+| Inbox connectors depend on third-party rules (Telegram bot admin rules, Gmail restricted scopes + annual security assessment, university admin consent for Outlook/Classroom, Moodle site settings) | A connector may not work for some students, or cost money to launch | Forwarding-based connectors first (work for everyone); each connector shows its real status; research and sources in `ACADEMIC_INBOX.md` §4 |
+| Reading other people's messages (Telegram groups, shared channels) | Privacy breach, loss of trust | Forwarding and explicit admin opt-in only, bot stays in privacy mode in groups, per-user data (ADR-020) |
+| Stored OAuth tokens and bot secrets | Account takeover if leaked | Encrypted at rest (ADR-023), minimum scopes, delete on disconnect |
 | Single maintainer learning as they go | Code becomes hard to maintain | Docs + ADRs kept current, small PRs with explanations |

@@ -78,6 +78,9 @@ Fields marked `?` are optional. All tables also have `id`, `createdAt`, `updated
 | **AssessmentResult** | `userId`, `assessmentId`, `score?`, `maxScore?`, `grade?`, `feedback?`, `origin` | Must be user-entered; AI may never create one. |
 | **Task** | `userId`, `title`, `dueAt?`, `completedAt?`, `courseId?`, `learningSpaceId?`, `kind` (`TASK`/`STUDY_SESSION`/`EVENT`), `remindAt?` | Calendar is a view over Tasks, Assignments and Assessments. |
 
+### Academic Inbox (Phase 2B, proposed)
+Full table list, fields and reasons are in [`ACADEMIC_INBOX.md` §5](ACADEMIC_INBOX.md#5-proposed-data-model). Summary: **SourceConnection** (a connected account/link, encrypted credentials, status, last sync), **ConnectedSource** (a channel/folder/course inside it, included or not), **SourceMessage** (the immutable original, unique per source + external ID), **Announcement** (the inbox item; relevance `RELEVANT`/`NOT_RELEVANT`/`NEEDS_REVIEW` with reasons, read/saved), **AnnouncementField** (one extracted fact with provenance `STATED`/`INFERRED`/`USER` and evidence quote), **AnnouncementCourse**, **AnnouncementAttachment** (sha256 dedup, optional `resourceId`), **TelegramLink**, plus the shared **Job** table (ADR-021). Suggestions reuse **AIAction**. Every table has `userId` (ADR-020).
+
 ### Learning (Phase 3–4)
 | Entity | Key fields | Notes |
 |---|---|---|
