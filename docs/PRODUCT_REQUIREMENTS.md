@@ -127,7 +127,7 @@ Hierarchy: Institution → Program → Academic Year → Term → Course → top
 - INBOX-8 Also match on institution, faculty, batch/cohort and term; a dropped course is given as a reason. Recalculate relevance automatically when institution, program, academic year, term or courses change: keep originals and read/saved states, keep the student's own corrections, explain each change, keep uncertain items reachable, never delete history (ADR-032). `ONBOARDING_AND_ACADEMIC_RECORDS.md` §4.6.
 
 ### L. Onboarding and introduction (`ONB`) — approved 2026-12-11, see `ONBOARDING_AND_ACADEMIC_RECORDS.md`
-- ONB-1 Before sign-up, the landing page explains what CoursePilot does, its features (marked Available / Coming soon from the same list the app uses), how the AI works, and what data is collected and why; a plain-language `/privacy` page.
+- ONB-1 (Done, O1) Before sign-up, the landing page explains what CoursePilot does, its features (marked Available / Coming soon from the same list the app uses), how the AI works, and what data is collected and why; a plain-language `/privacy` page.
 - ONB-2 No forced onboarding: sign-up lands on the dashboard; a dismissible "Set up your studies" card links to a guided setup.
 - ONB-3 Guided setup (institution, program, current term, courses): every step optional, saved as you go, resumable, editable later.
 - ONB-4 "Paste your course list": codes and titles found by rules, shown with their source line, confirmed before saving.

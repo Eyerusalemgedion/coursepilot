@@ -27,3 +27,7 @@ export const PLANNED_SECTIONS = SECTIONS.filter((s) => s.status === "planned");
 export function findPlannedSection(slug: string): Section | undefined {
   return PLANNED_SECTIONS.find((s) => s.slug === slug);
 }
+
+// Sections described to visitors on the landing page. Built from SECTIONS so
+// the landing page can never call a planned feature available.
+export const PUBLIC_FEATURES = SECTIONS.filter((s) => s.slug !== "dashboard" && s.slug !== "settings");

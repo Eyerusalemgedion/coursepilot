@@ -80,7 +80,7 @@ Helps a student understand CoursePilot before signing up, set up their studies q
 
 | # | Item | When | Depends on | Status |
 |---|---|---|---|---|
-| O1 | Landing page: features with real Available / Coming soon labels, how AI works, what we collect and why; `/privacy` draft (pulls 6.5 forward) | MVP | — | ⬜ |
+| O1 | Landing page: features with real Available / Coming soon labels, how AI works, what we collect and why; `/privacy` draft (pulls 6.5 forward) | MVP | — | ✅ landing sections built from `navigation.ts` (`PUBLIC_FEATURES`) and `src/lib/privacy.ts` (one list for landing + `/privacy`); privacy note under sign-up; `/privacy` in sitemap and axe tests |
 | O2 | `Program.cohort`; current term from term dates; richer `getAcademicProfile` | MVP | 2.2 | ⬜ |
 | O3 | Course history: `CourseChange` log, Drop / Re-add with dates, history page by term, dropped items hidden from upcoming lists; Delete with typed confirmation (ADR-029) | MVP | 2.3 | ⬜ |
 | O4 | Inbox matches institution, faculty, cohort, term and dropped courses; recalculates all announcements after any profile or course change, with a logged reason per change (ADR-032) | MVP | O2, O3, I1 | ⬜ |
@@ -137,7 +137,7 @@ Helps a student understand CoursePilot before signing up, set up their studies q
 | 6.2 | Data export (JSON) and account deletion | ⬜ |
 | 6.3 | Responsive + accessibility audit (keyboard, screen reader, contrast; axe already runs in E2E since 1.15) | ⬜ |
 | 6.4 | Error handling review, logging/monitoring | ⬜ |
-| 6.5 | Privacy policy and terms pages | ⬜ |
+| 6.5 | Privacy policy and terms pages | 🟡 plain-language `/privacy` draft done in O1 (not legal advice; hosting section to fill at 6.7); terms not started |
 | 6.6 | Performance pass (image compression, page speed) | ⬜ |
 | 6.7 | Deployment (hosting, managed Postgres, HTTPS, env secrets) | ⬜ |
 | 6.8 | User acceptance testing with a few students | ⬜ |
