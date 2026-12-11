@@ -132,6 +132,10 @@ Rules:
 
 Resource processing (text extraction, summaries) can be slow. MVP plan: a `ResourceProcessingJob` table polled by a small worker (or a hosted queue like Inngest/QStash if deploying serverless). Chosen when Phase 3 starts; recorded as an ADR then.
 
+## 8b. Academic Inbox connectors (Phase 2B, proposed)
+
+Connectors (`src/modules/inbox/connectors/<kind>`) fetch from a source and hand normalized messages to the ingest service; extraction, matching and suggestions are separate layers (ADR-022). Webhooks (Telegram) and OAuth callbacks are Route Handlers under `src/app/api/` (ADR-004 already allows this); everything slow runs as `Job`s (ADR-021). Credentials are encrypted at rest (ADR-023). Details: `ACADEMIC_INBOX.md`.
+
 ## 9. External services
 
 | Service | Purpose | Phase | Status |
@@ -142,6 +146,9 @@ Resource processing (text extraction, summaries) can be slow. MVP plan: a `Resou
 | LLM provider | AI features | 5 | Planned |
 | Email provider (Resend or similar) | Password reset, reminders | 1/2 | Planned |
 | Hosting (Vercel or similar) | Deployment | 6 | Planned |
+| Telegram Bot API | Inbox: forward-to-bot, later admin-added bots | 2B | Proposed |
+| Inbound email provider | Inbox: private forwarding address | 2B | Proposed |
+| Microsoft Graph, Gmail API, Google Classroom API, Moodle web services | Inbox: OAuth / token connectors | 2B (late) | Proposed |
 
 ## 10. Cross-cutting concerns
 
