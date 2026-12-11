@@ -84,6 +84,10 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByRole("link", { name: "Open it" }).click();
       await expect(page.getByRole("heading", { level: 1 })).toContainText("Accessible Course midterm");
       const inboxItemPath = new URL(page.url()).pathname;
+      await page.goto("/settings");
+      await page.getByRole("button", { name: "Link Telegram" }).click();
+      await expect(page.locator("code")).toBeVisible();
+      await expectNoViolations(page);
       for (const path of ["/inbox", "/inbox?view=all", inboxItemPath, "/academic/studies", coursePath, `${coursePath}/edit`, examPath, "/academic", "/academic/deadlines", "/tasks", taskPath, "/tasks/calendar", "/tasks/calendar?view=week", "/dashboard"]) {
         await page.goto(path);
         await expectNoViolations(page);

@@ -45,6 +45,8 @@ model User {
   announcements       Announcement[]
   announcementFacts   AnnouncementFact[]
   announcementCourses AnnouncementCourse[]
+  telegramLink        TelegramLink?
+  telegramLinkCode    TelegramLinkCode?
 
   @@map("user")
 }
@@ -452,6 +454,8 @@ model Reminder {
 // connectors add values with their own migrations.
 enum SourceKind {
   MANUAL
+  // Forwarded or sent to the CoursePilot Telegram bot in a private chat.
+  TELEGRAM_FORWARD
 }
 
 enum InboxCategory {
@@ -506,12 +510,19 @@ model SourceMessage {
   // When it was published, if known. Pasted messages: entered by the student.
   postedAt       DateTime?
   receivedAt     DateTime     @default(now())
+  // The message's ID at its source, e.g. "channel:-100123:42" for a Telegram
+  // channel post. With the unique index below, receiving it again is a no-op.
+  externalId     String?
+  // Attachments seen at the source (name, type, size). Files are not
+  // downloaded yet; see docs/ACADEMIC_INBOX.md.
+  attachments    Json?
   // sha256 of the normalized text, to spot the same notice added twice.
   contentHash    String
   announcementId String
   announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
   createdAt      DateTime     @default(now())
 
+  @@unique([userId, kind, externalId])
   @@index([userId, contentHash])
   @@index([announcementId])
   @@map("source_message")
@@ -583,4 +594,31 @@ model AnnouncementCourse {
   @@index([userId])
   @@index([courseId])
   @@map("announcement_course")
+}
+
+// The student's Telegram account, linked by sending the bot a one-time code
+// (/start <code>). One Telegram account can be linked to one CoursePilot user.
+model TelegramLink {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Telegram user IDs can exceed 32 bits, so they are stored as text.
+  telegramUserId String   @unique
+  username       String?
+  linkedAt       DateTime @default(now())
+
+  @@map("telegram_link")
+}
+
+// A pending link code. Only its sha256 is stored, so a database leak doesn't
+// reveal usable codes. One per user; making a new one replaces the old one.
+model TelegramLinkCode {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@map("telegram_link_code")
 }

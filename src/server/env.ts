@@ -11,6 +11,29 @@ const EnvSchema = z.object({
     .min(32, { error: "BETTER_AUTH_SECRET must be at least 32 characters" }),
   BETTER_AUTH_URL: z.url({ error: "BETTER_AUTH_URL must be a valid URL" }),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  // Telegram forwarding (Academic Inbox). All three or none: without them the
+  // app works and Settings says Telegram isn't set up on this server.
+  TELEGRAM_BOT_TOKEN: z
+    .string()
+    .regex(/^\d+:[A-Za-z0-9_-]{30,}$/, { error: "TELEGRAM_BOT_TOKEN must look like 123456:ABC... (from @BotFather)" })
+    .optional(),
+  TELEGRAM_BOT_USERNAME: z
+    .string()
+    .regex(/^[A-Za-z][A-Za-z0-9_]{3,31}[Bb][Oo][Tt]$/, { error: "TELEGRAM_BOT_USERNAME must be the bot's username without @, ending in bot" })
+    .optional(),
+  TELEGRAM_WEBHOOK_SECRET: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{32,256}$/, { error: "TELEGRAM_WEBHOOK_SECRET must be 32-256 letters, digits, _ or -" })
+    .optional(),
+}).superRefine((e, ctx) => {
+  const telegram = [e.TELEGRAM_BOT_TOKEN, e.TELEGRAM_BOT_USERNAME, e.TELEGRAM_WEBHOOK_SECRET];
+  if (telegram.some(Boolean) && !telegram.every(Boolean)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["TELEGRAM_BOT_TOKEN"],
+      message: "Set all of TELEGRAM_BOT_TOKEN, TELEGRAM_BOT_USERNAME and TELEGRAM_WEBHOOK_SECRET, or none of them",
+    });
+  }
 });
 
 export type Env = z.infer<typeof EnvSchema>;
@@ -27,6 +50,13 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
 }
 
 let cached: Env | undefined;
+
+/** Telegram settings when all are configured, otherwise null. */
+export function telegramConfig() {
+  const e = env();
+  if (!e.TELEGRAM_BOT_TOKEN || !e.TELEGRAM_BOT_USERNAME || !e.TELEGRAM_WEBHOOK_SECRET) return null;
+  return { token: e.TELEGRAM_BOT_TOKEN, username: e.TELEGRAM_BOT_USERNAME, webhookSecret: e.TELEGRAM_WEBHOOK_SECRET };
+}
 
 export function env(): Env {
   cached ??= parseEnv(process.env);

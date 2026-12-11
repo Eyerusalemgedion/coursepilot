@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Bookmark, BookmarkCheck, ExternalLink, MailOpen, Trash2 } from "lucide-react";
+import { Bookmark, BookmarkCheck, ExternalLink, MailOpen, Paperclip, Trash2 } from "lucide-react";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { Badge, Card } from "@/components/ui/card";
@@ -19,7 +19,7 @@ import {
 } from "@/modules/inbox/actions";
 import { ReasonList, RELEVANCE_LABELS, sourceText } from "@/modules/inbox/parts";
 import { CATEGORIES, CATEGORY_LABELS, type InboxCategory } from "@/modules/inbox/schema";
-import { getAnnouncement, markReadOnOpen } from "@/modules/inbox/service";
+import { getAnnouncement, markReadOnOpen, type AttachmentInfo } from "@/modules/inbox/service";
 import { requireUser } from "@/server/session";
 
 export async function generateMetadata({ params }: PageProps<"/inbox/[announcementId]">): Promise<Metadata> {
@@ -50,6 +50,10 @@ function factValue(name: keyof typeof FACT_LABELS, value: string) {
   if (name === "YEAR_OF_STUDY") return `Year ${value}`;
   if (name === "CATEGORY") return CATEGORY_LABELS[value as InboxCategory] ?? value;
   return value;
+}
+
+function formatSize(bytes: number) {
+  return bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1000))} KB`;
 }
 
 function Hidden({ id, returnTo }: { id: string; returnTo: string }) {
@@ -116,12 +120,50 @@ export default async function AnnouncementPage({ params }: PageProps<"/inbox/[an
 
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
         <div className="space-y-6">
-          <Card title="Original message" description="Kept exactly as it was added. CoursePilot never changes it.">
-            {a.messages.map((m) => (
-              <div key={m.id} className="whitespace-pre-wrap break-words rounded-lg bg-surface-muted p-4 text-sm leading-relaxed">
-                {m.text}
-              </div>
-            ))}
+          <Card title={a.messages.length > 1 ? `Original message (${a.messages.length} sources)` : "Original message"} description="Kept exactly as it was received. CoursePilot never changes it.">
+            <div className="space-y-4">
+              {a.messages.map((m) => {
+                const files = (m.attachments as AttachmentInfo[] | null) ?? [];
+                return (
+                  <div key={m.id} className="space-y-2">
+                    {a.messages.length > 1 && (
+                      <p className="text-xs text-muted-foreground">
+                        {sourceText(m)}
+                        {m.originalUrl && (
+                          <>
+                            {" · "}
+                            <a href={m.originalUrl} className="text-primary hover:underline" rel="noopener noreferrer" target="_blank">
+                              original<span className="sr-only"> (opens in a new tab)</span>
+                            </a>
+                          </>
+                        )}
+                      </p>
+                    )}
+                    {m.text.trim() ? (
+                      <div className="whitespace-pre-wrap break-words rounded-lg bg-surface-muted p-4 text-sm leading-relaxed">{m.text}</div>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">No text, only a file.</p>
+                    )}
+                    {files.length > 0 && (
+                      <div className="text-sm">
+                        <ul className="space-y-1">
+                          {files.map((f, i) => (
+                            <li key={i} className="flex items-center gap-2">
+                              <Paperclip className="size-4 text-muted-foreground" />
+                              <span>{f.fileName ?? (f.kind === "photo" ? "Photo" : "File")}</span>
+                              {f.sizeBytes ? <span className="text-xs text-muted-foreground">{formatSize(f.sizeBytes)}</span> : null}
+                            </li>
+                          ))}
+                        </ul>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          Files aren&rsquo;t saved in CoursePilot yet{m.originalUrl ? ", so open the original to get them." : "."}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </Card>
 
           <Card title="What CoursePilot found" description="Found by simple text rules. “Stated” means the words are in the message; “Guess” means it was inferred.">

@@ -146,7 +146,7 @@ Connectors (`src/modules/inbox/connectors/<kind>`) fetch from a source and hand 
 | LLM provider | AI features | 5 | Planned |
 | Email provider (Resend or similar) | Password reset, reminders | 1/2 | Planned |
 | Hosting (Vercel or similar) | Deployment | 6 | Planned |
-| Telegram Bot API | Inbox: forward-to-bot, later admin-added bots | 2B | Proposed |
+| Telegram Bot API | Inbox: forward-to-bot (webhook `/api/telegram/webhook`, `TELEGRAM_SETUP.md`); later admin-added bots | 2B | Forwarding done (needs a bot token to run) |
 | Inbound email provider | Inbox: private forwarding address | 2B | Proposed |
 | Microsoft Graph, Gmail API, Google Classroom API, Moodle web services | Inbox: OAuth / token connectors | 2B (late) | Proposed |
 
