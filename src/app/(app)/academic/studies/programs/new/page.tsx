@@ -21,7 +21,7 @@ export default async function NewProgramPage({ searchParams }: PageProps<"/acade
       <h1 className="mb-6 text-2xl font-semibold tracking-tight">Add program</h1>
       <ProgramForm
         institutions={institutions.map((i) => ({ id: i.id, name: i.name }))}
-        initial={{ institutionId, name: "", degreeType: "", faculty: "", department: "", yearOfStudy: "", status: "ACTIVE", startDate: "", expectedEndDate: "" }}
+        initial={{ institutionId, name: "", degreeType: "", faculty: "", department: "", yearOfStudy: "", cohort: "", status: "ACTIVE", startDate: "", expectedEndDate: "" }}
       />
     </div>
   );

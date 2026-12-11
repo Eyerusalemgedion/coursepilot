@@ -88,7 +88,7 @@ export default async function StudiesPage() {
                             <Badge>{PROGRAM_STATUS_LABELS[p.status]}</Badge>
                           </h3>
                           <p className="mt-0.5 text-xs text-muted-foreground">
-                            {[p.faculty, p.department, p.yearOfStudy ? `Year ${p.yearOfStudy}` : null].filter(Boolean).join(" · ") || "No faculty, department or year entered"}
+                            {[p.faculty, p.department, p.yearOfStudy ? `Year ${p.yearOfStudy}` : null, p.cohort].filter(Boolean).join(" · ") || "No faculty, department, year or batch entered"}
                           </p>
                         </div>
                         <div className="flex gap-1">

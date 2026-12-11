@@ -124,3 +124,10 @@ export function formatStatedDate(instant: Date, timeZone: string, withTime = tru
   const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }).format(instant);
   return `${date}, ${time}`;
 }
+
+/** The calendar date it is now in `timeZone`, as a Date at UTC midnight (comparable with DATE columns). */
+export function todayDateOnly(now: Date, timeZone: string): Date {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  return new Date(Date.UTC(get("year"), get("month") - 1, get("day")));
+}

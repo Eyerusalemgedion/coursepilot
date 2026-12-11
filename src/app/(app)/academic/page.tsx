@@ -60,12 +60,21 @@ export default async function AcademicPage() {
                     <span className="font-medium">{[p.degreeType, p.name].filter(Boolean).join(" ")}</span>
                     <span className="text-muted-foreground">
                       {" · "}
-                      {[p.institution.shortName ?? p.institution.name, p.department, p.yearOfStudy ? `Year ${p.yearOfStudy}` : null].filter(Boolean).join(" · ")}
+                      {[p.institution.shortName ?? p.institution.name, p.department, p.yearOfStudy ? `Year ${p.yearOfStudy}` : null, p.cohort].filter(Boolean).join(" · ")}
                     </span>
                   </li>
                 ))}
               </ul>
             )}
+            <p className="mt-2 text-sm text-muted-foreground">
+              {profile.currentTerms.length > 0
+                ? `Current term: ${profile.currentTerms
+                    .map((t) => [t.name, t.academicYear?.label].filter(Boolean).join(", "))
+                    .join(" and ")}`
+                : terms.length > 0
+                  ? "No current term: none of your terms covers today's date."
+                  : null}
+            </p>
           </div>
           <Link href="/academic/studies" className={buttonStyles.secondary}>
             {profile.programs.length === 0 ? "Add your studies" : "Manage studies"}

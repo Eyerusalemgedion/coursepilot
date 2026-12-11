@@ -27,6 +27,7 @@ export default async function EditProgramPage({ params }: PageProps<"/academic/s
           faculty: program.faculty ?? "",
           department: program.department ?? "",
           yearOfStudy: program.yearOfStudy === null ? "" : String(program.yearOfStudy),
+          cohort: program.cohort ?? "",
           status: program.status,
           startDate: date(program.startDate),
           expectedEndDate: date(program.expectedEndDate),
