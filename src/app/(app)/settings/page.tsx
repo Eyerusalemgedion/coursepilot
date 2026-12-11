@@ -2,18 +2,30 @@ import type { Metadata } from "next";
 import { ProfileForm } from "@/modules/profile/profile-form";
 import { getProfile } from "@/modules/profile/service";
 import { formatDateTime } from "@/lib/dates";
+import { ClassroomCard } from "@/modules/classroom/classroom-card";
+import { CONNECT_MESSAGES } from "@/modules/classroom/schema";
+import { getClassroomState } from "@/modules/classroom/service";
+import { listCourses } from "@/modules/courses/service";
 import { FeedCard } from "@/modules/feeds/feed-card";
 import { listFeeds } from "@/modules/feeds/service";
 import { TelegramCard } from "@/modules/telegram/telegram-card";
 import { getTelegramLink } from "@/modules/telegram/service";
-import { telegramConfig } from "@/server/env";
+import { googleConfig, telegramConfig } from "@/server/env";
 import { requireUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Settings" };
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
   const user = await requireUser();
-  const [profile, telegramLink, feeds] = await Promise.all([getProfile(user.id), getTelegramLink(user.id), listFeeds(user.id)]);
+  const [profile, telegramLink, feeds, classroom, courses] = await Promise.all([
+    getProfile(user.id),
+    getTelegramLink(user.id),
+    listFeeds(user.id),
+    getClassroomState(user.id),
+    listCourses(user.id),
+  ]);
+  const outcome = (await searchParams).classroom;
+  const classroomFlash = typeof outcome === "string" ? (CONNECT_MESSAGES[outcome] ?? null) : null;
   const telegram = telegramConfig();
   const timeZones = Intl.supportedValuesOf("timeZone");
   if (!timeZones.includes(profile.timezone)) timeZones.unshift(profile.timezone);
@@ -54,9 +66,22 @@ export default async function SettingsPage() {
             lastError: f.lastError,
           }))}
         />
-        <p className="border-t border-border pt-3 text-sm text-muted-foreground">
-          Coming later: Moodle announcements and Google Classroom.
-        </p>
+        <ClassroomCard
+          configured={googleConfig() !== null}
+          flash={classroomFlash}
+          connection={
+            classroom
+              ? {
+                  googleEmail: classroom.googleEmail,
+                  lastSync: classroom.lastSyncAt ? formatDateTime(classroom.lastSyncAt, profile.timezone) : null,
+                  lastError: classroom.lastError,
+                  courses: classroom.courses,
+                }
+              : null
+          }
+          ownCourses={courses.map((c) => ({ id: c.id, label: c.code ? `${c.code} · ${c.title}` : c.title }))}
+        />
+        <p className="border-t border-border pt-3 text-sm text-muted-foreground">Coming later: Moodle forum announcements.</p>
       </section>
       <section className="rounded-xl border border-border bg-surface p-5">
         <h2 className="text-sm font-semibold">Your data</h2>

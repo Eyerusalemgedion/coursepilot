@@ -33,6 +33,10 @@ jobs:
       # Lets the end-to-end test serve a Moodle-style calendar from localhost.
       # Never set this on a public server.
       INTEGRATIONS_ALLOW_PRIVATE_URLS: "true"
+      # Fake Google client; the end-to-end test runs a fake Google at this address.
+      GOOGLE_CLIENT_ID: ci-only.apps.googleusercontent.com
+      GOOGLE_CLIENT_SECRET: ci-only-google-secret
+      GOOGLE_API_BASE_FOR_TESTS: http://127.0.0.1:3199
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

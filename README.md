@@ -57,6 +57,8 @@ Open http://localhost:3000 and create an account.
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET` | no (all or none) | Telegram forwarding for the Inbox. See `docs/TELEGRAM_SETUP.md`; `npm run telegram:poll` for local development, `npm run telegram:webhook` after deploying. |
 | `INTEGRATIONS_ENCRYPTION_KEY` | no | Key for encrypting saved calendar links (`openssl rand -base64 32`). Without it a key is derived from `BETTER_AUTH_SECRET`. Changing it means students must add their links again. |
 | `INTEGRATIONS_ALLOW_PRIVATE_URLS` | no | `true` only for development and tests: lets calendar links point at localhost. Never on a public server. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | no (both or neither) | Google Classroom (read-only) for the Inbox. See `docs/GOOGLE_CLASSROOM_SETUP.md`. |
+| `GOOGLE_API_BASE_FOR_TESTS` | no | Tests only: sends Google requests to the fake server in `e2e/fake-google.mjs`. |
 
 `.env` is git-ignored. Never commit real secrets.
 

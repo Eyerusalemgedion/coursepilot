@@ -4,6 +4,7 @@ import { defineConfig, devices } from "@playwright/test";
 // Set PW_CHROME_CHANNEL=chrome to use an installed Google Chrome instead of
 // Playwright's bundled Chromium (npx playwright install chromium).
 const PORT = 3100;
+const FAKE_GOOGLE = process.env.GOOGLE_API_BASE_FOR_TESTS?.replace(/\/$/, "");
 
 export default defineConfig({
   testDir: "e2e",
@@ -18,10 +19,16 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"], channel: process.env.PW_CHROME_CHANNEL } },
     { name: "mobile", use: { ...devices["Pixel 7"], channel: process.env.PW_CHROME_CHANNEL } },
   ],
-  webServer: {
-    command: `npm run build && npx next start -p ${PORT}`,
-    url: `http://localhost:${PORT}`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 180_000,
-  },
+  webServer: [
+    {
+      command: `npm run build && npx next start -p ${PORT}`,
+      url: `http://localhost:${PORT}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 180_000,
+    },
+    // A fake Google for e2e/google-classroom.spec.ts, only when configured.
+    ...(FAKE_GOOGLE
+      ? [{ command: `node e2e/fake-google.mjs ${new URL(FAKE_GOOGLE).port}`, url: `${FAKE_GOOGLE}/`, reuseExistingServer: !process.env.CI }]
+      : []),
+  ],
 });

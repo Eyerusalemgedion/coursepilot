@@ -1,5 +1,6 @@
 import "server-only";
 import { Prisma } from "@/generated/prisma/client";
+import { formatStatedDate, parseDateOnly } from "@/lib/dates";
 import { parseICalendar, type ICalEvent } from "@/lib/ical";
 import { ingestMessage } from "@/modules/inbox/service";
 import { getProfile } from "@/modules/profile/service";
@@ -139,15 +140,9 @@ async function readFeed(userId: string, url: string, fetchText: FetchText): Prom
   }
 }
 
-/** "15 December 2026, 23:59" in the student's time zone: a form the inbox rules read as a stated date and time. */
 function describeStart(event: ICalEvent, timeZone: string): string {
-  if (event.start.allDay) {
-    const [y, m, d] = event.start.date.split("-").map(Number);
-    return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, d)));
-  }
-  const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone }).format(event.start.at);
-  const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }).format(event.start.at);
-  return `${date}, ${time}`;
+  if (event.start.allDay) return formatStatedDate(parseDateOnly(event.start.date)!, "UTC", false);
+  return formatStatedDate(event.start.at, timeZone);
 }
 
 /** The text stored as the original message: exactly what the calendar says, in a readable form. */

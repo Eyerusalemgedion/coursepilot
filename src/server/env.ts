@@ -34,8 +34,20 @@ const EnvSchema = z.object({
   // Only for development and end-to-end tests: let calendar links point at
   // localhost or private network addresses. Never set this on a public server.
   INTEGRATIONS_ALLOW_PRIVATE_URLS: z.enum(["true", "false"]).optional(),
+  // Google Classroom (read-only). Both or none: from a Google Cloud OAuth
+  // client, see docs/GOOGLE_CLASSROOM_SETUP.md.
+  GOOGLE_CLIENT_ID: z
+    .string()
+    .regex(/^[\w-]+\.apps\.googleusercontent\.com$/, { error: "GOOGLE_CLIENT_ID must end in .apps.googleusercontent.com" })
+    .optional(),
+  GOOGLE_CLIENT_SECRET: z.string().min(10, { error: "GOOGLE_CLIENT_SECRET looks too short" }).optional(),
+  // Tests only: send all Google requests to a fake server at this address.
+  GOOGLE_API_BASE_FOR_TESTS: z.url().optional(),
 }).superRefine((e, ctx) => {
   const telegram = [e.TELEGRAM_BOT_TOKEN, e.TELEGRAM_BOT_USERNAME, e.TELEGRAM_WEBHOOK_SECRET];
+  if (Boolean(e.GOOGLE_CLIENT_ID) !== Boolean(e.GOOGLE_CLIENT_SECRET)) {
+    ctx.addIssue({ code: "custom", path: ["GOOGLE_CLIENT_ID"], message: "Set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither" });
+  }
   if (telegram.some(Boolean) && !telegram.every(Boolean)) {
     ctx.addIssue({
       code: "custom",
@@ -66,6 +78,24 @@ export function telegramConfig() {
   if (!e.TELEGRAM_BOT_TOKEN || !e.TELEGRAM_BOT_USERNAME || !e.TELEGRAM_WEBHOOK_SECRET) return null;
   return { token: e.TELEGRAM_BOT_TOKEN, username: e.TELEGRAM_BOT_USERNAME, webhookSecret: e.TELEGRAM_WEBHOOK_SECRET };
 }
+
+/** Google OAuth client and endpoints when configured, otherwise null. */
+export function googleConfig() {
+  const e = env();
+  if (!e.GOOGLE_CLIENT_ID || !e.GOOGLE_CLIENT_SECRET) return null;
+  const fake = e.GOOGLE_API_BASE_FOR_TESTS?.replace(/\/$/, "");
+  return {
+    clientId: e.GOOGLE_CLIENT_ID,
+    clientSecret: e.GOOGLE_CLIENT_SECRET,
+    redirectUri: new URL("/api/google/callback", e.BETTER_AUTH_URL).toString(),
+    authorizeUrl: fake ? `${fake}/o/oauth2/v2/auth` : "https://accounts.google.com/o/oauth2/v2/auth",
+    tokenUrl: fake ? `${fake}/token` : "https://oauth2.googleapis.com/token",
+    revokeUrl: fake ? `${fake}/revoke` : "https://oauth2.googleapis.com/revoke",
+    classroomUrl: fake ? `${fake}/v1` : "https://classroom.googleapis.com/v1",
+  };
+}
+
+export type GoogleConfig = NonNullable<ReturnType<typeof googleConfig>>;
 
 export function env(): Env {
   cached ??= parseEnv(process.env);
