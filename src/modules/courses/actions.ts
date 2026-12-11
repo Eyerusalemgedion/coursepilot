@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import * as z from "zod";
 import { fail, type FormState } from "@/lib/action-result";
 import { formText, formValues } from "@/lib/form-data";
+import { safeSetupReturn } from "@/lib/setup";
 import { queueInboxRecalculation } from "@/modules/inbox/recalculate";
 import { requireUser } from "@/server/session";
 import { AddedOnSchema, COURSE_FIELDS, CourseSchema, CourseStatusMoveSchema, STATUS_MOVE_FIELDS } from "./schema";
@@ -48,7 +49,7 @@ export async function saveCourseAction(_prev: CourseFormState, formData: FormDat
 
   queueInboxRecalculation(user.id, "COURSES_CHANGED");
   revalidatePath("/", "layout");
-  redirect(`/academic/courses/${courseId}`);
+  redirect(safeSetupReturn(formText(formData, "returnTo")) ?? `/academic/courses/${courseId}`);
 }
 
 const MOVE_ERRORS = {

@@ -25,13 +25,14 @@ function Buttons({ pending, label, cancel }: { pending: boolean; label: string; 
   );
 }
 
-export function InstitutionForm({ id, initial }: { id?: string; initial?: Values<"name" | "shortName" | "country" | "website"> }) {
+export function InstitutionForm({ id, initial, returnTo }: { id?: string; initial?: Values<"name" | "shortName" | "country" | "website">; returnTo?: string }) {
   const [state, action, pending] = useActionState<StudiesFormState, FormData>(saveInstitutionAction, undefined);
   const errors = state && !state.ok ? state.fieldErrors : undefined;
   const v = { name: "", shortName: "", country: "", website: "", ...initial, ...(state && !state.ok ? state.values : {}) };
   return (
     <form key={formKey(state)} action={action} className="space-y-4" noValidate>
       {id && <input type="hidden" name="id" value={id} />}
+      {returnTo && <input type="hidden" name="returnTo" value={returnTo} />}
       {state && !state.ok && <FormAlert tone="error">{state.error}</FormAlert>}
       <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
         <TextField label="University or school name" name="name" id="institution-name" defaultValue={v.name} maxLength={150} required errors={errors?.name} />
@@ -39,20 +40,32 @@ export function InstitutionForm({ id, initial }: { id?: string; initial?: Values
         <TextField label="Country" name="country" id="institution-country" defaultValue={v.country} maxLength={80} errors={errors?.country} hint="Optional." />
         <TextField label="Website" name="website" id="institution-website" type="url" defaultValue={v.website} errors={errors?.website} hint="Optional." />
       </div>
-      <Buttons pending={pending} label={id ? "Save institution" : "Add institution"} cancel={Boolean(id)} />
+      <Buttons pending={pending} label={returnTo ? "Save and continue" : id ? "Save institution" : "Add institution"} cancel={Boolean(id) && !returnTo} />
     </form>
   );
 }
 
 type ProgramKeys = "institutionId" | "name" | "degreeType" | "faculty" | "department" | "yearOfStudy" | "cohort" | "status" | "startDate" | "expectedEndDate";
 
-export function ProgramForm({ id, initial, institutions }: { id?: string; initial: Values<ProgramKeys>; institutions: { id: string; name: string }[] }) {
+export function ProgramForm({
+  id,
+  initial,
+  institutions,
+  returnTo,
+}: {
+  id?: string;
+  initial: Values<ProgramKeys>;
+  institutions: { id: string; name: string }[];
+  /** Set on /setup: where to go after saving. Hides Cancel (setup has "Skip for now"). */
+  returnTo?: string;
+}) {
   const [state, action, pending] = useActionState<StudiesFormState, FormData>(saveProgramAction, undefined);
   const errors = state && !state.ok ? state.fieldErrors : undefined;
   const v = { ...initial, ...(state && !state.ok ? state.values : {}) };
   return (
     <form key={formKey(state)} action={action} className="space-y-4" noValidate>
       {id && <input type="hidden" name="id" value={id} />}
+      {returnTo && <input type="hidden" name="returnTo" value={returnTo} />}
       {state && !state.ok && <FormAlert tone="error">{state.error}</FormAlert>}
       <SelectField label="Institution" name="institutionId" id="program-institution" defaultValue={v.institutionId} options={institutions.map((i) => [i.id, i.name] as const)} errors={errors?.institutionId} />
       <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
@@ -72,7 +85,7 @@ export function ProgramForm({ id, initial, institutions }: { id?: string; initia
         <TextField label="Started" name="startDate" id="program-start" type="date" defaultValue={v.startDate} errors={errors?.startDate} hint="Optional." />
         <TextField label="Expected to finish" name="expectedEndDate" id="program-end" type="date" defaultValue={v.expectedEndDate} errors={errors?.expectedEndDate} hint="Optional." />
       </div>
-      <Buttons pending={pending} label={id ? "Save program" : "Add program"} cancel />
+      <Buttons pending={pending} label={returnTo ? "Save and continue" : id ? "Save program" : "Add program"} cancel={!returnTo} />
     </form>
   );
 }

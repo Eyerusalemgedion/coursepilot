@@ -12,9 +12,15 @@ type TermValues = { name: string; type: string; startDate: string; endDate: stri
 const EMPTY: TermValues = { name: "", type: "SEMESTER", startDate: "", endDate: "", academicYearId: "" };
 const TYPE_OPTIONS = TERM_TYPES.map((t) => [t, TERM_TYPE_LABELS[t]] as const);
 
-type TermFormProps = { id?: string; initial?: TermValues; years?: { id: string; label: string }[] };
+type TermFormProps = {
+  id?: string;
+  initial?: TermValues;
+  years?: { id: string; label: string }[];
+  /** Set on /setup: where to go after saving. */
+  returnTo?: string;
+};
 
-export function TermForm({ id, initial = EMPTY, years = [] }: TermFormProps) {
+export function TermForm({ id, initial = EMPTY, years = [], returnTo }: TermFormProps) {
   const [state, action, pending] = useActionState<TermFormState, FormData>(saveTermAction, undefined);
   const errors = state && !state.ok ? state.fieldErrors : undefined;
   const values = { ...initial, ...(state && !state.ok ? state.values : {}) };
@@ -22,6 +28,7 @@ export function TermForm({ id, initial = EMPTY, years = [] }: TermFormProps) {
   return (
     <form key={formKey(state)} action={action} className="space-y-4" noValidate>
       {id && <input type="hidden" name="id" value={id} />}
+      {returnTo && <input type="hidden" name="returnTo" value={returnTo} />}
       {state && !state.ok && <FormAlert tone="error">{state.error}</FormAlert>}
       {state?.ok && <FormAlert tone="success">Term added.</FormAlert>}
       <div className="grid gap-4 sm:grid-cols-2">
@@ -42,7 +49,7 @@ export function TermForm({ id, initial = EMPTY, years = [] }: TermFormProps) {
       </div>
       <div className="flex gap-2">
         <button type="submit" disabled={pending} className={buttonStyles.primary}>
-          {pending ? "Saving…" : id ? "Save term" : "Add term"}
+          {pending ? "Saving…" : returnTo ? "Save and continue" : id ? "Save term" : "Add term"}
         </button>
         {id && (
           <Link href="/academic" className={buttonStyles.secondary}>

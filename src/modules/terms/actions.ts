@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import * as z from "zod";
 import { fail, type FormState } from "@/lib/action-result";
 import { formText, formValues } from "@/lib/form-data";
+import { safeSetupReturn } from "@/lib/setup";
 import { queueInboxRecalculation } from "@/modules/inbox/recalculate";
 import { requireUser } from "@/server/session";
 import { TERM_FIELDS, TermSchema } from "./schema";
@@ -36,6 +37,11 @@ export async function saveTermAction(_prev: TermFormState, formData: FormData): 
 
   queueInboxRecalculation(user.id, "TERMS_CHANGED");
   revalidatePath("/academic", "layout");
+  const setupNext = safeSetupReturn(formText(formData, "returnTo"));
+  if (setupNext) {
+    revalidatePath("/", "layout");
+    redirect(setupNext);
+  }
   if (id) redirect("/academic");
   return { ok: true, data: undefined };
 }

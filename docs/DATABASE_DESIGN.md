@@ -60,7 +60,7 @@ Fields marked `?` are optional. All tables also have `id`, `createdAt`, `updated
 |---|---|---|
 | **User** | `email` (unique), `name`, `emailVerified`, `image?` | Shape required by Better Auth. |
 | **Session**, **Account**, **Verification** | Better Auth managed | `Account` stores the password hash for email/password login. |
-| **Profile** | `userId` (unique), `displayName?`, `timezone` (default `UTC`), `educationLevel?`, `bio?`, `theme` (`SYSTEM`/`LIGHT`/`DARK`), `aiAutonomy` (`SUGGEST_ONLY`/`ASK_EACH_TIME`/`AUTO_LOW_RISK`), `onboardedAt?` | 1:1 with User. Created on sign-up. |
+| **Profile** | `userId` (unique), `displayName?`, `timezone` (default `UTC`), `educationLevel?`, `bio?`, `theme` (`SYSTEM`/`LIGHT`/`DARK`), `aiAutonomy` (`SUGGEST_ONLY`/`ASK_EACH_TIME`/`AUTO_LOW_RISK`), `onboardedAt?` | 1:1 with User. Created on sign-up. `onboardedAt` = the student hid the "Set up your studies" card (O5); setup progress itself is computed, never stored. |
 
 ### Academic (Phase 2)
 
