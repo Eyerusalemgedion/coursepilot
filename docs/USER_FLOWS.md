@@ -96,3 +96,40 @@ sequenceDiagram
 - Settings → Profile, Preferences (theme, timezone, AI autonomy), Data.
 - Data → "Export my data" downloads JSON (Phase 6).
 - Data → "Delete account": type email to confirm → all data deleted → signed out.
+
+## 10. Learning about CoursePilot before signing up (Phase 2C, proposed)
+
+1. Landing page: headline, what it does, features each marked Available or Coming soon, how the AI works, what is collected and why.
+2. "What we collect" links to `/privacy` (plain language).
+3. "Create your free account" → sign-up form, with one line about stored data → dashboard. No onboarding wall.
+
+## 11. Setting up studies (Phase 2C, proposed)
+
+```mermaid
+flowchart TD
+  D[Dashboard: 'Set up your studies' card] --> S1[1 Institution: search or type]
+  D -->|Hide this| D2[Dashboard without the card]
+  S1 -->|Continue or Skip| S2[2 Program: name, faculty, department, year, batch]
+  S2 -->|Continue or Skip| S3[3 Current term: name, type, dates]
+  S3 -->|Continue or Skip| S4[4 Courses: type rows or paste a list]
+  S4 -->|Paste| P[Review table: each row shows its source line] -->|Add these courses| S5
+  S4 -->|Continue| S5[Done: what's filled, Inbox now uses it]
+  S1 -. leave any time, everything saved .-> D
+```
+
+Each step saves on Continue. The card's checklist comes from real data, so it resumes at the first empty step. Later, AI can fill the review table from a PDF or photo, but only with values it can quote.
+
+## 12. Adding and dropping a course (Phase 2C, proposed)
+
+1. Course page → **Drop course** → choose the drop date, optional note.
+2. The dialog lists what stays (open assignments, exams, reminders) and says their reminders will be dismissed and they leave upcoming lists.
+3. Confirm → status Dropped, a history entry is written, the Inbox re-sorts recent announcements; nothing is deleted.
+4. **Re-add** reverses it with a new history entry. **Course history** shows every term's courses and their changes.
+
+## 13. Recording a fee and a payment (Phase 2C, proposed)
+
+1. Academic → Fees → **Add fee**: label, kind, amount + currency, term, due date.
+2. The fee shows "Unpaid · due 15 Feb" and appears on the calendar; optional reminder.
+3. **Record payment**: amount, date, method, reference → status becomes Partly paid or Paid, balance recalculated.
+4. The page always says this is the student's own record; CoursePilot doesn't check payments with the university.
+
