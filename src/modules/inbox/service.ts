@@ -22,7 +22,7 @@ export type AttachmentInfo = { kind: string; fileName: string | null; mimeType: 
 
 /** A message from any source, already normalized by its connector (ADR-022). */
 export type IncomingMessage = {
-  kind: "MANUAL" | "TELEGRAM_FORWARD";
+  kind: "MANUAL" | "TELEGRAM_FORWARD" | "CALENDAR_FEED";
   /** The source's own ID for the message. Receiving the same ID again changes nothing. */
   externalId: string | null;
   sourceLabel: string | null;

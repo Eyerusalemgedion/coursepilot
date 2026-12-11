@@ -210,3 +210,11 @@ Each increment follows the project rules: plan → code → tests (including a c
 - **Nothing happens without the student:** the announcement page shows a "Suggested actions" card. The student can change every field, then press Add (creates the record through the normal services) or Dismiss. The inbox list shows "1 suggestion" on items with open suggestions.
 - **Stored in** `SuggestedAction` (ADR-025), which also records what was created, so AI suggestions in I5 can use the same table.
 - **Not yet:** deadline-change detection ("the deadline moved from Friday to Monday") needs AI extraction (I5); saving attachments to a Library needs file storage.
+
+## 14. What I6 built so far: Moodle calendar (2026-12-11)
+
+- **For the student:** Settings → Connected sources → Moodle calendar. The card explains where to find the link in Moodle (Calendar → Export calendar → All courses, Recent and next 60 days → Get calendar URL). Paste it once; each upcoming assignment or quiz becomes an inbox item, matched to courses through the course code Moodle puts in the event, with a suggested assignment or exam already holding the date and time.
+- **Code:** `src/lib/ical.ts` (iCalendar reader), `src/modules/feeds/` (`fetch.ts` safe download, `service.ts` add/check/remove/sync, `feed-card.tsx`), `src/server/secrets.ts` (encryption). Any iCal link works, not only Moodle.
+- **Safety:** link stored encrypted and never shown back; https only; private network addresses refused; 15 s and 2 MB limits (ADR-026).
+- **Freshness:** checked when added, on "Check now", and when the Inbox is opened if over 6 hours old. A moved deadline arrives as a new item; the old one stays (spotting changes is I5).
+- **Not yet:** email forwarding, RSS, and syncing while nobody has the app open (needs the job runner).
