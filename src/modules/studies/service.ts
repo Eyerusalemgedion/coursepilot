@@ -1,5 +1,7 @@
 import "server-only";
 import { db } from "@/server/db";
+import { todayDateOnly } from "@/lib/dates";
+import { currentByDates } from "@/lib/terms";
 import type { AcademicYearInput, InstitutionInput, ProgramInput } from "./schema";
 
 // Institutions, programs and academic years (ADR-016). Same ownership pattern
@@ -123,8 +125,8 @@ export async function deleteAcademicYear(userId: string, id: string): Promise<bo
  * relevant to them (the planned Academic Inbox, dashboard). Built only from
  * what the student entered; fields they left empty stay null, never guessed.
  */
-export async function getAcademicProfile(userId: string) {
-  const [programs, courses] = await Promise.all([
+export async function getAcademicProfile(userId: string, now: Date = new Date()) {
+  const [programs, courses, terms, profile] = await Promise.all([
     db.program.findMany({
       where: { userId, status: "ACTIVE" },
       orderBy: { name: "asc" },
@@ -135,7 +137,9 @@ export async function getAcademicProfile(userId: string) {
         faculty: true,
         department: true,
         yearOfStudy: true,
+        cohort: true,
         institution: { select: { id: true, name: true, shortName: true } },
+        academicYears: { select: { id: true, label: true, yearOfStudy: true, startDate: true, endDate: true } },
       },
     }),
     db.course.findMany({
@@ -143,6 +147,19 @@ export async function getAcademicProfile(userId: string) {
       orderBy: { title: "asc" },
       select: { id: true, title: true, code: true },
     }),
+    db.term.findMany({
+      where: { userId },
+      orderBy: [{ startDate: "asc" }, { name: "asc" }],
+      select: { id: true, name: true, type: true, startDate: true, endDate: true, academicYear: { select: { id: true, label: true } } },
+    }),
+    db.profile.findUnique({ where: { userId }, select: { timezone: true } }),
   ]);
-  return { programs, activeCourses: courses };
+  // "Current" comes from the dates the student entered, in their time zone.
+  // Between terms there is no current term; nothing is guessed.
+  const today = todayDateOnly(now, profile?.timezone ?? "UTC");
+  return {
+    programs: programs.map(({ academicYears, ...p }) => ({ ...p, currentAcademicYears: currentByDates(academicYears, today) })),
+    activeCourses: courses,
+    currentTerms: currentByDates(terms, today),
+  };
 }

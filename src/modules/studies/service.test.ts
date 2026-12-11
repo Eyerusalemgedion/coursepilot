@@ -29,6 +29,7 @@ const prog = (institutionId: string, o: Record<string, string> = {}) =>
     faculty: "Technology",
     department: "Computer Science",
     yearOfStudy: "4",
+    cohort: "",
     status: "ACTIVE",
     startDate: "",
     expectedEndDate: "",
@@ -83,6 +84,34 @@ describe("studies service", () => {
     expect(profile.activeCourses).toEqual([expect.objectContaining({ title: "Compilers", code: "CS401" })]);
   });
 
+  it("stores the batch or cohort as typed, and leaves it empty when skipped", async () => {
+    const user = await createTestUser("a@example.com");
+    const { institutionId } = await seed(user.id);
+    const id = await ok(createProgram(user.id, prog(institutionId, { name: "Software Engineering", cohort: "  2016 E.C. batch " })));
+    expect((await getProgram(user.id, id!))?.cohort).toBe("2016 E.C. batch");
+    expect(prog(institutionId).cohort ?? null).toBeNull();
+  });
+
+  it("works out the current term and academic year from their dates in the student's time zone", async () => {
+    const user = await createTestUser("a@example.com");
+    await db.profile.create({ data: { userId: user.id, timezone: "Africa/Addis_Ababa" } });
+    const { institutionId } = await seed(user.id);
+    const programId = await ok(createProgram(user.id, prog(institutionId, { name: "Software Engineering" })));
+    const yearId = await ok(createAcademicYear(user.id, year(programId!, { label: "2026/27", startDate: "2026-09-01", endDate: "2027-07-15" })));
+    await db.term.create({ data: { userId: user.id, academicYearId: yearId, name: "Semester I", startDate: new Date("2026-09-07"), endDate: new Date("2027-01-15") } });
+    await db.term.create({ data: { userId: user.id, name: "Semester II", startDate: new Date("2027-02-01"), endDate: new Date("2027-06-20") } });
+
+    // 22:30 UTC on 14 Jan is 15 Jan in Addis Ababa: still Semester I.
+    const during = await getAcademicProfile(user.id, new Date("2027-01-14T22:30:00Z"));
+    expect(during.currentTerms.map((t) => t.name)).toEqual(["Semester I"]);
+    expect(during.currentTerms[0].academicYear?.label).toBe("2026/27");
+    const se = during.programs.find((p) => p.name === "Software Engineering")!;
+    expect(se.currentAcademicYears.map((y) => y.label)).toEqual(["2026/27"]);
+
+    // Between semesters there is no current term; nothing is guessed.
+    expect((await getAcademicProfile(user.id, new Date("2027-01-25T09:00:00Z"))).currentTerms).toEqual([]);
+  });
+
   it("deleting an institution removes its programs and years but keeps terms", async () => {
     const user = await createTestUser("a@example.com");
     const { institutionId, yearId } = await seed(user.id);
@@ -118,6 +147,8 @@ describe("studies service", () => {
     expect(await deleteInstitution(alice.id, bobs.institutionId)).toBe(false);
     expect((await getInstitution(bob.id, bobs.institutionId))?.name).toBe("Addis Ababa University");
     expect((await getAcademicProfile(alice.id)).programs.map((p) => p.id)).toEqual([mine.programId]);
+    await db.term.create({ data: { userId: bob.id, name: "Bob's term", startDate: new Date("2000-01-01"), endDate: new Date("2100-01-01") } });
+    expect((await getAcademicProfile(alice.id)).currentTerms).toEqual([]);
   });
 });
 

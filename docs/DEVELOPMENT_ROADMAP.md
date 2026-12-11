@@ -83,7 +83,7 @@ Helps a student understand CoursePilot before signing up, set up their studies q
 | # | Item | When | Depends on | Status |
 |---|---|---|---|---|
 | O1 | Landing page: features with real Available / Coming soon labels, how AI works, what we collect and why; `/privacy` draft (pulls 6.5 forward) | MVP | — | ✅ landing sections built from `navigation.ts` (`PUBLIC_FEATURES`) and `src/lib/privacy.ts` (one list for landing + `/privacy`); privacy note under sign-up; `/privacy` in sitemap and axe tests |
-| O2 | `Program.cohort`; current term from term dates; richer `getAcademicProfile` | MVP | 2.2 | ⬜ |
+| O2 | `Program.cohort`; current term from term dates; richer `getAcademicProfile` | MVP | 2.2 | ✅ "Batch or cohort" on programs; current terms and academic years worked out from their dates in the student's time zone (`src/lib/terms.ts`), shown on Academic; `getAcademicProfile` returns cohort, current years and terms |
 | O3 | Course history: `CourseChange` log, Drop / Re-add with dates, history page by term, dropped items hidden from upcoming lists; Delete with typed confirmation (ADR-029) | MVP | 2.3 | ⬜ |
 | O4 | Inbox matches institution, faculty, cohort, term and dropped courses; recalculates all announcements after any profile or course change, with a logged reason per change (ADR-032) | MVP | O2, O3, I1 | ⬜ |
 | O5 | Guided manual setup (`/setup` + dashboard card), skippable, no AI dependency (ADR-028) | MVP | O2 | ⬜ |

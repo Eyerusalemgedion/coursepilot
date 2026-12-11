@@ -24,8 +24,9 @@ test("a student enters their university, program and academic year, then links a
   await page.getByLabel("Faculty or school").fill("Technology");
   await page.getByLabel("Department").fill("Computer Science");
   await page.getByLabel("Current year of study").fill("4");
+  await page.getByLabel("Batch or cohort").fill("2016 E.C. batch");
   await page.getByRole("button", { name: "Add program" }).click();
-  await expect(page.getByText("Technology · Computer Science · Year 4")).toBeVisible();
+  await expect(page.getByText("Technology · Computer Science · Year 4 · 2016 E.C. batch")).toBeVisible();
 
   // Academic year.
   await page.getByRole("link", { name: "Add academic year" }).click();
@@ -39,13 +40,16 @@ test("a student enters their university, program and academic year, then links a
   // The Academic page summarises it, and a new term can sit in that year.
   await page.goto("/academic");
   await expect(page.getByText("BSc Computer Science", { exact: true })).toBeVisible();
-  await expect(page.getByText("AAU · Computer Science · Year 4", { exact: false })).toBeVisible();
+  await expect(page.getByText("AAU · Computer Science · Year 4 · 2016 E.C. batch", { exact: false })).toBeVisible();
+  // A term around today's date becomes the current term.
+  const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
   await page.getByLabel("Term name").fill("Semester 1");
-  await page.getByLabel("Start date").fill("2026-09-01");
-  await page.getByLabel("End date").fill("2027-01-31");
+  await page.getByLabel("Start date").fill(day(-30));
+  await page.getByLabel("End date").fill(day(60));
   await page.getByLabel("Academic year").selectOption({ label: "2026/27 · Computer Science" });
   await page.getByRole("button", { name: "Add term" }).click();
   await expect(page.getByText("(Semester, 2026/27)")).toBeVisible();
+  await expect(page.getByText("Current term: Semester 1, 2026/27")).toBeVisible();
 });
 
 test("one student cannot open another student's program", async ({ browser }) => {

@@ -389,6 +389,9 @@ model Program {
   department      String?
   // The year of study the student is in now (1 = first year).
   yearOfStudy     Int?
+  // Batch, cohort or section as the university writes it ("2023 batch",
+  // "Batch 14", "Section B"). Free text; never converted between calendars.
+  cohort          String?
   status          ProgramStatus @default(ACTIVE)
   startDate       DateTime?     @db.Date
   expectedEndDate DateTime?     @db.Date

@@ -58,7 +58,7 @@ Hierarchy: Institution → Program → Academic Year → Term → Course → top
 - ACAD-5 Assignments, examinations, academic events.
 - ACAD-6 (Later) multiple concurrent affiliations.
 - ACAD-7 Search for an institution among the student's own entries and a small, hand-curated directory that can grow; pick one or type a new one; optional uploaded logo (later). See `ONBOARDING_AND_ACADEMIC_RECORDS.md` §4.2.
-- ACAD-8 Batch/cohort on a program; the current term is worked out from term dates.
+- ACAD-8 (Done, O2) Batch/cohort on a program; the current term is worked out from term dates.
 - ACAD-9 Course registration history: record when a course was added, dropped, re-added or changed. Drop = no longer enrolled; it keeps every linked record (completed work, results, notes, learning activities) and only hides open items from upcoming lists. Delete = permanent, only after an explicit destructive confirmation. §4.4.
 
 ### C. Independent Learning Hub (`LEARN`)

@@ -44,7 +44,7 @@ export function InstitutionForm({ id, initial }: { id?: string; initial?: Values
   );
 }
 
-type ProgramKeys = "institutionId" | "name" | "degreeType" | "faculty" | "department" | "yearOfStudy" | "status" | "startDate" | "expectedEndDate";
+type ProgramKeys = "institutionId" | "name" | "degreeType" | "faculty" | "department" | "yearOfStudy" | "cohort" | "status" | "startDate" | "expectedEndDate";
 
 export function ProgramForm({ id, initial, institutions }: { id?: string; initial: Values<ProgramKeys>; institutions: { id: string; name: string }[] }) {
   const [state, action, pending] = useActionState<StudiesFormState, FormData>(saveProgramAction, undefined);
@@ -63,8 +63,11 @@ export function ProgramForm({ id, initial, institutions }: { id?: string; initia
         <TextField label="Faculty or school" name="faculty" id="program-faculty" defaultValue={v.faculty} maxLength={150} errors={errors?.faculty} hint="Optional." />
         <TextField label="Department" name="department" id="program-department" defaultValue={v.department} maxLength={150} errors={errors?.department} hint="Optional." />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <TextField label="Current year of study" name="yearOfStudy" id="program-year" inputMode="numeric" defaultValue={v.yearOfStudy} errors={errors?.yearOfStudy} hint="Optional, 1 for first year." />
+        <TextField label="Batch or cohort" name="cohort" id="program-cohort" defaultValue={v.cohort} maxLength={60} errors={errors?.cohort} hint='Optional, as your university writes it, for example "2023 batch" or "Section B".' />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
         <SelectField label="Status" name="status" id="program-status" defaultValue={v.status} options={PROGRAM_STATUSES.map((s) => [s, PROGRAM_STATUS_LABELS[s]] as const)} errors={errors?.status} />
         <TextField label="Started" name="startDate" id="program-start" type="date" defaultValue={v.startDate} errors={errors?.startDate} hint="Optional." />
         <TextField label="Expected to finish" name="expectedEndDate" id="program-end" type="date" defaultValue={v.expectedEndDate} errors={errors?.expectedEndDate} hint="Optional." />
