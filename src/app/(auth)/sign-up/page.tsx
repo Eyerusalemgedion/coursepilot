@@ -7,7 +7,7 @@ export default function SignUpPage() {
   return (
     <>
       <h1 className="mb-1 text-xl font-semibold">Create your account</h1>
-      <p className="mb-6 text-sm text-muted">Your learning record belongs to you, wherever you study.</p>
+      <p className="mb-6 text-sm text-muted-foreground">Your learning record belongs to you, wherever you study.</p>
       <SignUpForm />
     </>
   );

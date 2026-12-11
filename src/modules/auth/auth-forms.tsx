@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { buttonStyles } from "@/components/ui/button";
+import { buttonStyles } from "@/components/ui/button-styles";
 import { FormAlert, PasswordField, TextField } from "@/components/ui/form";
 import { signIn, signUp, type AuthFormState } from "./actions";
 
@@ -19,9 +19,9 @@ export function SignUpForm() {
       <button type="submit" disabled={pending} className={`${buttonStyles.primary} w-full`}>
         {pending ? "Creating account…" : "Create account"}
       </button>
-      <p className="text-center text-sm text-muted">
+      <p className="text-center text-sm text-muted-foreground">
         Already have an account?{" "}
-        <Link href="/sign-in" className="font-medium text-accent hover:underline">Sign in</Link>
+        <Link href="/sign-in" className="font-medium text-primary hover:underline">Sign in</Link>
       </p>
     </form>
   );
@@ -39,9 +39,9 @@ export function SignInForm() {
       <button type="submit" disabled={pending} className={`${buttonStyles.primary} w-full`}>
         {pending ? "Signing in…" : "Sign in"}
       </button>
-      <p className="text-center text-sm text-muted">
+      <p className="text-center text-sm text-muted-foreground">
         New to CoursePilot?{" "}
-        <Link href="/sign-up" className="font-medium text-accent hover:underline">Create an account</Link>
+        <Link href="/sign-up" className="font-medium text-primary hover:underline">Create an account</Link>
       </p>
     </form>
   );

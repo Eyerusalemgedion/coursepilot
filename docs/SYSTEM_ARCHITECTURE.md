@@ -148,4 +148,4 @@ Resource processing (text extraction, summaries) can be slow. MVP plan: a `Resou
 - **Validation:** Zod schemas in each module, shared by server and forms.
 - **Errors:** services throw typed errors (`NotFoundError`, `ValidationError`, `ForbiddenError`); actions convert them into user-friendly messages. Unexpected errors are logged and shown as a generic failure, never as success.
 - **Env vars:** validated at startup in `src/server/env.ts`; the app refuses to start with missing required values.
-- **Theming:** design tokens are CSS variables in `globals.css`, exposed to Tailwind as `bg-surface`, `text-muted`, `border-border`, etc. The signed-in shell sets `data-theme` from the user's saved preference; public pages follow the device setting.
+- **Theming:** design tokens are CSS variables in `globals.css`, exposed to Tailwind as `bg-card`, `text-muted-foreground`, `bg-primary`, `border-border`, etc. (shadcn/ui naming, see ADR-012). The signed-in shell sets `data-theme` from the user's saved preference; public pages follow the device setting.

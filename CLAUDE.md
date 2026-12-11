@@ -19,6 +19,13 @@ CoursePilot is a Personal Learning Management System (Next.js 16 App Router, Typ
 - `src/server/{env,db,auth,session}.ts` — validated env, Prisma client, Better Auth, `requireUser()`
 - `src/lib/navigation.ts` — app sections and whether each is available or planned
 - `src/app/(app)` signed-in pages, `(auth)` sign-in/up, `(marketing)` landing
+- `src/app/globals.css` — design tokens (shadcn names: `primary`, `muted-foreground`, `accent`, `card`, ...); never use raw colours in components
+
+## UI toolkit
+- Components: shadcn/ui (`components.json`, style `base-nova`). Add with `npx shadcn add <name>`; files land in `src/components/ui/`. Merge classes with `cn()` from `@/lib/utils`.
+- Icons: `lucide-react`. Icons are `aria-hidden` by default; icon-only buttons need an `aria-label`.
+- Accessibility: target WCAG 2.2 AA. Follow `docs/ACCESSIBILITY.md`; add every new page to `e2e/accessibility.spec.ts` (axe).
+- Design skills in `.claude/skills/` (installed with `npx skills add`, pinned in `skills-lock.json`): `frontend-design`, `wensity-layout`, `wensity-typography`, `wensity-ui-copy`.
 
 ## Next.js 16 gotchas
 - Check `node_modules/next/dist/docs/` before using an API from memory.

@@ -3,13 +3,40 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import {
+  BookOpen,
+  CalendarCheck,
+  GraduationCap,
+  History,
+  LayoutDashboard,
+  Library,
+  Menu,
+  NotebookPen,
+  Settings,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { SECTIONS } from "@/lib/navigation";
+
+// Lucide icons per section. Icons are decorative here (the label is always
+// visible), so Lucide's default aria-hidden="true" is what we want.
+const SECTION_ICONS: Record<string, LucideIcon> = {
+  dashboard: LayoutDashboard,
+  academic: GraduationCap,
+  tasks: CalendarCheck,
+  learn: BookOpen,
+  library: Library,
+  journal: NotebookPen,
+  history: History,
+  settings: Settings,
+};
 
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
     <ul className="space-y-0.5">
       {SECTIONS.map((section) => {
+        const Icon = SECTION_ICONS[section.slug];
         const active = pathname === section.href || pathname.startsWith(`${section.href}/`);
         return (
           <li key={section.slug}>
@@ -19,13 +46,16 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
               aria-current={active ? "page" : undefined}
               className={`flex items-center justify-between rounded-lg px-3 py-2 text-sm transition-colors ${
                 active
-                  ? "bg-accent-soft font-medium text-accent"
-                  : "text-muted hover:bg-surface-muted hover:text-foreground"
+                  ? "bg-accent font-medium text-primary"
+                  : "text-muted-foreground hover:bg-surface-muted hover:text-foreground"
               }`}
             >
-              {section.label}
+              <span className="flex items-center gap-2.5">
+                {Icon && <Icon className="size-4 shrink-0" />}
+                {section.label}
+              </span>
               {section.status === "planned" && (
-                <span className="text-[10px] uppercase tracking-wide text-muted/80">Soon</span>
+                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Soon</span>
               )}
             </Link>
           </li>
@@ -56,8 +86,9 @@ export function AppNav({ footer }: { footer: React.ReactNode }) {
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
             aria-controls="mobile-nav"
-            className="rounded-lg border border-border px-3 py-1.5 text-sm"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm"
           >
+            {open ? <X className="size-4" /> : <Menu className="size-4" />}
             {open ? "Close" : "Menu"}
           </button>
         </div>
@@ -75,7 +106,7 @@ export function AppNav({ footer }: { footer: React.ReactNode }) {
 function Brand() {
   return (
     <Link href="/dashboard" className="flex items-center gap-2 px-3 text-base font-semibold">
-      <span aria-hidden className="grid h-7 w-7 place-items-center rounded-lg bg-accent text-sm text-accent-foreground">
+      <span aria-hidden className="grid h-7 w-7 place-items-center rounded-lg bg-primary text-sm text-primary-foreground">
         C
       </span>
       CoursePilot

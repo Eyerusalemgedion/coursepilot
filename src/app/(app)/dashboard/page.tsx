@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { buttonStyles } from "@/components/ui/button";
+import { buttonStyles } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { firstName, formatLongDate, greetingFor, hourInTimeZone } from "@/lib/greeting";
@@ -21,11 +21,11 @@ export default async function DashboardPage() {
     <div className="space-y-8">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-sm text-muted">{formatLongDate(now, profile.timezone)}</p>
+          <p className="text-sm text-muted-foreground">{formatLongDate(now, profile.timezone)}</p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight">
             {greetingFor(hourInTimeZone(now, profile.timezone))}, {name}
           </h1>
-          <p className="mt-1 text-sm text-muted">Your learning, organized. Your progress, remembered.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Your learning, organized. Your progress, remembered.</p>
         </div>
         <div className="flex gap-2">
           <Link href="/library" className={buttonStyles.secondary}>

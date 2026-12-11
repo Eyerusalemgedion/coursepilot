@@ -11,9 +11,9 @@ type EmptyStateProps = {
 export function EmptyState({ message, actionLabel, actionHref }: EmptyStateProps) {
   return (
     <div className="rounded-lg border border-dashed border-border bg-surface-muted/50 px-4 py-5 text-center">
-      <p className="text-sm text-muted">{message}</p>
+      <p className="text-sm text-muted-foreground">{message}</p>
       {actionLabel && actionHref && (
-        <Link href={actionHref} className="mt-2 inline-block text-sm font-medium text-accent hover:underline">
+        <Link href={actionHref} className="mt-2 inline-block text-sm font-medium text-primary hover:underline">
           {actionLabel}
         </Link>
       )}

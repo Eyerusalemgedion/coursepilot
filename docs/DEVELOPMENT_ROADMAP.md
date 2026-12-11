@@ -2,7 +2,7 @@
 
 Status legend: ✅ Done · 🟡 In progress · ⬜ Planned. Update this file in the same commit as the work.
 
-_Last updated: 2026-12-10_
+_Last updated: 2026-12-11_
 
 ## Phase overview
 
@@ -35,6 +35,8 @@ Phase 3 depends only on Phase 1, so it could run in parallel with Phase 2. Phase
 | 1.11 | E2E smoke test (Playwright): sign up → dashboard | 1.7 | ✅ |
 | 1.12 | Password reset by email (needs an email provider) | 1.5 | ⬜ |
 | 1.13 | Adopt the user's existing dashboard design, if one exists outside the repo | 1.7 | ⬜ waiting on owner |
+| 1.14 | UI toolkit: shadcn/ui setup, Lucide icons, shadcn token names, design skills (`.claude/skills`) | 1.6 | ✅ |
+| 1.15 | Automated accessibility checks (axe in Playwright) + WCAG 2.2 AA checklist (`ACCESSIBILITY.md`) | 1.6 | ✅ |
 
 **Milestone M1:** a new user can register, sign in, see an honest empty dashboard and edit their profile; CI green.
 
@@ -92,7 +94,7 @@ Phase 3 depends only on Phase 1, so it could run in parallel with Phase 2. Phase
 |---|---|---|
 | 6.1 | Security test pass (authz, IDOR, uploads, AI) | ⬜ |
 | 6.2 | Data export (JSON) and account deletion | ⬜ |
-| 6.3 | Responsive + accessibility audit (axe, keyboard, contrast) | ⬜ |
+| 6.3 | Responsive + accessibility audit (keyboard, screen reader, contrast; axe already runs in E2E since 1.15) | ⬜ |
 | 6.4 | Error handling review, logging/monitoring | ⬜ |
 | 6.5 | Privacy policy and terms pages | ⬜ |
 | 6.6 | Performance pass (image compression, page speed) | ⬜ |

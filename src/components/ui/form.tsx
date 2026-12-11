@@ -11,7 +11,7 @@ type FieldProps = {
 } & InputHTMLAttributes<HTMLInputElement>;
 
 export const inputStyles =
-  "w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-muted/70 focus:border-accent focus:outline-none aria-[invalid=true]:border-danger";
+  "w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/70 focus:border-primary focus:outline-none aria-[invalid=true]:border-danger";
 
 export function TextField({ label, name, errors, hint, ...props }: FieldProps) {
   const id = props.id ?? name;
@@ -56,7 +56,7 @@ export function PasswordField({ label, name, errors, hint, ...props }: FieldProp
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
-          className="absolute inset-y-0 right-0 px-3 text-xs font-medium text-muted hover:text-foreground"
+          className="absolute inset-y-0 right-0 px-3 text-xs font-medium text-muted-foreground hover:text-foreground"
           aria-controls={id}
           aria-pressed={visible}
         >
@@ -78,7 +78,7 @@ export function FieldMessage({ id, errors, hint }: { id: string; errors?: string
   }
   if (hint) {
     return (
-      <p id={`${id}-hint`} className="text-xs text-muted">
+      <p id={`${id}-hint`} className="text-xs text-muted-foreground">
         {hint}
       </p>
     );

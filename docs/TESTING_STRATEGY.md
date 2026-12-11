@@ -17,12 +17,12 @@ flowchart LR
 | Unit | Vitest (`npm test`) | Zod schemas, env parsing, pure helpers | Set up |
 | Integration | Vitest + real Postgres test database | Services + Prisma, Better Auth, **ownership boundaries** | Set up |
 | End-to-end | Playwright (`npm run test:e2e`), desktop + mobile viewports | Sign up/in/out, dashboard, profile, 404, skip link | Set up |
-| Accessibility | `@axe-core/playwright` in E2E | Contrast, labels, landmarks | Planned (Phase 6) |
+| Accessibility | `@axe-core/playwright` in E2E (`e2e/accessibility.spec.ts`), WCAG 2.0–2.2 A/AA rules, light + dark | Contrast, labels, ARIA, landmarks on every page | Set up; manual checklist in `ACCESSIBILITY.md` |
 
 ## What every increment must include
 1. Unit tests for new validation schemas and helpers.
 2. Integration tests for every new service function, including **at least one cross-user test** (user B cannot read/update/delete user A's record).
-3. An E2E test for any new user-facing flow's happy path.
+3. An E2E test for any new user-facing flow's happy path, and any new page added to `e2e/accessibility.spec.ts`.
 4. `npm run lint`, `npm run typecheck`, `npm test` all pass before commit.
 
 ## Integration test database
@@ -43,4 +43,4 @@ flowchart LR
 Each feature in `FEATURE_SPECIFICATIONS.md` lists Given/When/Then style criteria; E2E tests are named after them so a failing test maps to a requirement.
 
 ## Manual checks per release
-Responsive (360/768/1280 px), keyboard-only navigation, dark mode, slow network, error states.
+Responsive (360/768/1280 px), keyboard-only navigation, dark mode, slow network, error states, and the manual items in `ACCESSIBILITY.md`.
