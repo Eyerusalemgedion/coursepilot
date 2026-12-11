@@ -41,6 +41,10 @@ const EnvSchema = z.object({
     .regex(/^[\w-]+\.apps\.googleusercontent\.com$/, { error: "GOOGLE_CLIENT_ID must end in .apps.googleusercontent.com" })
     .optional(),
   GOOGLE_CLIENT_SECRET: z.string().min(10, { error: "GOOGLE_CLIENT_SECRET looks too short" }).optional(),
+  // Private file storage (ADR-033). Only "local" exists so far: files go in a
+  // folder on this server, outside public/. Default: .data/files in the project.
+  FILE_STORAGE_DRIVER: z.enum(["local"]).default("local"),
+  FILE_STORAGE_DIR: z.string().min(1).optional(),
   // Tests only: send all Google requests to a fake server at this address.
   GOOGLE_API_BASE_FOR_TESTS: z.url().optional(),
 }).superRefine((e, ctx) => {

@@ -5,7 +5,7 @@ import { useActionState } from "react";
 import { formKey } from "@/lib/action-result";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { FormAlert, SelectField, TextAreaField, TextField } from "@/components/ui/form";
-import { addPaymentAction, saveFeeAction, type FeeFormState } from "./actions";
+import { addPaymentAction, addReceiptAction, saveFeeAction, type FeeFormState } from "./actions";
 import { FEE_KIND_LABELS, FEE_KINDS, PAYMENT_KIND_LABELS, PAYMENT_KINDS } from "./schema";
 
 export type FeeValues = { label: string; kind: string; amount: string; currency: string; termId: string; dueDate: string; note: string };
@@ -82,6 +82,33 @@ export function PaymentForm({ feeItemId, currency, today }: { feeItemId: string;
       <TextField label="Note" name="note" id="payment-note" defaultValue={v.note} maxLength={300} errors={errors?.note} hint="Optional." />
       <button type="submit" disabled={pending} className={buttonStyles.primary}>
         {pending ? "Saving…" : "Save to my record"}
+      </button>
+    </form>
+  );
+}
+
+// One small form per payment. The file is checked again on the server (type from
+// its bytes, size, image re-encoded); `accept` only helps the file picker.
+export function ReceiptForm({ paymentId, label }: { paymentId: string; label: string }) {
+  const [state, action, pending] = useActionState<FeeFormState, FormData>(addReceiptAction, undefined);
+  const errors = state && !state.ok ? state.fieldErrors : undefined;
+  return (
+    <form key={formKey(state)} action={action} className="space-y-2" noValidate>
+      <input type="hidden" name="paymentId" value={paymentId} />
+      {state && !state.ok && !errors?.file && <FormAlert tone="error">{state.error}</FormAlert>}
+      {state?.ok && <FormAlert tone="success">Receipt added.</FormAlert>}
+      <TextField
+        label={label}
+        name="file"
+        id={`receipt-file-${paymentId}`}
+        type="file"
+        accept="application/pdf,image/png,image/jpeg,image/webp"
+        required
+        errors={errors?.file}
+        hint="PDF, PNG, JPEG or WebP, up to 5 MB. Only you can open it."
+      />
+      <button type="submit" disabled={pending} className={buttonStyles.secondary}>
+        {pending ? "Uploading…" : "Add receipt"}
       </button>
     </form>
   );

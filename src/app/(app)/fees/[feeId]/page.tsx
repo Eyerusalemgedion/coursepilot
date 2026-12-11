@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Pencil, Trash2 } from "lucide-react";
+import { FileText, ImageIcon, Pencil, Trash2 } from "lucide-react";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/card";
@@ -9,11 +9,12 @@ import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatDateOnly, toDateOnlyValue, todayDateOnly } from "@/lib/dates";
 import { formatMoney, toCents } from "@/lib/fees";
-import { deleteFeeAction, deletePaymentAction } from "@/modules/fees/actions";
-import { PaymentForm } from "@/modules/fees/forms";
+import { formatBytes } from "@/lib/file-types";
+import { deleteFeeAction, deletePaymentAction, deleteReceiptAction } from "@/modules/fees/actions";
+import { PaymentForm, ReceiptForm } from "@/modules/fees/forms";
 import { FeeStatusBadge } from "@/modules/fees/parts";
 import { FEE_KIND_LABELS, PAYMENT_KIND_LABELS } from "@/modules/fees/schema";
-import { getFee } from "@/modules/fees/service";
+import { getFee, MAX_RECEIPTS_PER_PAYMENT } from "@/modules/fees/service";
 import { getProfile } from "@/modules/profile/service";
 import { ReminderPanel } from "@/modules/reminders/reminder-panel";
 import { requireUser } from "@/server/session";
@@ -54,7 +55,7 @@ export default async function FeePage({ params }: PageProps<"/fees/[feeId]">) {
             <ConfirmSubmit
               action={deleteFeeAction}
               fields={{ id: fee.id }}
-              confirmMessage={`Delete "${fee.label}" with its ${fee.payments.length} recorded payments and reminders? This can't be undone.`}
+              confirmMessage={`Delete "${fee.label}" with its ${fee.payments.length} recorded payments, their receipts and reminders? This can't be undone.`}
               className={`${buttonStyles.ghost} hover:text-danger`}
             >
               <Trash2 className="size-4" />
@@ -97,29 +98,65 @@ export default async function FeePage({ params }: PageProps<"/fees/[feeId]">) {
               <EmptyState message="Nothing recorded yet. Add a payment, discount or refund below." />
             ) : (
               <ul className="divide-y divide-border text-sm">
-                {fee.payments.map((p) => (
-                  <li key={p.id} className="flex items-start justify-between gap-3 py-2">
-                    <div>
-                      <p className="font-medium">
-                        {PAYMENT_KIND_LABELS[p.kind]}: <span className="tabular-nums">{money(toCents(p.amount))}</span>
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {[formatDateOnly(p.paidOn), p.method, p.reference ? `Ref. ${p.reference}` : null, p.note].filter(Boolean).join(" · ")}
-                      </p>
-                    </div>
-                    <form action={deletePaymentAction}>
-                      <input type="hidden" name="id" value={p.id} />
-                      <input type="hidden" name="feeItemId" value={fee.id} />
-                      <button type="submit" className={`${buttonStyles.ghost} px-2 hover:text-danger`} aria-label={`Remove ${PAYMENT_KIND_LABELS[p.kind].toLowerCase()} of ${money(toCents(p.amount))} on ${formatDateOnly(p.paidOn)}`}>
-                        <Trash2 className="size-4" />
-                      </button>
-                    </form>
-                  </li>
-                ))}
+                {fee.payments.map((p) => {
+                  const what = `${PAYMENT_KIND_LABELS[p.kind].toLowerCase()} of ${money(toCents(p.amount))} on ${formatDateOnly(p.paidOn)}`;
+                  return (
+                    <li key={p.id} className="space-y-2 py-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="font-medium">
+                            {PAYMENT_KIND_LABELS[p.kind]}: <span className="tabular-nums">{money(toCents(p.amount))}</span>
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {[formatDateOnly(p.paidOn), p.method, p.reference ? `Ref. ${p.reference}` : null, p.note].filter(Boolean).join(" · ")}
+                          </p>
+                        </div>
+                        <form action={deletePaymentAction}>
+                          <input type="hidden" name="id" value={p.id} />
+                          <input type="hidden" name="feeItemId" value={fee.id} />
+                          <button type="submit" className={`${buttonStyles.ghost} px-2 hover:text-danger`} aria-label={`Remove ${what}${p.receipts.length ? " and its receipts" : ""}`}>
+                            <Trash2 className="size-4" />
+                          </button>
+                        </form>
+                      </div>
+                      {p.receipts.length > 0 && (
+                        <ul className="space-y-1" aria-label={`Receipts for ${what}`}>
+                          {p.receipts.map((r) => {
+                            const Icon = r.file.mimeType === "application/pdf" ? FileText : ImageIcon;
+                            return (
+                              <li key={r.id} className="flex items-center justify-between gap-2 rounded-md bg-muted px-2 py-1 text-xs">
+                                <a href={`/api/files/${r.file.id}`} className="flex min-w-0 items-center gap-1.5 font-medium underline-offset-2 hover:underline" {...(r.file.mimeType === "application/pdf" ? { download: r.file.originalName } : { target: "_blank", rel: "noopener" })}>
+                                  <Icon className="size-3.5 shrink-0" />
+                                  <span className="truncate">{r.file.originalName}</span>
+                                  <span className="shrink-0 text-muted-foreground">{formatBytes(r.file.sizeBytes)}</span>
+                                </a>
+                                <form action={deleteReceiptAction}>
+                                  <input type="hidden" name="id" value={r.id} />
+                                  <input type="hidden" name="feeItemId" value={fee.id} />
+                                  <button type="submit" className={`${buttonStyles.ghost} h-7 px-2 hover:text-danger`} aria-label={`Remove receipt ${r.file.originalName}`}>
+                                    <Trash2 className="size-3.5" />
+                                  </button>
+                                </form>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                      {p.receipts.length < MAX_RECEIPTS_PER_PAYMENT && (
+                        <details className="text-sm">
+                          <summary className="cursor-pointer text-xs font-medium text-primary">Attach a receipt</summary>
+                          <div className="mt-2">
+                            <ReceiptForm paymentId={p.id} label={`Receipt for ${what}`} />
+                          </div>
+                        </details>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </Card>
-          <Card title="Record a payment" description="Receipts can be attached once private file storage is built (next step).">
+          <Card title="Record a payment" description="You can attach a receipt to a payment once it is saved.">
             <PaymentForm feeItemId={fee.id} currency={fee.currency} today={today} />
           </Card>
         </div>

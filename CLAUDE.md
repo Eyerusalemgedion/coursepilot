@@ -18,6 +18,7 @@ CoursePilot is a Personal Learning Management System (Next.js 16 App Router, Typ
 ## Key files
 - `prisma/schema.prisma` — data model (Prisma 7; client generated to `src/generated/prisma`, import from `@/generated/prisma/client`)
 - `src/server/{env,db,auth,session}.ts` — validated env, Prisma client, Better Auth, `requireUser()`
+- `src/server/storage` + `src/modules/files` — private file storage (ADR-033); files are served only by `/api/files/[fileId]`
 - `src/lib/navigation.ts` — app sections and whether each is available or planned
 - `src/app/(app)` signed-in pages, `(auth)` sign-in/up, `(marketing)` landing
 - `docs/DESIGN.md` — design system: palette, theme switching, type, imagery rules
