@@ -9,3 +9,9 @@ export type ActionResult<T = undefined> =
 export function fail(error: string, fieldErrors?: FieldErrors): ActionResult<never> {
   return { ok: false, error, fieldErrors };
 }
+
+// State for a form that uses useActionState. `values` echoes back what the
+// user typed, because React resets a form after its action runs.
+export type FormState<T = undefined> =
+  | (ActionResult<T> & { values?: Record<string, string> })
+  | undefined;

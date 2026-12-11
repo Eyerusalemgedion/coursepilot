@@ -95,3 +95,62 @@ export function FormAlert({ tone, children }: { tone: "error" | "success"; child
     </div>
   );
 }
+
+type SelectFieldProps = {
+  label: string;
+  name: string;
+  defaultValue: string;
+  options: ReadonlyArray<readonly [string, string]>;
+  errors?: string[];
+  hint?: string;
+};
+
+export function SelectField({ label, name, defaultValue, options, errors, hint }: SelectFieldProps) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={name} className="block text-sm font-medium">{label}</label>
+      <select
+        id={name}
+        name={name}
+        defaultValue={defaultValue}
+        className={inputStyles}
+        aria-invalid={errors?.length ? true : undefined}
+        aria-describedby={errors?.length ? `${name}-error` : hint ? `${name}-hint` : undefined}
+      >
+        {options.map(([value, text]) => (
+          <option key={value} value={value}>{text}</option>
+        ))}
+      </select>
+      <FieldMessage id={name} errors={errors} hint={hint} />
+    </div>
+  );
+}
+
+type TextAreaFieldProps = {
+  label: string;
+  name: string;
+  defaultValue: string;
+  rows?: number;
+  maxLength?: number;
+  errors?: string[];
+  hint?: string;
+};
+
+export function TextAreaField({ label, name, defaultValue, rows = 3, maxLength, errors, hint }: TextAreaFieldProps) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={name} className="block text-sm font-medium">{label}</label>
+      <textarea
+        id={name}
+        name={name}
+        rows={rows}
+        maxLength={maxLength}
+        defaultValue={defaultValue}
+        className={inputStyles}
+        aria-invalid={errors?.length ? true : undefined}
+        aria-describedby={errors?.length ? `${name}-error` : hint ? `${name}-hint` : undefined}
+      />
+      <FieldMessage id={name} errors={errors} hint={hint} />
+    </div>
+  );
+}

@@ -23,7 +23,7 @@ test("sign up lands on an honest, empty dashboard; sign out and back in", async 
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Reem");
   await expect(page.getByRole("heading", { name: "Academic overview" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Personal learning overview" })).toBeVisible();
-  await expect(page.getByText("No courses yet.", { exact: false })).toBeVisible();
+  await expect(page.getByText("No active courses yet.", { exact: false })).toBeVisible();
 
   // Sign out (on mobile the button is inside the menu).
   const menu = page.getByRole("button", { name: "Menu" });
@@ -77,7 +77,7 @@ test("planned sections say so instead of showing fake data", async ({ page }) =>
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
-  await page.goto("/academic");
+  await page.goto("/tasks");
   await expect(page.getByText("Coming in Phase 2")).toBeVisible();
 });
 

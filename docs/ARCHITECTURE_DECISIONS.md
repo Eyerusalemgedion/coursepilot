@@ -74,3 +74,12 @@ Each decision is short: context, the choice, alternatives, and why. New decision
 - **Alternatives:** Keep hand-written components only; a packaged library such as MUI or Chakra.
 - **Why:** shadcn copies component source into `src/components/ui`, so we own and can read every line (good for learning) and there is no runtime library to fight. Its components are built on an accessible primitives layer (keyboard, focus, ARIA). Using its token names means `npx shadcn add <component>` output matches our palette with no edits. Lucide is shadcn's default icon set, tree-shakes to only the icons used, and marks icons `aria-hidden` by default.
 - **Note:** `components.json` was written by hand because the shadcn registry host is blocked in the cloud dev container; it was validated against the CLI's own schema. On a normal machine `npx shadcn add button` works as usual. The old `components/ui/button.ts` was renamed to `button-styles.ts` so it doesn't clash with shadcn's `button.tsx`.
+
+## ADR-013 Academic Hub starts with Term → Course → Assignment
+- **Date:** 2026-12-11 · **Status:** Accepted
+- **Decision:** Phase 2 begins with the three entities a student uses every week: terms (semesters), courses and assignments. A Term belongs directly to the user; Institution → Program → AcademicYear will be added later as an *optional* parent, so nothing built now has to be redone. A Course's `termId` is optional.
+- **Alternatives:** Build the full Institution → Program → AcademicYear → Term chain first.
+- **Why:** The full chain makes a new user fill in four forms before they can add one course. Starting from terms gives a useful product sooner, and optional parents can be added with a new migration without breaking existing rows.
+- **Dates and time zones:** term start/end are calendar dates (`DATE` column, no time), so "1 September" never shifts to 31 August for someone west of UTC. Assignment due times are real instants stored in UTC; the form takes the user's local time and converts it with their profile time zone (`src/lib/dates.ts`, tested including daylight-saving cases).
+- **Ownership:** every row has `userId` (ADR-007). Services use `updateMany`/`deleteMany` with `{ id, userId }`, so another user's ID matches nothing, and they check a linked parent (a course's term, an assignment's course) belongs to the same user before saving. Another user's course renders the same "Page not found" as a course that doesn't exist.
+
