@@ -12,7 +12,7 @@ export type Section = {
 export const SECTIONS: Section[] = [
   { slug: "dashboard", label: "Dashboard", href: "/dashboard", status: "available", summary: "Your academic and personal learning at a glance." },
   { slug: "academic", label: "Academic", href: "/academic", status: "available", phase: 2, summary: "Terms, courses, assignments and deadlines." },
-  { slug: "tasks", label: "Tasks & Calendar", href: "/tasks", status: "planned", phase: 2, summary: "Tasks, study sessions, deadlines and a calendar view." },
+  { slug: "tasks", label: "Tasks & Calendar", href: "/tasks", status: "available", phase: 2, summary: "Tasks, study sessions, deadlines and a calendar view." },
   { slug: "learn", label: "Learning Spaces", href: "/learn", status: "planned", phase: 3, summary: "Independent learning areas with goals and topics." },
   { slug: "library", label: "Library", href: "/library", status: "planned", phase: 3, summary: "Save files, links, videos, books and notes in one place." },
   { slug: "journal", label: "Journal", href: "/journal", status: "planned", phase: 4, summary: "Record what you studied, practiced and what confused you." },

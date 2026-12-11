@@ -36,6 +36,7 @@ model User {
   assignments       Assignment[]
   assessments       Assessment[]
   assessmentResults AssessmentResult[]
+  tasks             Task[]
 
   @@map("user")
 }
@@ -191,6 +192,7 @@ model Course {
 
   assignments Assignment[]
   assessments Assessment[]
+  tasks       Task[]
 
   @@index([userId, status])
   @@index([termId])
@@ -282,4 +284,37 @@ model AssessmentResult {
 
   @@index([userId])
   @@map("assessment_result")
+}
+
+enum TaskKind {
+  TASK
+  STUDY_SESSION
+  EVENT
+}
+
+// Personal planning: to-dos, study sessions and other events. The calendar is
+// a view over Tasks, Assignments, Assessments and Term dates.
+model Task {
+  id              String    @id @default(cuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title           String
+  notes           String?
+  kind            TaskKind  @default(TASK)
+  // For a TASK: when it is due. For a STUDY_SESSION or EVENT: when it starts.
+  // UTC instant, entered in the user's profile time zone.
+  dueAt           DateTime?
+  // Only meaningful for sessions and events.
+  durationMinutes Int?
+  completedAt     DateTime?
+  // Optional link to one of the user's courses. Deleting the course keeps the task.
+  courseId        String?
+  course          Course?   @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([userId, dueAt])
+  @@index([userId, completedAt])
+  @@index([courseId])
+  @@map("task")
 }

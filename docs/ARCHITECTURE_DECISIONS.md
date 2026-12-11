@@ -90,3 +90,10 @@ Each decision is short: context, the choice, alternatives, and why. New decision
 - **Why:** A separate result table keeps "planned" and "marked" clearly apart (an exam without a result is upcoming) and leaves room for AI-proposed results to be blocked by `origin`. A stored grade could go stale when a result changes; computing it is cheap and always matches the data.
 - **How the grade is calculated:** only results with a numeric score and "out of" count; letter-only grades are not converted. If every counted result has a weight, it is a weighted average (and the page shows how much of the course it covers); otherwise it is a plain average and the page says so. Assignment marks are not part of it yet, because assignments don't have a score field.
 
+## ADR-015 Calendar is a read-only view; month grid plus agenda list
+- **Date:** 2026-12-11 · **Status:** Accepted
+- **Decision:** There is no calendar table. `getCalendarItems` reads dated assignments, assessments, tasks and term start/end dates for a range and merges them, grouping by calendar day in the user's time zone. Wide screens get a month grid (a real `<table>` with weekday headers); phones get an agenda list of days with items, because a 7-column grid is unreadable at 320-400px.
+- **Alternatives:** A separate `CalendarEvent` table copied from the other records; a calendar library.
+- **Why:** One source of truth: editing an assignment's due date moves it on the calendar with no syncing. A table plus icons with hidden text labels keeps the view usable with a screen reader and doesn't rely on colour. No library is needed for a month grid, and the grid maths is small and unit-tested (`src/lib/calendar.ts`).
+- **Related fix:** React resets a form after a server action, and a `<select>` returns to its first-render value even when we echo a different one. Forms now use `key={formKey(state)}` so they remount with the echoed values after an error.
+

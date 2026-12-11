@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { formKey } from "@/lib/action-result";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { FormAlert, SelectField, TextField } from "@/components/ui/form";
 import { saveAssessmentAction, type AssessmentFormState } from "./actions";
@@ -32,7 +33,7 @@ export function AssessmentForm({ id, initial, timeZone, courses, cancelHref }: A
   const values = { ...initial, ...(state && !state.ok ? state.values : {}) };
 
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <form key={formKey(state)} action={action} className="space-y-4" noValidate>
       {id && <input type="hidden" name="id" value={id} />}
       {!courses && <input type="hidden" name="courseId" value={values.courseId} />}
       {state && !state.ok && <FormAlert tone="error">{state.error}</FormAlert>}

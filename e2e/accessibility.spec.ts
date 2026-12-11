@@ -37,7 +37,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByRole("button", { name: "Create account" }).click();
       await expect(page).toHaveURL(/\/dashboard$/);
 
-      for (const path of ["/dashboard", "/settings", "/academic", "/academic/deadlines", "/academic/courses/new"]) {
+      for (const path of ["/dashboard", "/settings", "/academic", "/academic/deadlines", "/academic/courses/new", "/tasks", "/tasks/calendar"]) {
         await page.goto(path);
         await expectNoViolations(page);
       }
@@ -58,7 +58,16 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByRole("link", { name: "Add result: Final exam" }).click();
       await expect(page.getByRole("heading", { level: 1 })).toContainText("Final exam");
       const examPath = new URL(page.url()).pathname;
-      for (const path of [coursePath, `${coursePath}/edit`, examPath, "/academic", "/academic/deadlines", "/dashboard"]) {
+      await page.goto("/tasks");
+      await page.getByLabel("What").fill("Revise sorting");
+      await page.getByLabel("Type").selectOption("STUDY_SESSION");
+      await page.getByLabel("When").fill(`${new Date(Date.now() + 86_400_000).toISOString().slice(0, 10)}T15:00`);
+      await page.getByRole("button", { name: "Add", exact: true }).click();
+      await expect(page.getByText("Added.")).toBeVisible();
+      await page.getByRole("link", { name: "Edit Revise sorting" }).click();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Edit");
+      const taskPath = new URL(page.url()).pathname;
+      for (const path of [coursePath, `${coursePath}/edit`, examPath, "/academic", "/academic/deadlines", "/tasks", taskPath, "/tasks/calendar", "/dashboard"]) {
         await page.goto(path);
         await expectNoViolations(page);
       }

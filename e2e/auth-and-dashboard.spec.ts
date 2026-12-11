@@ -77,8 +77,8 @@ test("planned sections say so instead of showing fake data", async ({ page }) =>
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
-  await page.goto("/tasks");
-  await expect(page.getByText("Coming in Phase 2")).toBeVisible();
+  await page.goto("/learn");
+  await expect(page.getByText("Coming in Phase 3")).toBeVisible();
 });
 
 test("unknown pages show the custom 404", async ({ page }) => {

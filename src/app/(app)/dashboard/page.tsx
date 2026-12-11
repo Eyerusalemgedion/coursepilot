@@ -8,7 +8,10 @@ import { AssessmentList } from "@/modules/assessments/assessment-list";
 import { listUpcomingAssessments } from "@/modules/assessments/service";
 import { AssignmentList } from "@/modules/assignments/assignment-list";
 import { listPendingAssignments } from "@/modules/assignments/service";
+import { getCalendarItems } from "@/modules/calendar/service";
 import { listCourses } from "@/modules/courses/service";
+import { TaskList } from "@/modules/tasks/task-list";
+import { listOpenTasks } from "@/modules/tasks/service";
 import { getProfile } from "@/modules/profile/service";
 import { requireUser } from "@/server/session";
 
@@ -21,12 +24,16 @@ const DASHBOARD_LIST_LIMIT = 5;
 export default async function DashboardPage() {
   const user = await requireUser();
   const now = new Date();
-  const [profile, activeCourses, pendingAssignments, upcomingExams] = await Promise.all([
-    getProfile(user.id),
+  const profile = await getProfile(user.id);
+  const nextWeek = { from: now, to: new Date(now.getTime() + 7 * 86_400_000) };
+  const [activeCourses, pendingAssignments, upcomingExams, openTasks, weekItems] = await Promise.all([
     listCourses(user.id, { status: "ACTIVE" }),
     listPendingAssignments(user.id, { limit: DASHBOARD_LIST_LIMIT }),
     listUpcomingAssessments(user.id, { now, limit: 3 }),
+    listOpenTasks(user.id, { limit: DASHBOARD_LIST_LIMIT }),
+    getCalendarItems(user.id, nextWeek, profile.timezone),
   ]);
+  const weekCount = weekItems.filter((i) => !i.done).length;
   const name = firstName(profile.displayName ?? user.name);
 
   return (
@@ -53,8 +60,16 @@ export default async function DashboardPage() {
         <Card title="Continue learning" description="Pick up where you left off." badge="Phase 4">
           <EmptyState message="Your recent learning sessions will appear here once you start recording them." />
         </Card>
-        <Card title="Upcoming tasks" description="What's due next." badge="Phase 2">
-          <EmptyState message="Tasks, assignments and exams will appear here once you add them." />
+        <Card
+          title="Upcoming tasks"
+          description="To-dos, study sessions and events."
+          action={<Link href="/tasks" className="text-sm font-medium text-primary hover:underline">{openTasks.length > 0 ? "All tasks" : "Add a task"}</Link>}
+        >
+          {openTasks.length === 0 ? (
+            <EmptyState message="Nothing to do. Plan a study session or add a to-do." actionLabel="Open Tasks" actionHref="/tasks" />
+          ) : (
+            <TaskList tasks={openTasks} timeZone={profile.timezone} now={now} returnTo="/dashboard" />
+          )}
         </Card>
       </div>
 
@@ -100,8 +115,15 @@ export default async function DashboardPage() {
               </div>
             )}
           </Card>
-          <Card title="Academic calendar" badge="Phase 2">
-            <EmptyState message="Your term dates, classes and exams will show on a calendar." actionLabel="Open Tasks & Calendar" actionHref="/tasks" />
+          <Card title="Academic calendar">
+            <p className="text-sm">
+              {weekCount === 0
+                ? "Nothing scheduled in the next 7 days."
+                : `${weekCount} thing${weekCount === 1 ? "" : "s"} scheduled in the next 7 days.`}
+            </p>
+            <Link href="/tasks/calendar" className="mt-2 inline-block text-sm font-medium text-primary hover:underline">
+              Open the calendar
+            </Link>
           </Card>
           <Card title="Course progress" badge="Phase 2">
             <EmptyState message="Progress is calculated from your recorded work, not estimated." />
