@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { UpdateProfileSchema, isValidTimeZone } from "./schema";
+import { SetThemeSchema, UpdateProfileSchema, isValidTimeZone } from "./schema";
 
 const base = {
   displayName: "",
@@ -32,5 +32,14 @@ describe("UpdateProfileSchema", () => {
 
   it("rejects a display name over 100 characters", () => {
     expect(UpdateProfileSchema.safeParse({ ...base, displayName: "a".repeat(101) }).success).toBe(false);
+  });
+});
+
+describe("SetThemeSchema", () => {
+  it("maps toggle values to profile values and rejects anything else", () => {
+    expect(SetThemeSchema.parse("dark")).toBe("DARK");
+    expect(SetThemeSchema.parse("system")).toBe("SYSTEM");
+    expect(SetThemeSchema.safeParse("DARK").success).toBe(false);
+    expect(SetThemeSchema.safeParse(42).success).toBe(false);
   });
 });

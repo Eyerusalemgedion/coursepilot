@@ -96,7 +96,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/tasks/c
                   key={v.text}
                   href={v.href}
                   aria-current={v.current ? "page" : undefined}
-                  className={`rounded-md px-3 py-1.5 text-sm ${v.current ? "bg-accent font-medium text-primary" : "text-muted-foreground hover:text-foreground"}`}
+                  className={`rounded-md px-3 py-1.5 text-sm ${v.current ? "bg-accent font-medium text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`}
                 >
                   {v.text}
                 </Link>

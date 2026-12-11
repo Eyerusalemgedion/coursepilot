@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/server/db";
 import { createTestUser, resetDatabase } from "../../../tests/db-helpers";
-import { getProfile, updateProfile } from "./service";
+import { getProfile, updateProfile, updateTheme } from "./service";
 
 const input = {
   displayName: "Reem",
@@ -37,6 +37,19 @@ describe("profile service", () => {
     expect(aliceProfile.theme).toBe("DARK");
     expect(bobProfile.displayName).toBeNull();
     expect(bobProfile.theme).toBe("SYSTEM");
+  });
+
+  it("quick theme toggle changes only the signed-in user's theme", async () => {
+    const alice = await createTestUser("alice@example.com");
+    const bob = await createTestUser("bob@example.com");
+    await updateProfile(bob.id, { ...input, theme: "LIGHT" });
+
+    await updateTheme(alice.id, "DARK");
+
+    expect((await getProfile(alice.id)).theme).toBe("DARK");
+    const bobProfile = await getProfile(bob.id);
+    expect(bobProfile.theme).toBe("LIGHT");
+    expect(bobProfile.displayName).toBe("Reem");
   });
 
   it("deletes the profile when the user is deleted", async () => {

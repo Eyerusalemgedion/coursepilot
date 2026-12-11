@@ -61,7 +61,7 @@ test("profile changes are saved", async ({ page }) => {
 
   await page.goto("/settings");
   await page.getByLabel("Display name").fill("Pilot");
-  await page.getByLabel("Theme").selectOption("DARK");
+  await page.getByRole("combobox", { name: "Theme" }).selectOption("DARK");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByRole("status")).toContainText("saved");
 

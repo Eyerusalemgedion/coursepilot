@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/server/db";
+import type { ThemePreference } from "@/generated/prisma/client";
 import type { UpdateProfileInput } from "./schema";
 
 // Services receive the user's ID from the session (never from the client) and
@@ -19,5 +20,13 @@ export async function updateProfile(userId: string, input: UpdateProfileInput) {
     where: { userId },
     update: input,
     create: { userId, ...input },
+  });
+}
+
+export async function updateTheme(userId: string, theme: ThemePreference) {
+  return db.profile.upsert({
+    where: { userId },
+    update: { theme },
+    create: { userId, theme },
   });
 }

@@ -11,7 +11,7 @@ type FieldProps = {
 } & InputHTMLAttributes<HTMLInputElement>;
 
 export const inputStyles =
-  "w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/70 focus:border-primary focus:outline-none aria-[invalid=true]:border-danger";
+  "w-full rounded-lg border border-input bg-surface px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary aria-[invalid=true]:border-danger";
 
 export function TextField({ label, name, errors, hint, ...props }: FieldProps) {
   const id = props.id ?? name;

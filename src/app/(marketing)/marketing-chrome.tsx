@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PublicThemeToggle } from "@/components/theme/public-theme-toggle";
 import { buttonStyles } from "@/components/ui/button-styles";
 
 // Header and footer shared by the public pages (landing, privacy).
@@ -10,7 +11,8 @@ export function MarketingHeader({ signedIn }: { signedIn: boolean }) {
         <span aria-hidden className="grid h-8 w-8 place-items-center rounded-lg bg-primary text-primary-foreground">C</span>
         CoursePilot
       </Link>
-      <nav aria-label="Account" className="flex gap-2">
+      <nav aria-label="Account" className="flex items-center gap-2">
+        <PublicThemeToggle />
         {signedIn ? (
           <Link href="/dashboard" className={buttonStyles.primary}>Open dashboard</Link>
         ) : (
