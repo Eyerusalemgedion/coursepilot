@@ -30,6 +30,10 @@ for (const colorScheme of ["light", "dark"] as const) {
     }
 
     test("signed-in pages have no detectable WCAG A/AA violations", async ({ page }) => {
+      // One sign-up, then ~30 pages with an axe scan each. That takes ~16s on a
+      // fast machine and close to the default 30s on a 2-core CI runner, so it
+      // gets the slow-test budget (3x) instead of failing on runner speed.
+      test.slow();
       await page.goto("/sign-up");
       await page.getByLabel("Name").fill("A11y Tester");
       await page.getByLabel("Email").fill(`a11y-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`);
