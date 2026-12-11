@@ -1,0 +1,136 @@
+# Database Design — CoursePilot
+
+> Engine: PostgreSQL. ORM: Prisma. Status: **Planned** design. Only the tables listed under "Implemented" in `DEVELOPMENT_ROADMAP.md` exist in `prisma/schema.prisma`. Tables are added phase by phase with migrations.
+
+## 1. Design rules
+
+1. **Every private row has `userId`.** Even child rows (e.g. a Course under a Term) carry `userId` directly. This makes ownership checks a single `where: { id, userId }` and lets us index by user. The service layer also checks that linked parents belong to the same user.
+2. **IDs** are strings (`cuid`) so they are not guessable sequential numbers.
+3. **Timestamps:** `createdAt`, `updatedAt` on every table.
+4. **Deleting a user cascades** to everything they own (account deletion requirement).
+5. **Soft archive, not soft delete:** records the user "retires" (finished course, old space) get `archivedAt`. Real deletes are real.
+6. **Many-to-many via explicit join tables** (e.g. `ActivityTopic`) so links can carry extra data later and are easy to query.
+7. **Origin tracking:** content that AI can create has `origin` (`USER` | `AI`) and, where relevant, `confirmedAt`. AI-created rows are not "real" until confirmed.
+8. **No duplicated data:** a Resource exists once and is linked to many courses/topics, not copied.
+
+## 2. Entity overview
+
+```mermaid
+erDiagram
+  User ||--|| Profile : has
+  User ||--o{ Session : has
+  User ||--o{ Account : has
+  User ||--o{ Institution : "enters"
+  Institution ||--o{ Program : offers
+  Program ||--o{ AcademicYear : spans
+  AcademicYear ||--o{ Term : contains
+  Term ||--o{ Course : schedules
+  User ||--o{ LearningSpace : owns
+  LearningSpace ||--o{ LearningGoal : has
+  LearningSpace }o--o{ Course : "links (SpaceCourse)"
+  User ||--o{ Topic : owns
+  Topic ||--o{ Topic : "parent of"
+  Topic }o--o{ Topic : "related (TopicRelation)"
+  User ||--o{ Resource : saves
+  Resource ||--o{ ResourceProcessingJob : processed_by
+  User ||--o{ Note : writes
+  User ||--o{ LearningActivity : records
+  LearningActivity }o--o{ Topic : "ActivityTopic"
+  LearningActivity }o--o{ Resource : "ActivityResource"
+  LearningActivity }o--o| Course : "about"
+  LearningActivity }o--o| LearningSpace : "within"
+  Course ||--o{ Assignment : has
+  Course ||--o{ Assessment : has
+  Assessment ||--o{ AssessmentResult : records
+  User ||--o{ Task : plans
+  User ||--o{ Skill : has
+  User ||--o{ Project : builds
+  Skill }o--o{ Project : "SkillEvidence"
+  User ||--o{ AIConversation : has
+  AIConversation ||--o{ AIMessage : contains
+  User ||--o{ AIAction : "reviews"
+```
+
+## 3. Entities
+
+Fields marked `?` are optional. All tables also have `id`, `createdAt`, `updatedAt`.
+
+### Identity (Phase 1) — implemented in `prisma/migrations/*_init_identity`
+| Entity | Key fields | Notes |
+|---|---|---|
+| **User** | `email` (unique), `name`, `emailVerified`, `image?` | Shape required by Better Auth. |
+| **Session**, **Account**, **Verification** | Better Auth managed | `Account` stores the password hash for email/password login. |
+| **Profile** | `userId` (unique), `displayName?`, `timezone` (default `UTC`), `educationLevel?`, `bio?`, `theme` (`SYSTEM`/`LIGHT`/`DARK`), `aiAutonomy` (`SUGGEST_ONLY`/`ASK_EACH_TIME`/`AUTO_LOW_RISK`), `onboardedAt?` | 1:1 with User. Created on sign-up. |
+
+### Academic (Phase 2)
+| Entity | Key fields | Notes |
+|---|---|---|
+| **Institution** | `userId`, `name`, `country?`, `website?`, `isUserEntered` (default true), `verified` (default false) | `verified` can only be set by a future admin directory, never by the user. UI must not show "verified" for user-entered rows. |
+| **Program** | `userId`, `institutionId`, `name`, `degreeType?`, `startDate?`, `endDate?`, `status` | |
+| **AcademicYear** | `userId`, `programId`, `label` ("2026/27"), `startDate`, `endDate` | |
+| **Term** | `userId`, `academicYearId`, `name`, `type` (`SEMESTER`/`TRIMESTER`/`QUARTER`/`OTHER`), `startDate`, `endDate` | The brief's "Semester" entity, generalised. |
+| **Course** | `userId`, `termId?`, `title`, `code?`, `description?`, `credits?` (decimal), `status` (`PLANNED`/`ACTIVE`/`COMPLETED`/`DROPPED`) | `termId` optional so a course can exist before the hierarchy is filled in. |
+| **Assignment** | `userId`, `courseId`, `title`, `description?`, `dueAt?`, `status`, `weight?` | |
+| **Assessment** | `userId`, `courseId`, `title`, `kind` (`EXAM`/`QUIZ`/`PROJECT`/`OTHER`), `scheduledAt?` | |
+| **AssessmentResult** | `userId`, `assessmentId`, `score?`, `maxScore?`, `grade?`, `feedback?`, `origin` | Must be user-entered; AI may never create one. |
+| **Task** | `userId`, `title`, `dueAt?`, `completedAt?`, `courseId?`, `learningSpaceId?`, `kind` (`TASK`/`STUDY_SESSION`/`EVENT`), `remindAt?` | Calendar is a view over Tasks, Assignments and Assessments. |
+
+### Learning (Phase 3–4)
+| Entity | Key fields | Notes |
+|---|---|---|
+| **LearningSpace** | `userId`, `title`, `description?`, `color?`, `status`, `archivedAt?` | |
+| **SpaceCourse** | `learningSpaceId`, `courseId` | Optional link between independent and formal learning. |
+| **LearningGoal** | `userId`, `learningSpaceId?`, `courseId?`, `title`, `targetDate?`, `status` | |
+| **Topic** | `userId`, `name`, `parentId?`, `learningSpaceId?`, `courseId?`, `understanding` (`ENCOUNTERED`/`STUDYING`/`PRACTICED`/`DEMONSTRATED`/`NEEDS_REVIEW`), `origin` | Unique `(userId, parentId, name)` to avoid duplicates. |
+| **TopicRelation** | `fromTopicId`, `toTopicId`, `kind` (`RELATED`/`PREREQUISITE`), `origin` | |
+| **Resource** | `userId`, `type` (`FILE`/`URL`/`YOUTUBE`/`BOOK`/`COURSE`/`NOTE`/`OTHER`), `title`, `url?`, `storageKey?`, `mimeType?`, `sizeBytes?`, `author?`, `description?`, `processingStatus` (`NONE`/`PENDING`/`PROCESSING`/`READY`/`FAILED`/`UNSUPPORTED`), `extractedText?`, `aiSummary?`, `aiSummaryAt?` | |
+| **ResourceLink** | `resourceId`, one of `courseId?` / `learningSpaceId?` / `topicId?` | Check constraint: exactly one target set. |
+| **ResourceProcessingJob** | `userId`, `resourceId`, `kind` (`EXTRACT`/`SUMMARIZE`), `status`, `attempts`, `error?`, `startedAt?`, `finishedAt?` | |
+| **Note** | `userId`, `title`, `bodyMarkdown`, `courseId?`, `learningSpaceId?`, `activityId?`, `origin`, `confirmedAt?` | |
+| **NoteTopic**, **NoteResource** | join tables | |
+| **LearningActivity** | `userId`, `type` (`STUDIED`/`WATCHED`/`READ`/`ATTENDED`/`PRACTICED`/`CREATED`/`REVIEWED`/`QUESTIONED`/`ASSESSED`), `title`, `description?`, `occurredAt`, `durationMinutes?`, `courseId?`, `learningSpaceId?`, `learned?`, `practiced?`, `confusedBy?`, `nextSteps?`, `understanding?`, `questionResolvedAt?`, `origin` | `origin=AI` activities can't exist unconfirmed in history (AI-4). |
+| **ActivityTopic**, **ActivityResource** | join tables | Many topics/resources per activity. |
+| **ActivityEvidence** | `activityId`, `resourceId?`, `url?`, `caption?` | Evidence reuses Resources for files. |
+
+### Skills (Phase 4+ / post-MVP polish)
+| Entity | Key fields |
+|---|---|
+| **Skill** | `userId`, `name`, `description?`, `level?` (derived from evidence count/types, never AI-assigned) |
+| **SkillTopic** | join |
+| **Project** | `userId`, `title`, `description?`, `url?`, `repoUrl?`, `learningSpaceId?`, `courseId?`, `startedAt?`, `completedAt?` |
+| **SkillEvidence** | `skillId`, `projectId?`, `activityId?`, `resourceId?`, `note?` |
+| **Achievement** | `userId`, `title`, `issuer?`, `issuedAt?`, `credentialUrl?`, `resourceId?` |
+
+### AI (Phase 5)
+| Entity | Key fields | Notes |
+|---|---|---|
+| **AIConversation** | `userId`, `title?`, `contextType?`, `contextId?` | |
+| **AIMessage** | `conversationId`, `role` (`USER`/`ASSISTANT`/`TOOL`), `content`, `citations` (JSON: list of `{type, id}`), `model?`, `tokensIn?`, `tokensOut?` | |
+| **AIAction** | `userId`, `conversationId?`, `kind` (e.g. `LINK_TOPIC`, `CREATE_NOTE_DRAFT`, `DELETE_RECORD`), `payload` (JSON), `status` (`PROPOSED`/`APPROVED`/`REJECTED`/`EXECUTED`/`FAILED`), `riskLevel` (`LOW`/`HIGH`), `decidedAt?`, `executedAt?`, `error?` | Audit trail of everything AI proposed and what the user decided. |
+
+## 4. Indexes
+
+| Table | Index | Why |
+|---|---|---|
+| All private tables | `(userId)` | Every query filters by owner. |
+| LearningActivity | `(userId, occurredAt DESC)` | Timeline. |
+| LearningActivity | `(userId, courseId)`, `(userId, learningSpaceId)` | Filters. |
+| ActivityTopic | `(topicId)` | Topic-based history. |
+| Task | `(userId, dueAt)` | Upcoming tasks. |
+| Assignment / Assessment | `(userId, dueAt)` / `(userId, scheduledAt)` | Dashboard deadlines. |
+| Topic | unique `(userId, parentId, name)` | Prevents duplicates. |
+| Resource, Note, LearningActivity | GIN full-text index on a generated `tsvector` (via SQL migration) | Search (HIST-3). |
+| AIAction | `(userId, status)` | Pending approvals list. |
+
+## 5. Ownership and privacy rules
+
+- Services always query with `userId` from the session, never from the request body.
+- When linking A→B (e.g. activity→topic), the service verifies **both** belong to the user inside the same transaction.
+- Account deletion: `onDelete: Cascade` from User; files in object storage are deleted by a cleanup job keyed on `storageKey`.
+- Export: a service walks every user-owned table and produces JSON (AUTH-5).
+- AI requests send only the records needed for that request; conversation logs belong to the user and are deleted with the account.
+- Later (Phase 6): consider Postgres Row-Level Security as a second safety net.
+
+## 6. Migrations
+
+`prisma migrate dev` in development creates SQL files in `prisma/migrations/`, committed to git. Production uses `prisma migrate deploy`. Never edit an applied migration; add a new one.

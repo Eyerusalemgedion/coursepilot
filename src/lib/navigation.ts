@@ -1,0 +1,27 @@
+// The signed-in app's main sections. `status` keeps the UI honest about what
+// is built: planned sections render a "Coming soon" page, never sample data.
+export type Section = {
+  slug: string;
+  label: string;
+  href: string;
+  status: "available" | "planned";
+  phase?: number;
+  summary: string;
+};
+
+export const SECTIONS: Section[] = [
+  { slug: "dashboard", label: "Dashboard", href: "/dashboard", status: "available", summary: "Your academic and personal learning at a glance." },
+  { slug: "academic", label: "Academic", href: "/academic", status: "planned", phase: 2, summary: "Institutions, programs, terms, courses, assignments and exams." },
+  { slug: "tasks", label: "Tasks & Calendar", href: "/tasks", status: "planned", phase: 2, summary: "Tasks, study sessions, deadlines and a calendar view." },
+  { slug: "learn", label: "Learning Spaces", href: "/learn", status: "planned", phase: 3, summary: "Independent learning areas with goals and topics." },
+  { slug: "library", label: "Library", href: "/library", status: "planned", phase: 3, summary: "Save files, links, videos, books and notes in one place." },
+  { slug: "journal", label: "Journal", href: "/journal", status: "planned", phase: 4, summary: "Record what you studied, practiced and what confused you." },
+  { slug: "history", label: "History", href: "/history", status: "planned", phase: 4, summary: "Timeline and topic-based views of everything you have learned." },
+  { slug: "settings", label: "Settings", href: "/settings", status: "available", summary: "Profile and preferences." },
+];
+
+export const PLANNED_SECTIONS = SECTIONS.filter((s) => s.status === "planned");
+
+export function findPlannedSection(slug: string): Section | undefined {
+  return PLANNED_SECTIONS.find((s) => s.slug === slug);
+}

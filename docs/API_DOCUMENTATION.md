@@ -1,0 +1,68 @@
+# API Documentation — CoursePilot
+
+> Status: auth endpoints, auth actions and `updateProfileAction` are **Done**; the rest is **Planned**. This file lists only interfaces that exist or are about to be built; each entry is marked. Update it in the same commit that adds or changes an endpoint/action.
+
+## How the app talks to the server
+
+CoursePilot mostly uses **Server Actions** (functions marked `"use server"` that forms call directly) instead of a REST API. They run on the server, so they can check the session and talk to the database safely. **Route Handlers** (`src/app/api/**/route.ts`) are used only where a URL endpoint is required: the auth library's endpoints, file upload/download, and future webhooks.
+
+### Conventions for every Server Action
+- First line: `const user = await requireUser()` — throws/redirects if not signed in.
+- Input parsed with a Zod schema. Invalid input returns `{ ok: false, fieldErrors }`.
+- Returns a result object, never throws to the client for expected failures:
+
+```ts
+type ActionResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; error: string; fieldErrors?: Record<string, string[]> };
+```
+
+- Foreign or unknown IDs → `{ ok: false, error: "Not found" }`.
+- After a successful write, revalidates the affected paths.
+
+## Authentication endpoints (Phase 1, provided by Better Auth) — Done
+
+Mounted at `/api/auth/*` by `src/app/api/auth/[...all]/route.ts`. Main ones used:
+
+| Method | Path | Purpose | Body |
+|---|---|---|---|
+| POST | `/api/auth/sign-up/email` | Create account | `{ name, email, password }` |
+| POST | `/api/auth/sign-in/email` | Sign in | `{ email, password }` |
+| POST | `/api/auth/sign-out` | Sign out | — |
+| GET | `/api/auth/get-session` | Current session | — |
+
+Sessions are HTTP-only, `SameSite=Lax`, `Secure` in production. See the Better Auth docs for the full list.
+
+## Server Actions
+
+| Module | Action | Input | Output | Phase | Status |
+|---|---|---|---|---|---|
+| auth | `signUp(prev, formData)` | `name, email, password` | redirect to `/dashboard`, or error + echoed `values` | 1 | Done |
+| auth | `signIn(prev, formData)` | `email, password` | redirect, or "Incorrect email or password." | 1 | Done |
+| auth | `signOut()` | — | redirect to `/sign-in` | 1 | Done |
+| profile | `updateProfileAction(prev, formData)` | `displayName, timezone, educationLevel, bio, theme, aiAutonomy` (see `modules/profile/schema.ts`) | `{ ok: true }` | 1 | Done |
+| academic | `createInstitution`, `updateInstitution`, `deleteInstitution` | see `modules/academic/schema.ts` | `Institution` | 2 | Planned |
+| academic | `createCourse`, `updateCourse`, `deleteCourse` | | `Course` | 2 | Planned |
+| tasks | `createTask`, `updateTask`, `completeTask`, `deleteTask` | | `Task` | 2 | Planned |
+| learn | `createSpace`, `createGoal`, `createTopic` … | | | 3 | Planned |
+| library | `createResource`, `updateResource`, `linkResource` | | `Resource` | 3 | Planned |
+| journal | `recordActivity`, `updateActivity`, `resolveQuestion` | | `LearningActivity` | 4 | Planned |
+| ai | `askAssistant`, `decideAction` | | | 5 | Planned |
+| account | `exportData`, `deleteAccount` | | | 6 | Planned |
+
+## Route Handlers (planned)
+
+| Method | Path | Purpose | Phase |
+|---|---|---|---|
+| POST | `/api/uploads` | Get a signed upload URL after ownership + size/type checks | 3 |
+| GET | `/api/resources/[id]/download` | Redirect to a short-lived signed URL if the user owns it | 3 |
+| GET | `/api/export` | Stream the user's JSON export | 6 |
+
+## Error codes used in responses
+
+| Error | Meaning | HTTP (route handlers) |
+|---|---|---|
+| `Unauthorized` | No session | 401 |
+| `Not found` | Missing or not owned | 404 |
+| `Validation failed` | Bad input (with `fieldErrors`) | 400 |
+| `Something went wrong` | Unexpected; logged server-side | 500 |

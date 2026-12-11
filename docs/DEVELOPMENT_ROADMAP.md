@@ -1,0 +1,145 @@
+# Development Roadmap and Backlog — CoursePilot
+
+Status legend: ✅ Done · 🟡 In progress · ⬜ Planned. Update this file in the same commit as the work.
+
+_Last updated: 2026-12-10_
+
+## Phase overview
+
+```mermaid
+flowchart LR
+  P1[Phase 1<br/>Foundation] --> P2[Phase 2<br/>Academic Hub]
+  P1 --> P3[Phase 3<br/>Learning Hub]
+  P2 --> P4[Phase 4<br/>Learning History]
+  P3 --> P4
+  P4 --> P5[Phase 5<br/>AI Foundation]
+  P5 --> P6[Phase 6<br/>Testing & Release]
+```
+
+Phase 3 depends only on Phase 1, so it could run in parallel with Phase 2. Phase 4 needs courses (2) and spaces/topics/resources (3). AI (5) needs data to work on (4).
+
+## Phase 1 — Foundation
+
+| # | Item | Depends on | Status |
+|---|---|---|---|
+| 1.1 | Repository audit (`docs/REPOSITORY_AUDIT.md`) | — | ✅ |
+| 1.2 | Product + technical docs, CLAUDE.md, README | 1.1 | ✅ |
+| 1.3 | Tooling: `typecheck` + `test` scripts, Vitest, Zod, env validation | — | ✅ |
+| 1.4 | Database: Prisma + Postgres (Docker for local), User/Profile + auth tables, first migration | 1.3 | ✅ |
+| 1.5 | Authentication with Better Auth: sign up, sign in, sign out, `requireUser()` | 1.4 | ✅ |
+| 1.6 | App shell: sidebar/mobile nav, skip link, theme, "Coming soon" pages | 1.3 | ✅ |
+| 1.7 | Dashboard layout with real empty states | 1.5, 1.6 | ✅ |
+| 1.8 | Profile & preferences page | 1.5 | ✅ |
+| 1.9 | Site basics: 404, error page, metadata, favicon, robots.txt, sitemap | 1.6 | ✅ |
+| 1.10 | CI: GitHub Actions running lint, typecheck, tests on PRs | 1.3 | 🟡 workflow added, first run pending |
+| 1.11 | E2E smoke test (Playwright): sign up → dashboard | 1.7 | ✅ |
+| 1.12 | Password reset by email (needs an email provider) | 1.5 | ⬜ |
+| 1.13 | Adopt the user's existing dashboard design, if one exists outside the repo | 1.7 | ⬜ waiting on owner |
+
+**Milestone M1:** a new user can register, sign in, see an honest empty dashboard and edit their profile; CI green.
+
+## Phase 2 — Academic Hub
+| # | Item | Status |
+|---|---|---|
+| 2.1 | Institutions (user-entered, never "verified") | ⬜ |
+| 2.2 | Programs, academic years, terms | ⬜ |
+| 2.3 | Courses (code, description, credits, status) | ⬜ |
+| 2.4 | Assignments and assessments (+ user-entered results) | ⬜ |
+| 2.5 | Tasks, study sessions, events | ⬜ |
+| 2.6 | Calendar views (month/week/agenda) | ⬜ |
+| 2.7 | Dashboard academic cards wired to real data | ⬜ |
+| 2.8 | In-app reminders | ⬜ |
+
+**M2:** a student can model their semester and see real deadlines on the dashboard.
+
+## Phase 3 — Learning Hub
+| # | Item | Status |
+|---|---|---|
+| 3.1 | Learning Spaces + goals | ⬜ |
+| 3.2 | Topics/subtopics with understanding status | ⬜ |
+| 3.3 | Link spaces ↔ courses | ⬜ |
+| 3.4 | Library: URL, YouTube, book, course, note entries | ⬜ |
+| 3.5 | Object storage + file upload | ⬜ |
+| 3.6 | Processing jobs + status display (text extraction) | ⬜ |
+| 3.7 | Quick Capture from dashboard | ⬜ |
+| 3.8 | Dashboard personal-learning cards wired to real data | ⬜ |
+
+## Phase 4 — Learning History
+| # | Item | Status |
+|---|---|---|
+| 4.1 | Learning Journal: record activity with multi-links + reflection | ⬜ |
+| 4.2 | Notes (Markdown) linked to topics/resources/activities | ⬜ |
+| 4.3 | Chronological timeline with filters | ⬜ |
+| 4.4 | Topic-based history | ⬜ |
+| 4.5 | Full-text search (Postgres) | ⬜ |
+| 4.6 | Unresolved questions + topics needing practice | ⬜ |
+| 4.7 | Continue Learning / resume | ⬜ |
+| 4.8 | Skills, projects, evidence (minimal) | ⬜ |
+
+## Phase 5 — AI Foundation
+| # | Item | Status |
+|---|---|---|
+| 5.1 | Provider-independent `AIService` + config + usage logging | ⬜ |
+| 5.2 | Resource summaries (honest about inaccessible content) | ⬜ |
+| 5.3 | Topic suggestions (unconfirmed until accepted) | ⬜ |
+| 5.4 | Study assistant with retrieval + citations | ⬜ |
+| 5.5 | `AIAction` proposals + approval UI + executor | ⬜ |
+| 5.6 | Autonomy setting enforced | ⬜ |
+| 5.7 | Dashboard AI recommendations | ⬜ |
+
+## Phase 6 — Testing and Release
+| # | Item | Status |
+|---|---|---|
+| 6.1 | Security test pass (authz, IDOR, uploads, AI) | ⬜ |
+| 6.2 | Data export (JSON) and account deletion | ⬜ |
+| 6.3 | Responsive + accessibility audit (axe, keyboard, contrast) | ⬜ |
+| 6.4 | Error handling review, logging/monitoring | ⬜ |
+| 6.5 | Privacy policy and terms pages | ⬜ |
+| 6.6 | Performance pass (image compression, page speed) | ⬜ |
+| 6.7 | Deployment (hosting, managed Postgres, HTTPS, env secrets) | ⬜ |
+| 6.8 | User acceptance testing with a few students | ⬜ |
+
+## Polish backlog (ideas from shared "website checklist" videos)
+
+These came from three social-media lists of common site features. They are ideas, not requirements; only ones that fit a logged-in learning app are kept.
+
+| Idea | Where it fits | Phase |
+|---|---|---|
+| Custom 404 page, unique page titles, meta descriptions, favicon, robots.txt + sitemap | Site basics | 1 (1.9) |
+| Skip-to-content link, alt text, colour contrast, mobile-friendly layout, mobile menu | App shell / a11y | 1 (1.6), audited 6.3 |
+| Dark mode toggle | App shell + profile theme | 1 |
+| Password show/hide toggle, form validation, error and success states | Auth forms, every form | 1 onward |
+| Loading states / skeletons, hover states, progress bars | Design system | 1 onward |
+| Confirm modals for destructive actions | Deletes, AI approvals | 2 onward |
+| Site search | Global search over learning records | 4 (4.5) |
+| Copy buttons | Notes/code snippets, AI answers | 4–5 |
+| "Updated" dates | Notes, resources, activities | 3–4 |
+| Breadcrumbs | Institution → Program → Term → Course | 2 |
+| Back-to-top, sticky headers | Long timeline/history pages | 4 |
+| Print stylesheet | Notes and history export | 6 |
+| Privacy policy + terms pages | Legal | 6 (6.5) |
+| Force HTTPS, secrets off the frontend | Deployment + architecture rule | 1 rule, 6.7 |
+| Cookie banner | Only if analytics or other non-essential cookies are added; auth cookies are essential and don't need one | 6, conditional |
+| Spam protection | Rate limiting on sign-up/sign-in (Better Auth has built-in rate limiting) | 1 |
+| Social preview image, landing page call to action | Public landing page | 6 |
+| Analytics | Privacy-friendly analytics, opt-in | 6, optional |
+| Image compression, page speed checks | Performance pass | 6 (6.6) |
+| FAQ section, contact button | Help page | 6, optional |
+
+Not kept (they suit marketing/local-business sites, not this product): maps + directions, local schema, team photo, case studies, real reviews, response-time promise, UTM tracking, thank-you page.
+
+## Technical risks
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| **No existing dashboard in the repo** although the brief refers to one | Work may duplicate or diverge from a design the user already has | Asked the user; build dashboard layout so it can adopt an existing design easily |
+| Next.js 16 is newer than most tutorials/AI training data (e.g. `proxy.ts` replaces `middleware.ts`) | Wrong patterns, confusing bugs | Read bundled docs in `node_modules/next/dist/docs/` before coding; note gotchas in CLAUDE.md |
+| Authorization bugs (IDOR) | Users see others' data | `userId` on every table, `where {id, userId}` pattern, cross-user tests for every service |
+| Scope creep: 10 modules is a lot for one developer | Nothing finishes | Strict phase order; each increment small and shippable |
+| AI hallucinating learning records or claiming to read inaccessible content | Breaks trust, the core value | Proposals + approval, `origin` fields, citations, explicit "not accessible" handling |
+| AI cost and latency | Bills, slow UX | On-request summaries, caching, usage logging, provider abstraction |
+| File uploads (malware, size, cost) | Security and storage cost | Size/MIME limits, signed URLs, no public buckets, processing in background |
+| Serverless hosting vs background jobs | Processing jobs may time out | Decide job runner at Phase 3 start (ADR) |
+| Postgres connection limits on serverless | Errors under load | Use a pooled connection URL from the hosting provider |
+| Data loss on account deletion with files in storage | Orphaned private files | Cleanup job keyed by `storageKey`; tested |
+| Single maintainer learning as they go | Code becomes hard to maintain | Docs + ADRs kept current, small PRs with explanations |

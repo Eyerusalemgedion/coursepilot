@@ -1,0 +1,125 @@
+// CoursePilot database schema.
+// Design and rules: docs/DATABASE_DESIGN.md
+// Phase 1 contains identity tables only. Later phases add tables with new migrations.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Identity — the User, Session, Account and Verification models follow the
+// shape Better Auth expects (https://www.better-auth.com/docs/concepts/database).
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  sessions Session[]
+  accounts Account[]
+  profile  Profile?
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@map("session")
+}
+
+// One row per login method. For email/password login, `password` holds the hash.
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+// Short-lived tokens (email verification, password reset).
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ---------------------------------------------------------------------------
+// Profile — CoursePilot's own per-user settings, 1:1 with User.
+// ---------------------------------------------------------------------------
+
+enum ThemePreference {
+  SYSTEM
+  LIGHT
+  DARK
+}
+
+enum EducationLevel {
+  SECONDARY
+  UNDERGRADUATE
+  POSTGRADUATE
+  SELF_LEARNER
+  OTHER
+}
+
+// How much the AI may do on its own (used from Phase 5).
+// Deleting records and changing academic records always need approval.
+enum AIAutonomy {
+  SUGGEST_ONLY
+  ASK_EACH_TIME
+  AUTO_LOW_RISK
+}
+
+model Profile {
+  id             String          @id @default(cuid())
+  userId         String          @unique
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName    String?
+  timezone       String          @default("UTC")
+  educationLevel EducationLevel?
+  bio            String?
+  theme          ThemePreference @default(SYSTEM)
+  aiAutonomy     AIAutonomy      @default(SUGGEST_ONLY)
+  onboardedAt    DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@map("profile")
+}

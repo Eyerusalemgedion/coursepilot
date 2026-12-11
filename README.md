@@ -1,36 +1,102 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CoursePilot
 
-## Getting Started
+**Your learning, organized. Your progress, remembered.**
 
-First, run the development server:
+CoursePilot is a Personal Learning Management System for students and lifelong learners. It brings together formal education (institutions, courses, deadlines) and independent learning (Learning Spaces, resources, notes) into one persistent, searchable record of what you have learned, with AI assistance that always asks before changing your data.
+
+> **Project status: early development.** Phase 1 (foundation) works: you can create an account, sign in and out, edit your profile and preferences, and see the dashboard layout with empty states. The modules below are **planned, not built yet**. See [`docs/DEVELOPMENT_ROADMAP.md`](docs/DEVELOPMENT_ROADMAP.md) for exact status.
+
+## Planned features
+
+- **Academic Hub:** institutions, programs, terms, courses, assignments, exams, calendar.
+- **Independent Learning Hub:** Learning Spaces with goals and topics.
+- **Learning Library:** save files, links, videos, books and notes in one place.
+- **Learning Journal:** record what you studied, practiced, and what confused you.
+- **Learning History:** timeline and topic-based views, search and filters.
+- **Knowledge Base:** linked notes and topics with understanding status.
+- **Tasks and Calendar**, **Skills and Projects** backed by evidence.
+- **AI layer:** summaries, explanations, topic suggestions and an assistant that cites your records; agent actions need your approval.
+
+## Tech stack
+
+| Area | Choice |
+|---|---|
+| Framework | Next.js 16 (App Router), React 19, TypeScript |
+| Styling | Tailwind CSS 4 |
+| Database | PostgreSQL 16 + Prisma 7 |
+| Auth | Better Auth, email + password |
+| Validation | Zod 4 |
+| Testing | Vitest (unit + integration), Playwright (end-to-end) |
+
+Why these were chosen: [`docs/ARCHITECTURE_DECISIONS.md`](docs/ARCHITECTURE_DECISIONS.md).
+
+## Getting started
+
+Requirements: Node.js 22+, npm, and Docker (for the local database). You can use any PostgreSQL 16 instead of Docker.
 
 ```bash
+git clone https://github.com/Eyerusalemgedion/coursepilot.git
+cd coursepilot
+cp .env.example .env          # then set BETTER_AUTH_SECRET (see below)
+docker compose up -d          # starts Postgres with `coursepilot` and `coursepilot_test` databases
+npm install                   # also generates the Prisma client
+npm run db:migrate            # creates the tables
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000 and create an account.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Environment variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable | Required | Purpose |
+|---|---|---|
+| `DATABASE_URL` | yes | PostgreSQL connection string |
+| `BETTER_AUTH_SECRET` | yes | At least 32 random characters, used to sign sessions. Generate with `openssl rand -base64 32`. |
+| `BETTER_AUTH_URL` | yes | The app's public URL, e.g. `http://localhost:3000` |
+| `TEST_DATABASE_URL` | no | Overrides the test database (default `.../coursepilot_test`) |
 
-## Learn More
+`.env` is git-ignored. Never commit real secrets.
 
-To learn more about Next.js, take a look at the following resources:
+## Development commands
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the dev server |
+| `npm run build` | Production build |
+| `npm run start` | Run the production build |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | Generate Next.js route types and run the TypeScript compiler |
+| `npm test` | Unit and integration tests (Vitest, uses the test database) |
+| `npm run test:e2e` | Browser tests (Playwright); builds and starts the app on port 3100 |
+| `npm run db:migrate` | Create/apply migrations in development |
+| `npm run db:deploy` | Apply migrations in production/CI |
+| `npm run db:studio` | Browse the database in Prisma Studio |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Testing
 
-## Deploy on Vercel
+```bash
+npm test                       # unit + integration (needs Postgres running)
+npx playwright install chromium   # once
+npm run test:e2e               # end-to-end
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+GitHub Actions runs lint, type check, unit/integration and end-to-end tests on every pull request. Details: [`docs/TESTING_STRATEGY.md`](docs/TESTING_STRATEGY.md).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [Product requirements](docs/PRODUCT_REQUIREMENTS.md) | Vision, users, requirements, MVP scope |
+| [System architecture](docs/SYSTEM_ARCHITECTURE.md) | Layers, data flow, AI design |
+| [Database design](docs/DATABASE_DESIGN.md) | Entities, relationships, ownership rules |
+| [User flows](docs/USER_FLOWS.md) | Step-by-step user journeys |
+| [Feature specifications](docs/FEATURE_SPECIFICATIONS.md) | Inputs, validation, errors, acceptance criteria |
+| [API documentation](docs/API_DOCUMENTATION.md) | Server actions and endpoints |
+| [Testing strategy](docs/TESTING_STRATEGY.md) | Test levels and rules |
+| [Development roadmap](docs/DEVELOPMENT_ROADMAP.md) | Phases, backlog, risks, status |
+| [Architecture decisions](docs/ARCHITECTURE_DECISIONS.md) | Why each technical choice was made |
+| [Repository audit](docs/REPOSITORY_AUDIT.md) | Starting state of the repo |
+
+## Contributing workflow
+
+Work on `develop` or a feature branch, open a pull request to `main`. See [`CLAUDE.md`](CLAUDE.md) for project conventions.
