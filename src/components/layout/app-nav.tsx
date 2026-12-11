@@ -15,6 +15,7 @@ import {
   Menu,
   NotebookPen,
   Settings,
+  Wallet,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -37,6 +38,7 @@ const SECTION_ICONS: Record<string, LucideIcon> = {
   journal: NotebookPen,
   history: History,
   settings: Settings,
+  fees: Wallet,
 };
 
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {

@@ -4,7 +4,7 @@ import { Bell, Trash2 } from "lucide-react";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { Badge } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { describeWhen, formatDateTime } from "@/lib/dates";
+import { describeWhen, formatDateOnly, formatDateTime } from "@/lib/dates";
 import { getProfile } from "@/modules/profile/service";
 import { deleteReminderAction, dismissReminderAction, snoozeReminderAction } from "@/modules/reminders/actions";
 import { listDueReminders, listUpcomingReminders, type ReminderView } from "@/modules/reminders/service";
@@ -32,7 +32,11 @@ function ReminderRow({ r, tz, now, due }: { r: ReminderView; tz: string; now: Da
         <p className="mt-0.5 text-xs text-muted-foreground">
           {[
             r.course,
-            r.itemAt ? `${describeWhen(r.itemAt, now, tz)} · ${formatDateTime(r.itemAt, tz)}` : "No date",
+            r.itemAt
+              ? r.kind === "Fee"
+                ? `Due ${formatDateOnly(r.itemAt)}` // a fee is due on a date, not at a time
+                : `${describeWhen(r.itemAt, now, tz)} · ${formatDateTime(r.itemAt, tz)}`
+              : "No date",
             due ? null : `Reminds you ${formatDateTime(r.remindAt, tz)}`,
           ]
             .filter(Boolean)
