@@ -19,6 +19,7 @@ CoursePilot is a Personal Learning Management System (Next.js 16 App Router, Typ
 - `src/server/{env,db,auth,session}.ts` — validated env, Prisma client, Better Auth, `requireUser()`
 - `src/lib/navigation.ts` — app sections and whether each is available or planned
 - `src/app/(app)` signed-in pages, `(auth)` sign-in/up, `(marketing)` landing
+- `docs/DESIGN.md` — design system: palette, theme switching, type, imagery rules
 - `src/app/globals.css` — design tokens (shadcn names: `primary`, `muted-foreground`, `accent`, `card`, ...); never use raw colours in components
 
 ## UI toolkit

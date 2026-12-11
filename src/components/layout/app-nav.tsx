@@ -19,6 +19,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { SECTIONS } from "@/lib/navigation";
+import type { ThemeChoice } from "@/lib/theme";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { useThemeChoice } from "@/components/theme/use-theme-choice";
+import { setThemeAction } from "@/modules/profile/actions";
 
 // Lucide icons per section. Icons are decorative here (the label is always
 // visible), so Lucide's default aria-hidden="true" is what we want.
@@ -50,7 +54,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
               aria-current={active ? "page" : undefined}
               className={`flex items-center justify-between rounded-lg px-3 py-2 text-sm transition-colors ${
                 active
-                  ? "bg-accent font-medium text-primary"
+                  ? "bg-accent font-medium text-accent-foreground"
                   : "text-muted-foreground hover:bg-surface-muted hover:text-foreground"
               }`}
             >
@@ -70,8 +74,9 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 // Desktop: fixed sidebar. Mobile: top bar with a menu button.
-export function AppNav({ footer }: { footer: React.ReactNode }) {
+export function AppNav({ footer, theme }: { footer: React.ReactNode; theme: ThemeChoice }) {
   const [open, setOpen] = useState(false);
+  const [themeChoice, setThemeChoice] = useThemeChoice(theme, setThemeAction);
   return (
     <>
       <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-surface px-3 py-5 md:flex">
@@ -79,12 +84,14 @@ export function AppNav({ footer }: { footer: React.ReactNode }) {
         <nav aria-label="Main" className="mt-6 flex-1">
           <NavLinks />
         </nav>
+        <ThemeToggle value={themeChoice} onChange={setThemeChoice} className="mx-3 mb-4 self-start" />
         {footer}
       </aside>
 
       <div className="sticky top-0 z-20 border-b border-border bg-surface md:hidden">
         <div className="flex items-center justify-between px-4 py-3">
           <Brand />
+          <ThemeToggle value={themeChoice} onChange={setThemeChoice} className="ml-auto mr-2" />
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
@@ -93,7 +100,7 @@ export function AppNav({ footer }: { footer: React.ReactNode }) {
             className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm"
           >
             {open ? <X className="size-4" /> : <Menu className="size-4" />}
-            {open ? "Close" : "Menu"}
+            <span className="max-[399px]:sr-only">{open ? "Close" : "Menu"}</span>
           </button>
         </div>
         {open && (

@@ -37,6 +37,8 @@ Phase 3 depends only on Phase 1, so it could run in parallel with Phase 2. Phase
 | 1.13 | Adopt the user's existing dashboard design, if one exists outside the repo | 1.7 | ⬜ waiting on owner |
 | 1.14 | UI toolkit: shadcn/ui setup, Lucide icons, shadcn token names, design skills (`.claude/skills`) | 1.6 | ✅ |
 | 1.15 | Automated accessibility checks (axe in Playwright) + WCAG 2.2 AA checklist (`ACCESSIBILITY.md`) | 1.6 | ✅ |
+| 1.16 | Visual identity: Slate & Cobalt palette (no purple), designed light + dark themes, Light/Dark/System quick toggle with no flash (`DESIGN.md`, ADR-034) | 1.14 | ✅ |
+| 1.17 | Imagery: onboarding hero, empty-state illustrations, subject tiles, resource previews (rules in `DESIGN.md`) | 1.16 | ⬜ |
 
 **Milestone M1:** a new user can register, sign in, see an honest empty dashboard and edit their profile; CI green.
 
@@ -129,7 +131,7 @@ These came from three social-media lists of common site features. They are ideas
 |---|---|---|
 | Custom 404 page, unique page titles, meta descriptions, favicon, robots.txt + sitemap | Site basics | 1 (1.9) |
 | Skip-to-content link, alt text, colour contrast, mobile-friendly layout, mobile menu | App shell / a11y | 1 (1.6), audited 6.3 |
-| Dark mode toggle | App shell + profile theme | 1 |
+| Dark mode toggle | App shell + profile theme | 1 (quick toggle + no-flash done 2026-12-11, ADR-034) |
 | Password show/hide toggle, form validation, error and success states | Auth forms, every form | 1 onward |
 | Loading states / skeletons, hover states, progress bars | Design system | 1 onward |
 | Confirm modals for destructive actions | Deletes, AI approvals | 2 onward |

@@ -42,3 +42,8 @@ export const UpdateProfileSchema = z.object({
 });
 
 export type UpdateProfileInput = z.infer<typeof UpdateProfileSchema>;
+
+/** The quick theme toggle sends lower-case values; the profile stores upper case. */
+export const SetThemeSchema = z
+  .enum(["light", "dark", "system"], { error: "Please choose a theme." })
+  .transform((v) => v.toUpperCase() as (typeof THEMES)[number]);
