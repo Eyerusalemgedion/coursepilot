@@ -1,14 +1,17 @@
 import "server-only";
 import { db } from "@/server/db";
+import { zonedDateTimeToUtc, toDateOnlyValue } from "@/lib/dates";
 import type { ReminderInput, ReminderTarget } from "./schema";
 
 // In-app reminders (ADR-018). Each reminder points at exactly one of the
-// user's assignments, exams or tasks; the service checks the target is theirs.
+// user's assignments, exams, tasks or fees (O8a); the service checks the
+// target is theirs.
 
 const targetInclude = {
   assignment: { select: { id: true, title: true, dueAt: true, course: { select: { id: true, title: true } } } },
   assessment: { select: { id: true, title: true, scheduledAt: true, course: { select: { id: true, title: true } } } },
   task: { select: { id: true, title: true, dueAt: true } },
+  feeItem: { select: { id: true, label: true, dueDate: true } },
 } as const;
 
 type Row = Awaited<ReturnType<typeof findRows>>[number];
@@ -19,7 +22,7 @@ function findRows(where: object, orderBy: object = { remindAt: "asc" }) {
 export type ReminderView = {
   id: string;
   remindAt: Date;
-  kind: "Assignment" | "Exam or quiz" | "Task";
+  kind: "Assignment" | "Exam or quiz" | "Task" | "Fee";
   title: string;
   /** When the item itself is due or happens, if it has a date. */
   itemAt: Date | null;
@@ -33,6 +36,9 @@ function toView(r: Row): ReminderView {
   }
   if (r.assessment) {
     return { id: r.id, remindAt: r.remindAt, kind: "Exam or quiz", title: r.assessment.title, itemAt: r.assessment.scheduledAt, course: r.assessment.course.title, href: `/academic/assessments/${r.assessment.id}/edit` };
+  }
+  if (r.feeItem) {
+    return { id: r.id, remindAt: r.remindAt, kind: "Fee", title: r.feeItem.label, itemAt: r.feeItem.dueDate, course: null, href: `/fees/${r.feeItem.id}` };
   }
   return { id: r.id, remindAt: r.remindAt, kind: "Task", title: r.task!.title, itemAt: r.task!.dueAt, course: null, href: "/tasks" };
 }
@@ -50,7 +56,11 @@ export async function listUpcomingReminders(userId: string, now: Date) {
   return (await findRows({ userId, dismissedAt: null, remindAt: { gt: now } })).map(toView);
 }
 
-const targetKey = { assignment: "assignmentId", assessment: "assessmentId", task: "taskId" } as const;
+const targetKey = { assignment: "assignmentId", assessment: "assessmentId", task: "taskId", fee: "feeItemId" } as const;
+
+// A fee is due on a date, not at a time. "1 day before" counts back from
+// 09:00 on the due date in the student's time zone.
+export const FEE_DUE_TIME = "09:00";
 
 /** Reminders set on one item, for the panel on that item's page. */
 export async function listRemindersFor(userId: string, target: ReminderTarget, targetId: string) {
@@ -65,6 +75,13 @@ export async function listRemindersFor(userId: string, target: ReminderTarget, t
 async function targetDate(userId: string, target: ReminderTarget, id: string): Promise<Date | null | undefined> {
   if (target === "assignment") return (await db.assignment.findFirst({ where: { id, userId }, select: { dueAt: true } }))?.dueAt;
   if (target === "assessment") return (await db.assessment.findFirst({ where: { id, userId }, select: { scheduledAt: true } }))?.scheduledAt;
+  if (target === "fee") {
+    const fee = await db.feeItem.findFirst({ where: { id, userId }, select: { dueDate: true } });
+    if (!fee) return undefined;
+    if (!fee.dueDate) return null;
+    const tz = (await db.profile.findUnique({ where: { userId }, select: { timezone: true } }))?.timezone ?? "UTC";
+    return zonedDateTimeToUtc(`${toDateOnlyValue(fee.dueDate)}T${FEE_DUE_TIME}`, tz);
+  }
   return (await db.task.findFirst({ where: { id, userId }, select: { dueAt: true } }))?.dueAt;
 }
 

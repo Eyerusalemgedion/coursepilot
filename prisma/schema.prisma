@@ -54,6 +54,8 @@ model User {
   suggestedActions    SuggestedAction[]
   courseChanges       CourseChange[]
   relevanceChanges    AnnouncementRelevanceChange[]
+  feeItems            FeeItem[]
+  feePayments         FeePayment[]
 
   @@map("user")
 }
@@ -180,7 +182,8 @@ model Term {
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
-  courses Course[]
+  courses  Course[]
+  feeItems FeeItem[]
 
   @@index([userId, startDate])
   @@map("term")
@@ -484,7 +487,8 @@ model AcademicYear {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  terms Term[]
+  terms    Term[]
+  feeItems FeeItem[]
 
   @@index([userId, startDate])
   @@index([programId])
@@ -506,6 +510,8 @@ model Reminder {
   assessment   Assessment? @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
   taskId       String?
   task         Task?       @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  feeItemId    String?
+  feeItem      FeeItem?    @relation(fields: [feeItemId], references: [id], onDelete: Cascade)
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
 
@@ -513,7 +519,79 @@ model Reminder {
   @@index([assignmentId])
   @@index([assessmentId])
   @@index([taskId])
+  @@index([feeItemId])
   @@map("reminder")
+}
+
+// ---------------------------------------------------------------------------
+// Fees (Phase 2C O8a, ADR-031): the student's own record of what they owe and
+// what they paid. CoursePilot never moves money and never checks payments with
+// the university. Balance and status are computed from payments, never stored.
+// ---------------------------------------------------------------------------
+
+enum FeeKind {
+  TUITION
+  REGISTRATION
+  EXAM
+  LIBRARY
+  ACCOMMODATION
+  OTHER
+}
+
+enum FeePaymentKind {
+  PAYMENT
+  // A discount, waiver or scholarship that lowers what is owed.
+  DISCOUNT
+  // Money the university gave back.
+  REFUND
+}
+
+model FeeItem {
+  id             String        @id @default(cuid())
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  termId         String?
+  term           Term?         @relation(fields: [termId], references: [id], onDelete: SetNull)
+  academicYearId String?
+  academicYear   AcademicYear? @relation(fields: [academicYearId], references: [id], onDelete: SetNull)
+  label          String
+  kind           FeeKind
+  // > 0 (CHECK in the migration).
+  amount         Decimal       @db.Decimal(12, 2)
+  // ISO 4217 code, e.g. ETB. One currency per fee; never converted.
+  currency       String        @db.Char(3)
+  dueDate        DateTime?     @db.Date
+  note           String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  payments  FeePayment[]
+  reminders Reminder[]
+
+  @@index([userId, dueDate])
+  @@map("fee_item")
+}
+
+model FeePayment {
+  id        String         @id @default(cuid())
+  userId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  feeItemId String
+  feeItem   FeeItem        @relation(fields: [feeItemId], references: [id], onDelete: Cascade)
+  kind      FeePaymentKind
+  // > 0 (CHECK in the migration); the kind says which way it goes.
+  amount    Decimal        @db.Decimal(12, 2)
+  paidOn    DateTime       @db.Date
+  // Free text: bank transfer, Telebirr, cash...
+  method    String?
+  reference String?
+  note      String?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@index([feeItemId])
+  @@index([userId])
+  @@map("fee_payment")
 }
 
 // ---------------------------------------------------------------------------

@@ -135,12 +135,12 @@ Hierarchy: Institution → Program → Academic Year → Term → Course → top
 - ONB-6 (Done for manual setup, O5) Registration and basic academic profile management never depend on the AI service; manual setup is complete on its own (ADR-028).
 
 ### M. Fees (`FEE`) — approved 2026-12-11, personal record-keeping only, no payment gateway
-- FEE-1 Record tuition and other academic fees (kind, amount, currency, term, due date).
-- FEE-2 Record payments, discounts/scholarships and refunds with dates, method and reference; payment history per fee.
-- FEE-3 Outstanding balance and status are calculated, never stored; totals per currency, no conversion.
-- FEE-4 Fee due dates on the calendar and deadlines page, with optional reminders.
+- FEE-1 Record tuition and other academic fees (kind, amount, currency, term, due date). **Done (O8a).**
+- FEE-2 Record payments, discounts/scholarships and refunds with dates, method and reference; payment history per fee. **Done (O8a).**
+- FEE-3 Outstanding balance and status are calculated, never stored; totals per currency, no conversion. **Done (O8a).**
+- FEE-4 Fee due dates on the calendar and deadlines page, with optional reminders. **Done (O8a).**
 - FEE-5 Attach receipt files to payments, stored privately (built right after the ledger, with the file storage layer, ADR-033).
-- FEE-6 Never claim that a payment is verified with the university; the UI says it is the student's own record.
+- FEE-6 Never claim that a payment is verified with the university; the UI says it is the student's own record. **Done (O8a).**
 
 ### Dashboard (`DASH`)
 - DASH-1 Welcome message, Quick Capture, Record Learning.

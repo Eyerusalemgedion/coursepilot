@@ -27,7 +27,7 @@ export const DATA_WE_COLLECT: DataEntry[] = [
     what: "What you add",
     why: "To organize it for you. That is the whole point of the app.",
     detail:
-      "Institutions, programs, terms, courses, assignments, exams and results, tasks, reminders, announcements with how CoursePilot sorted them and your corrections, and your profile settings (display name, time zone, theme). Only you can see them.",
+      "Institutions, programs, terms, courses, assignments, exams and results, tasks, reminders, fees and payments you record, announcements with how CoursePilot sorted them and your corrections, and your profile settings (display name, time zone, theme). Only you can see them.",
   },
   {
     what: "Sources you connect, if you choose to",

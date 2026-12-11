@@ -193,6 +193,7 @@ Each decision is short: context, the choice, alternatives, and why. New decision
 - **Date:** 2026-12-11 · **Status:** Accepted (owner decision 2)
 - **Decision:** `FeeItem` (what is owed: kind, amount, ISO currency, optional term/year and due date) and `FeePayment` (`PAYMENT`/`DISCOUNT`/`REFUND`, amount > 0, date, method, reference). Balance and status (Paid, Partly paid, Unpaid, Overdue, In credit) are computed on read, never stored. One currency per fee, no conversion; totals per currency. Due dates show on the calendar and deadlines and can have reminders (`Reminder.feeItemId`). CoursePilot never moves money, never claims a payment is verified, and leaves fee data out of AI context unless the student asks about fees.
 - **Why:** Same reasoning as "grade so far" (ADR-014): a derived number can't drift from its records. A gateway would bring payment regulation and liability that a personal record doesn't need.
+- **As built (O8a):** Sums are done in integer cents (`toCents`), never floating point. The database enforces amount > 0, a 3-letter upper-case currency, and "exactly one target" on reminders (now four targets). Fee reminders count back from 09:00 on the due date in the student's time zone, because a fee has a date but no time. Removing a payment is allowed (a typo should be fixable); the balance is simply recalculated.
 
 ## ADR-032 The Inbox recalculates relevance automatically when the academic profile changes, and explains each change
 - **Date:** 2026-12-11 · **Status:** Accepted (owner decision 6)
