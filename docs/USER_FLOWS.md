@@ -97,13 +97,13 @@ sequenceDiagram
 - Data → "Export my data" downloads JSON (Phase 6).
 - Data → "Delete account": type email to confirm → all data deleted → signed out.
 
-## 10. Learning about CoursePilot before signing up (Phase 2C, proposed)
+## 10. Learning about CoursePilot before signing up (Phase 2C)
 
 1. Landing page: headline, what it does, features each marked Available or Coming soon, how the AI works, what is collected and why.
 2. "What we collect" links to `/privacy` (plain language).
 3. "Create your free account" → sign-up form, with one line about stored data → dashboard. No onboarding wall.
 
-## 11. Setting up studies (Phase 2C, proposed)
+## 11. Setting up studies (Phase 2C)
 
 ```mermaid
 flowchart TD
@@ -119,17 +119,26 @@ flowchart TD
 
 Each step saves on Continue. The card's checklist comes from real data, so it resumes at the first empty step. Later, AI can fill the review table from a PDF or photo, but only with values it can quote.
 
-## 12. Adding and dropping a course (Phase 2C, proposed)
+## 12. Adding and dropping a course (Phase 2C)
 
 1. Course page → **Drop course** → choose the drop date, optional note.
 2. The dialog lists what stays (open assignments, exams, reminders) and says their reminders will be dismissed and they leave upcoming lists.
 3. Confirm → status Dropped, a history entry is written, the Inbox re-sorts recent announcements; nothing is deleted.
 4. **Re-add** reverses it with a new history entry. **Course history** shows every term's courses and their changes.
+5. **Delete** (Danger zone, separate from Drop): the dialog lists everything that will be permanently removed, and the button stays disabled until the course name is typed. Journal entries and notes are kept and unlinked.
 
-## 13. Recording a fee and a payment (Phase 2C, proposed)
+## 13. Recording a fee and a payment (Phase 2C)
 
 1. Academic → Fees → **Add fee**: label, kind, amount + currency, term, due date.
 2. The fee shows "Unpaid · due 15 Feb" and appears on the calendar; optional reminder.
 3. **Record payment**: amount, date, method, reference → status becomes Partly paid or Paid, balance recalculated.
-4. The page always says this is the student's own record; CoursePilot doesn't check payments with the university.
+4. **Attach receipt** (after O8b): PDF or image, stored privately; opened only by its owner.
+5. The page always says this is the student's own record; CoursePilot doesn't check payments with the university and doesn't take payments.
+
+## 14. Inbox after a profile change (Phase 2C)
+
+1. The student drops CS201 (or edits their program, year, term or institution). The save finishes first.
+2. In the background, CoursePilot re-matches all their announcements, changing only decisions it made itself.
+3. Next Inbox visit: "4 announcements were re-sorted after your course change. See what changed."
+4. Each moved announcement shows the change and why ("Moved from For me to Not for you on 11 Dec: mentions CS201, which you dropped on 3 Oct"). Read and saved marks are unchanged; nothing disappears: Not for you items stay under All and in search, and the student can move any item back.
 
