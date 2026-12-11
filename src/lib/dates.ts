@@ -103,3 +103,31 @@ export function describeDue(due: Date, now: Date, timeZone: string): string {
   if (days === 1) return "Due tomorrow";
   return `Due in ${days} days`;
 }
+
+/** "Today", "Tomorrow", "In 5 days", "3 days ago": for scheduled events like exams. */
+export function describeWhen(at: Date, now: Date, timeZone: string): string {
+  const days = daysUntil(at, now, timeZone);
+  if (days === 0) return "Today";
+  if (days === 1) return "Tomorrow";
+  if (days === -1) return "Yesterday";
+  return days > 1 ? `In ${days} days` : `${-days} days ago`;
+}
+
+/**
+ * "15 December 2026, 23:59" (or "15 December 2026" without a time) in
+ * `timeZone`. Connectors write dates this way into inbox text because the
+ * inbox rules read it as a stated date and time.
+ */
+export function formatStatedDate(instant: Date, timeZone: string, withTime = true): string {
+  const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone }).format(instant);
+  if (!withTime) return date;
+  const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }).format(instant);
+  return `${date}, ${time}`;
+}
+
+/** The calendar date it is now in `timeZone`, as a Date at UTC midnight (comparable with DATE columns). */
+export function todayDateOnly(now: Date, timeZone: string): Date {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  return new Date(Date.UTC(get("year"), get("month") - 1, get("day")));
+}

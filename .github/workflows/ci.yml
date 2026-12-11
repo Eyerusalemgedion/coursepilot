@@ -25,6 +25,18 @@ jobs:
       # CI-only placeholder secret; real secrets live in the hosting provider.
       BETTER_AUTH_SECRET: ci-only-secret-ci-only-secret-ci-only-secret
       BETTER_AUTH_URL: http://localhost:3100
+      # Fake Telegram settings so the bot's webhook can be tested end to end.
+      # Tests never call Telegram; the bot answers in the webhook response.
+      TELEGRAM_BOT_TOKEN: "123456789:ci-only-fake-token-ci-only-fake-token"
+      TELEGRAM_BOT_USERNAME: CoursePilotCiBot
+      TELEGRAM_WEBHOOK_SECRET: ci-only-webhook-secret-ci-only-webhook-secret
+      # Lets the end-to-end test serve a Moodle-style calendar from localhost.
+      # Never set this on a public server.
+      INTEGRATIONS_ALLOW_PRIVATE_URLS: "true"
+      # Fake Google client; the end-to-end test runs a fake Google at this address.
+      GOOGLE_CLIENT_ID: ci-only.apps.googleusercontent.com
+      GOOGLE_CLIENT_SECRET: ci-only-google-secret
+      GOOGLE_API_BASE_FOR_TESTS: http://127.0.0.1:3199
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

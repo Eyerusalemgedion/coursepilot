@@ -57,6 +57,9 @@ Hierarchy: Institution → Program → Academic Year → Term → Course → top
 - ACAD-4 Link resources, notes, topics and activities to courses.
 - ACAD-5 Assignments, examinations, academic events.
 - ACAD-6 (Later) multiple concurrent affiliations.
+- ACAD-7 Search for an institution among the student's own entries and a small, hand-curated directory that can grow; pick one or type a new one; optional uploaded logo (later). See `ONBOARDING_AND_ACADEMIC_RECORDS.md` §4.2.
+- ACAD-8 (Done, O2) Batch/cohort on a program; the current term is worked out from term dates.
+- ACAD-9 (Done, O3) Course registration history: record when a course was added, dropped, re-added or changed. Drop = no longer enrolled; it keeps every linked record (completed work, results, notes, learning activities) and only hides open items from upcoming lists. Delete = permanent, only after an explicit destructive confirmation. §4.4.
 
 ### C. Independent Learning Hub (`LEARN`)
 - LEARN-1 Create/edit Learning Spaces (e.g. Web Development, English).
@@ -113,6 +116,32 @@ Hierarchy: Institution → Program → Academic Year → Term → Course → top
 - AI-5 Important answers cite the underlying records.
 - AI-6 User-configurable autonomy level.
 
+### K. Academic Inbox (`INBOX`) — proposed, see `ACADEMIC_INBOX.md`
+- INBOX-1 Collect announcements only from sources the student explicitly authorizes (forwarding, OAuth, or an admin-added bot); never read private groups or accounts secretly.
+- INBOX-2 Keep the original message and link unchanged next to CoursePilot's interpretation; mark each extracted fact as stated (with quote) or inferred.
+- INBOX-3 Match announcements to the student's institution, program, year and courses, show the reason, and put uncertain items in "Needs review" instead of hiding them.
+- INBOX-4 Students can correct classifications and mark items relevant / not relevant; corrections are kept.
+- INBOX-5 Suggest tasks, calendar entries, deadline changes (showing old vs new) and library items; nothing is created or changed without confirmation.
+- INBOX-6 Attachments are stored once (deduplicated), linked to the source, and never summarized unless their content was actually retrieved.
+- INBOX-7 Settings show each source's real status, permissions, included channels/courses, last successful sync, manual sync and disconnect.
+- INBOX-8 Also match on institution, faculty, batch/cohort and term; a dropped course is given as a reason. Recalculate relevance automatically when institution, program, academic year, term or courses change: keep originals and read/saved states, keep the student's own corrections, explain each change, keep uncertain items reachable, never delete history (ADR-032). `ONBOARDING_AND_ACADEMIC_RECORDS.md` §4.6.
+
+### L. Onboarding and introduction (`ONB`) — approved 2026-12-11, see `ONBOARDING_AND_ACADEMIC_RECORDS.md`
+- ONB-1 (Done, O1) Before sign-up, the landing page explains what CoursePilot does, its features (marked Available / Coming soon from the same list the app uses), how the AI works, and what data is collected and why; a plain-language `/privacy` page.
+- ONB-2 No forced onboarding: sign-up lands on the dashboard; a dismissible "Set up your studies" card links to a guided setup.
+- ONB-3 Guided setup (institution, program, current term, courses): every step optional, saved as you go, resumable, editable later.
+- ONB-4 "Paste your course list": codes and titles found by rules, shown with their source line, confirmed before saving.
+- ONB-5 (Later) AI-assisted setup from text, PDF or photo; every value must quote its source and the server rejects values whose quote isn't in the input. AI never fills a missing field.
+- ONB-6 Registration and basic academic profile management never depend on the AI service; manual setup is complete on its own (ADR-028).
+
+### M. Fees (`FEE`) — approved 2026-12-11, personal record-keeping only, no payment gateway
+- FEE-1 Record tuition and other academic fees (kind, amount, currency, term, due date).
+- FEE-2 Record payments, discounts/scholarships and refunds with dates, method and reference; payment history per fee.
+- FEE-3 Outstanding balance and status are calculated, never stored; totals per currency, no conversion.
+- FEE-4 Fee due dates on the calendar and deadlines page, with optional reminders.
+- FEE-5 Attach receipt files to payments, stored privately (built right after the ledger, with the file storage layer, ADR-033).
+- FEE-6 Never claim that a payment is verified with the university; the UI says it is the student's own record.
+
 ### Dashboard (`DASH`)
 - DASH-1 Welcome message, Quick Capture, Record Learning.
 - DASH-2 Academic overview: active courses, pending assignments, upcoming exams, calendar, deadlines, course progress.
@@ -136,7 +165,11 @@ Hierarchy: Institution → Program → Academic Year → Term → Course → top
 
 **In:** Phases 1–5 of `DEVELOPMENT_ROADMAP.md` (auth, profile, dashboard, Academic Hub, tasks/calendar, Learning Spaces, Library with file+URL capture, Journal, notes, timeline + topic history, search, basic AI with approvals) and Phase 6 hardening.
 
-**Out (postponed):** offline support, visual knowledge graph, automatic external integrations (LMS, Google Calendar), institutional admin portals, advanced AI autonomy, mobile apps, multi-affiliation UI.
+**Academic Inbox (proposed 2026-12-11):** if approved, Phase 2B brings source integrations into scope, one optional connector at a time, starting with paste and Telegram forwarding (`ACADEMIC_INBOX.md` §8).
+
+**Onboarding, academic records and fees (approved 2026-12-11):** Phase 2C adds ONB-1 to ONB-4 and ONB-6, ACAD-7 (without logos) to ACAD-9, INBOX-8, and FEE-1 to FEE-6 (ledger first, then receipts) to the MVP; logos and AI-assisted setup (ONB-5) come later (`ONBOARDING_AND_ACADEMIC_RECORDS.md` §3).
+
+**Out (postponed):** offline support, visual knowledge graph, calendar sync to Google Calendar, automatic LMS integrations beyond the Academic Inbox plan, institutional admin portals, advanced AI autonomy, mobile apps, multi-affiliation UI.
 
 ## 7. Future features
 Offline/PWA mode, knowledge graph, spaced-repetition review, LMS and calendar sync, sharing a public learning portfolio, collaborative study groups, verified institution directory.

@@ -1,17 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Pencil, Trash2 } from "lucide-react";
+import { History, Pencil } from "lucide-react";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { Badge, Card } from "@/components/ui/card";
-import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { EmptyState } from "@/components/ui/empty-state";
+import { describeChange } from "@/lib/course-history";
+import { formatDateOnly, todayDateOnly, toDateOnlyValue } from "@/lib/dates";
+import { courseGradeSummary } from "@/lib/grades";
+import { AssessmentForm } from "@/modules/assessments/assessment-form";
+import { AssessmentList } from "@/modules/assessments/assessment-list";
 import { AssignmentForm } from "@/modules/assignments/assignment-form";
 import { AssignmentList } from "@/modules/assignments/assignment-list";
-import { deleteCourseAction } from "@/modules/courses/actions";
+import { DeleteCourseForm, DropCourseForm, ReaddCourseForm } from "@/modules/courses/course-status-forms";
 import { COURSE_STATUS_LABELS } from "@/modules/courses/schema";
-import { getCourse } from "@/modules/courses/service";
+import { getCourse, getDropImpact } from "@/modules/courses/service";
 import { getProfile } from "@/modules/profile/service";
 import { requireUser } from "@/server/session";
 
@@ -24,14 +28,19 @@ export async function generateMetadata({ params }: PageProps<"/academic/courses/
 export default async function CoursePage({ params }: PageProps<"/academic/courses/[courseId]">) {
   const user = await requireUser();
   const { courseId } = await params;
-  const [course, profile] = await Promise.all([getCourse(user.id, courseId), getProfile(user.id)]);
+  const [course, profile, impact] = await Promise.all([getCourse(user.id, courseId), getProfile(user.id), getDropImpact(user.id, courseId)]);
   // Another user's course looks exactly like one that doesn't exist.
-  if (!course) notFound();
+  if (!course || !impact) notFound();
 
   const now = new Date();
+  const today = toDateOnlyValue(todayDateOnly(now, profile.timezone));
+  const dropped = course.status === "DROPPED" ? course.changes.find((c) => c.kind === "DROPPED") : undefined;
   const pending = course.assignments.filter((a) => a.status !== "SUBMITTED");
   const submitted = course.assignments.filter((a) => a.status === "SUBMITTED");
   const returnTo = `/academic/courses/${course.id}`;
+  const grade = courseGradeSummary(
+    course.assessments.map((a) => ({ weight: a.weight, score: a.result?.score ?? null, maxScore: a.result?.maxScore ?? null })),
+  );
 
   return (
     <div className="space-y-8">
@@ -55,18 +64,63 @@ export default async function CoursePage({ params }: PageProps<"/academic/course
               <Pencil className="size-4" />
               Edit course
             </Link>
-            <ConfirmSubmit
-              action={deleteCourseAction}
-              fields={{ id: course.id }}
-              confirmMessage={`Delete "${course.title}" and all of its assignments? This cannot be undone.`}
-              className={`${buttonStyles.secondary} hover:text-danger`}
-            >
-              <Trash2 className="size-4" />
-              Delete
-            </ConfirmSubmit>
+            <Link href="/academic/courses/history" className={buttonStyles.ghost}>
+              <History className="size-4" />
+              Course history
+            </Link>
           </div>
         </header>
       </div>
+
+      {course.status === "DROPPED" && (
+        <section aria-labelledby="dropped-heading" className="rounded-xl border border-border bg-surface p-5">
+          <h2 id="dropped-heading" className="text-sm font-semibold">
+            {dropped ? `You dropped this course on ${formatDateOnly(dropped.effectiveOn)}` : "You dropped this course"}
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Everything below is kept. Its open items don&apos;t appear in your deadlines, dashboard or calendar.
+            {dropped?.note ? ` Your note: ${dropped.note}` : ""}
+          </p>
+          <details className="mt-3">
+            <summary className="cursor-pointer text-sm font-medium">Add this course again</summary>
+            <div className="mt-3">
+              <ReaddCourseForm courseId={course.id} today={today} />
+            </div>
+          </details>
+        </section>
+      )}
+
+      <section aria-labelledby="grade-heading" className="rounded-xl border border-border bg-surface p-5">
+        <h2 id="grade-heading" className="text-sm font-semibold">Grade so far</h2>
+        {grade ? (
+          <>
+            <p className="mt-1 text-3xl font-semibold tabular-nums">{grade.percent}%</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {grade.basis === "weighted"
+                ? `Weighted average of ${grade.counted} result${grade.counted === 1 ? "" : "s"} covering ${grade.weightCovered}% of the course.`
+                : `Plain average of ${grade.counted} result${grade.counted === 1 ? "" : "s"}. Add a weight to every marked exam or quiz to get a weighted grade.`}{" "}
+              Only exam and quiz results you entered with a score are counted.
+            </p>
+          </>
+        ) : (
+          <p className="mt-1 text-sm text-muted-foreground">No marks yet. Enter a result on an exam or quiz below to see your grade so far.</p>
+        )}
+      </section>
+
+      <section aria-labelledby="assessments-heading" className="space-y-3">
+        <h2 id="assessments-heading" className="text-lg font-semibold">Exams and quizzes</h2>
+        {course.assessments.length === 0 ? (
+          <EmptyState message="No exams or quizzes yet. Add one below, then enter your result when you get it back." />
+        ) : (
+          <AssessmentList assessments={course.assessments} timeZone={profile.timezone} now={now} editable />
+        )}
+        <Card title="Add an exam or quiz">
+          <AssessmentForm
+            timeZone={profile.timezone}
+            initial={{ courseId: course.id, title: "", kind: "EXAM", scheduledAt: "", location: "", weight: "" }}
+          />
+        </Card>
+      </section>
 
       <section aria-labelledby="assignments-heading" className="space-y-3">
         <h2 id="assignments-heading" className="text-lg font-semibold">Assignments</h2>
@@ -89,6 +143,44 @@ export default async function CoursePage({ params }: PageProps<"/academic/course
             initial={{ courseId: course.id, title: "", description: "", dueAt: "", status: "NOT_STARTED", weight: "" }}
           />
         </Card>
+      </section>
+
+      <section aria-labelledby="history-heading" className="space-y-3">
+        <h2 id="history-heading" className="text-lg font-semibold">History</h2>
+        {course.changes.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No changes recorded yet.</p>
+        ) : (
+          <ol className="space-y-2 rounded-xl border border-border bg-surface p-4 text-sm">
+            {course.changes.map((c) => (
+              <li key={c.id} className="flex flex-col gap-0.5 sm:flex-row sm:gap-4">
+                <span className="shrink-0 tabular-nums text-muted-foreground sm:w-28">{formatDateOnly(c.effectiveOn)}</span>
+                <span>
+                  {describeChange(c)}
+                  {c.note && <span className="text-muted-foreground">: {c.note}</span>}
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+
+      {course.status !== "DROPPED" && (
+        <section aria-labelledby="drop-heading" className="rounded-xl border border-border bg-surface p-5">
+          <h2 id="drop-heading" className="text-sm font-semibold">Drop this course</h2>
+          <div className="mt-3">
+            <DropCourseForm courseId={course.id} today={today} impact={impact} />
+          </div>
+        </section>
+      )}
+
+      <section aria-labelledby="danger-heading" className="rounded-xl border border-danger/40 bg-surface p-5">
+        <h2 id="danger-heading" className="text-sm font-semibold text-danger">Danger zone</h2>
+        <details className="mt-3">
+          <summary className="cursor-pointer text-sm font-medium">Delete this course permanently</summary>
+          <div className="mt-3">
+            <DeleteCourseForm courseId={course.id} title={course.title} />
+          </div>
+        </details>
       </section>
     </div>
   );

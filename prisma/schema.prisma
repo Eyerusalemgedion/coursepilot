@@ -1,6 +1,7 @@
 // CoursePilot database schema.
 // Design and rules: docs/DATABASE_DESIGN.md
-// Phase 1: identity + profile. Phase 2 (in progress): terms, courses, assignments.
+// Phase 1: identity + profile. Phase 2 (in progress): terms, courses, assignments,
+// assessments and results.
 // Later phases add tables with new migrations.
 
 generator client {
@@ -18,21 +19,40 @@ datasource db {
 // ---------------------------------------------------------------------------
 
 model User {
-  id            String    @id @default(cuid())
+  id            String   @id @default(cuid())
   name          String
-  email         String    @unique
-  emailVerified Boolean   @default(false)
+  email         String   @unique
+  emailVerified Boolean  @default(false)
   image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   sessions Session[]
   accounts Account[]
   profile  Profile?
 
-  terms       Term[]
-  courses     Course[]
-  assignments Assignment[]
+  terms               Term[]
+  courses             Course[]
+  assignments         Assignment[]
+  assessments         Assessment[]
+  assessmentResults   AssessmentResult[]
+  tasks               Task[]
+  institutions        Institution[]
+  programs            Program[]
+  academicYears       AcademicYear[]
+  reminders           Reminder[]
+  sourceMessages      SourceMessage[]
+  announcements       Announcement[]
+  announcementFacts   AnnouncementFact[]
+  announcementCourses AnnouncementCourse[]
+  telegramLink        TelegramLink?
+  telegramLinkCode    TelegramLinkCode?
+  calendarFeeds       CalendarFeed[]
+  googleConnection    GoogleConnection?
+  googleOAuthStates   GoogleOAuthState[]
+  classroomCourses    ClassroomCourse[]
+  suggestedActions    SuggestedAction[]
+  courseChanges       CourseChange[]
 
   @@map("user")
 }
@@ -142,19 +162,22 @@ enum TermType {
   OTHER
 }
 
-// A semester (or trimester/quarter). For now a Term belongs directly to the
-// user; Institution -> Program -> AcademicYear parents come later (ADR-013).
+// A semester (or trimester/quarter). It belongs to the user and may sit under
+// an AcademicYear (ADR-013, ADR-016).
 model Term {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name      String
-  type      TermType @default(SEMESTER)
+  id             String        @id @default(cuid())
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Optional parent (ADR-016). Deleting the year keeps the term.
+  academicYearId String?
+  academicYear   AcademicYear? @relation(fields: [academicYearId], references: [id], onDelete: SetNull)
+  name           String
+  type           TermType      @default(SEMESTER)
   // Calendar dates without a time, so they don't shift between time zones.
-  startDate DateTime @db.Date
-  endDate   DateTime @db.Date
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  startDate      DateTime      @db.Date
+  endDate        DateTime      @db.Date
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
   courses Course[]
 
@@ -186,11 +209,48 @@ model Course {
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 
-  assignments Assignment[]
+  assignments       Assignment[]
+  assessments       Assessment[]
+  tasks             Task[]
+  announcementLinks AnnouncementCourse[]
+  classroomCourses  ClassroomCourse[]
+  changes           CourseChange[]
 
   @@index([userId, status])
   @@index([termId])
   @@map("course")
+}
+
+enum CourseChangeKind {
+  ADDED
+  DROPPED
+  READDED
+  COMPLETED
+  STATUS_CHANGED
+  DETAILS_CHANGED
+}
+
+// Append-only history of a course's registration (ADR-029): when it was
+// added, dropped, re-added or completed, and edits to its title, code,
+// credits or term. Deleting the course deletes its history; dropping keeps it.
+model CourseChange {
+  id          String           @id @default(cuid())
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId    String
+  course      Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  kind        CourseChangeKind
+  // When it happened at university (the student can set it), not when it was recorded.
+  effectiveOn DateTime         @db.Date
+  fromStatus  CourseStatus?
+  toStatus    CourseStatus?
+  // For DETAILS_CHANGED: { field: [old, new] } with display values.
+  details     Json?
+  note        String?
+  createdAt   DateTime         @default(now())
+
+  @@index([userId, courseId, effectiveOn])
+  @@map("course_change")
 }
 
 enum AssignmentStatus {
@@ -212,10 +272,522 @@ model Assignment {
   status      AssignmentStatus @default(NOT_STARTED)
   // Share of the course grade, in percent (0-100).
   weight      Decimal?         @db.Decimal(5, 2)
+  reminders   Reminder[]
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
 
   @@index([userId, dueAt])
   @@index([courseId])
   @@map("assignment")
+}
+
+// Who created a record. Results must be USER: the AI may never create a grade
+// (docs/DATABASE_DESIGN.md). The enum exists now so Phase 5 needs no migration
+// on this table.
+enum Origin {
+  USER
+  AI
+}
+
+enum AssessmentKind {
+  EXAM
+  QUIZ
+  PROJECT
+  OTHER
+}
+
+// An exam, quiz or graded project with a date. Assignments are "work you hand
+// in by a deadline"; assessments are "something scheduled that gets a mark".
+model Assessment {
+  id          String         @id @default(cuid())
+  userId      String
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId    String
+  course      Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title       String
+  kind        AssessmentKind @default(EXAM)
+  // A real instant (UTC), entered in the user's profile time zone.
+  scheduledAt DateTime?
+  location    String?
+  // Share of the course grade, in percent (0-100).
+  weight      Decimal?       @db.Decimal(5, 2)
+  reminders   Reminder[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  result AssessmentResult?
+
+  @@index([userId, scheduledAt])
+  @@index([courseId])
+  @@map("assessment")
+}
+
+// The mark the user received. One per assessment, always entered by the user.
+model AssessmentResult {
+  id           String     @id @default(cuid())
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assessmentId String     @unique
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  score        Decimal?   @db.Decimal(7, 2)
+  maxScore     Decimal?   @db.Decimal(7, 2)
+  // A letter or label from the institution ("A-", "Pass"), if it uses one.
+  grade        String?
+  feedback     String?
+  origin       Origin     @default(USER)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([userId])
+  @@map("assessment_result")
+}
+
+enum TaskKind {
+  TASK
+  STUDY_SESSION
+  EVENT
+}
+
+// Personal planning: to-dos, study sessions and other events. The calendar is
+// a view over Tasks, Assignments, Assessments and Term dates.
+model Task {
+  id              String     @id @default(cuid())
+  userId          String
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title           String
+  notes           String?
+  kind            TaskKind   @default(TASK)
+  // For a TASK: when it is due. For a STUDY_SESSION or EVENT: when it starts.
+  // UTC instant, entered in the user's profile time zone.
+  dueAt           DateTime?
+  // Only meaningful for sessions and events.
+  durationMinutes Int?
+  completedAt     DateTime?
+  // Optional link to one of the user's courses. Deleting the course keeps the task.
+  courseId        String?
+  course          Course?    @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  reminders       Reminder[]
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  @@index([userId, dueAt])
+  @@index([userId, completedAt])
+  @@index([courseId])
+  @@map("task")
+}
+
+// ---------------------------------------------------------------------------
+// Where and what the student studies (ADR-016). All parents are optional for
+// courses and terms, so a student can start with just courses.
+// The Academic Inbox will read these to decide which announcements are relevant.
+// ---------------------------------------------------------------------------
+
+// Typed in by the student. `verified` is reserved for a future admin-curated
+// directory and is never set from a user form.
+model Institution {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  shortName String?
+  country   String?
+  website   String?
+  verified  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  programs Program[]
+
+  @@index([userId])
+  @@map("institution")
+}
+
+enum ProgramStatus {
+  ACTIVE
+  PAUSED
+  COMPLETED
+  WITHDRAWN
+}
+
+model Program {
+  id              String        @id @default(cuid())
+  userId          String
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  institutionId   String
+  institution     Institution   @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  // e.g. "Computer Science"
+  name            String
+  // e.g. "BSc", "Diploma"
+  degreeType      String?
+  faculty         String?
+  department      String?
+  // The year of study the student is in now (1 = first year).
+  yearOfStudy     Int?
+  // Batch, cohort or section as the university writes it ("2023 batch",
+  // "Batch 14", "Section B"). Free text; never converted between calendars.
+  cohort          String?
+  status          ProgramStatus @default(ACTIVE)
+  startDate       DateTime?     @db.Date
+  expectedEndDate DateTime?     @db.Date
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  academicYears AcademicYear[]
+
+  @@index([userId, status])
+  @@index([institutionId])
+  @@map("program")
+}
+
+// One academic year of a program, e.g. "2026/27", which was year 4 of study.
+model AcademicYear {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  programId   String
+  program     Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  label       String
+  yearOfStudy Int?
+  startDate   DateTime @db.Date
+  endDate     DateTime @db.Date
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  terms Term[]
+
+  @@index([userId, startDate])
+  @@index([programId])
+  @@map("academic_year")
+}
+
+// An in-app reminder about one assignment, exam or task (exactly one of the
+// three ids is set; enforced by a CHECK constraint in the migration and by the
+// service). Shown when the user opens CoursePilot; no email or push yet (ADR-018).
+model Reminder {
+  id           String      @id @default(cuid())
+  userId       String
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  remindAt     DateTime
+  dismissedAt  DateTime?
+  assignmentId String?
+  assignment   Assignment? @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  assessmentId String?
+  assessment   Assessment? @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  taskId       String?
+  task         Task?       @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([userId, dismissedAt, remindAt])
+  @@index([assignmentId])
+  @@index([assessmentId])
+  @@index([taskId])
+  @@map("reminder")
+}
+
+// ---------------------------------------------------------------------------
+// Academic Inbox (Phase 2B, docs/ACADEMIC_INBOX.md, ADR-020/022).
+// SourceMessage is the original exactly as received and is never edited.
+// Announcement is the student's inbox item. What CoursePilot worked out from
+// the text lives in AnnouncementFact rows, each marked STATED (with the exact
+// quote) or INFERRED, so the original and the interpretation stay apart.
+// ---------------------------------------------------------------------------
+
+// Where a message came from. Only MANUAL (pasted by the student) exists so far;
+// connectors add values with their own migrations.
+enum SourceKind {
+  MANUAL
+  // Forwarded or sent to the CoursePilot Telegram bot in a private chat.
+  TELEGRAM_FORWARD
+  // An event from a calendar link the student added (e.g. Moodle's calendar export).
+  CALENDAR_FEED
+  // An announcement or piece of coursework from a Google Classroom course.
+  GOOGLE_CLASSROOM
+}
+
+enum InboxCategory {
+  GENERAL
+  DEPARTMENT
+  COURSE
+  ASSIGNMENT
+  EXAMINATION
+  TIMETABLE
+  MATERIAL
+  ADMINISTRATIVE
+  EVENT
+  DEADLINE
+}
+
+enum Relevance {
+  RELEVANT
+  NOT_RELEVANT
+  NEEDS_REVIEW
+}
+
+// Who made a decision: CoursePilot's rules, or the student.
+enum DecidedBy {
+  SYSTEM
+  USER
+}
+
+enum FactName {
+  COURSE_CODE
+  AUDIENCE
+  YEAR_OF_STUDY
+  DATE
+  // The keyword the category guess was based on (always INFERRED).
+  CATEGORY
+}
+
+enum FactProvenance {
+  STATED
+  INFERRED
+  USER
+}
+
+model SourceMessage {
+  id             String       @id @default(cuid())
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind           SourceKind
+  // Where the student says it came from, e.g. "CS department Telegram channel".
+  sourceLabel    String?
+  originalUrl    String?
+  text           String
+  // When it was published, if known. Pasted messages: entered by the student.
+  postedAt       DateTime?
+  receivedAt     DateTime     @default(now())
+  // The message's ID at its source, e.g. "channel:-100123:42" for a Telegram
+  // channel post. With the unique index below, receiving it again is a no-op.
+  externalId     String?
+  // Attachments seen at the source (name, type, size). Files are not
+  // downloaded yet; see docs/ACADEMIC_INBOX.md.
+  attachments    Json?
+  // sha256 of the normalized text, to spot the same notice added twice.
+  contentHash    String
+  announcementId String
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+
+  @@unique([userId, kind, externalId])
+  @@index([userId, contentHash])
+  @@index([announcementId])
+  @@map("source_message")
+}
+
+model Announcement {
+  id               String        @id @default(cuid())
+  userId           String
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // The first line of the original text, shortened. Not generated.
+  title            String
+  category         InboxCategory @default(GENERAL)
+  categorySetBy    DecidedBy     @default(SYSTEM)
+  relevance        Relevance     @default(NEEDS_REVIEW)
+  relevanceSetBy   DecidedBy     @default(SYSTEM)
+  // Why CoursePilot decided `relevance`: a list of { kind, text } (see lib/inbox/match.ts).
+  relevanceReasons Json          @default("[]")
+  // The date it was posted (or added, if unknown), stored as UTC midnight and shown without a time.
+  publishedAt      DateTime
+  readAt           DateTime?
+  savedAt          DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  messages    SourceMessage[]
+  facts       AnnouncementFact[]
+  courses     AnnouncementCourse[]
+  suggestions SuggestedAction[]
+
+  @@index([userId, relevance, publishedAt(sort: Desc)])
+  @@index([userId, savedAt])
+  @@index([userId, readAt])
+  @@map("announcement")
+}
+
+model AnnouncementFact {
+  id             String         @id @default(cuid())
+  userId         String
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  announcementId String
+  announcement   Announcement   @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  name           FactName
+  value          String
+  provenance     FactProvenance
+  // The exact words in the original text this fact came from.
+  evidence       String?
+  // What produced it, e.g. "rules@1". AI extractors will add "ai:<model>".
+  extractor      String
+  createdAt      DateTime       @default(now())
+
+  @@index([announcementId])
+  @@index([userId])
+  @@map("announcement_fact")
+}
+
+model AnnouncementCourse {
+  id             String       @id @default(cuid())
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  announcementId String
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  courseId       String
+  course         Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  // Shown to the student, e.g. "Mentions CS401, your course Algorithms".
+  reason         String
+  setBy          DecidedBy
+  createdAt      DateTime     @default(now())
+
+  @@unique([announcementId, courseId])
+  @@index([userId])
+  @@index([courseId])
+  @@map("announcement_course")
+}
+
+// The student's Telegram account, linked by sending the bot a one-time code
+// (/start <code>). One Telegram account can be linked to one CoursePilot user.
+model TelegramLink {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Telegram user IDs can exceed 32 bits, so they are stored as text.
+  telegramUserId String   @unique
+  username       String?
+  linkedAt       DateTime @default(now())
+
+  @@map("telegram_link")
+}
+
+// A pending link code. Only its sha256 is stored, so a database leak doesn't
+// reveal usable codes. One per user; making a new one replaces the old one.
+model TelegramLinkCode {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@map("telegram_link_code")
+}
+
+// A change CoursePilot proposes and the student confirms or dismisses
+// (ADR-008, ADR-025). Nothing is created until the student accepts; then the
+// normal task/assignment/exam services create the record, so ownership checks
+// still apply. Made by rules now ("rules@1"), later also by AI.
+enum SuggestedActionKind {
+  ADD_TASK
+  ADD_ASSIGNMENT
+  ADD_EXAM
+}
+
+enum SuggestionStatus {
+  PROPOSED
+  ACCEPTED
+  DISMISSED
+}
+
+model SuggestedAction {
+  id             String              @id @default(cuid())
+  userId         String
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  announcementId String?
+  announcement   Announcement?       @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  kind           SuggestedActionKind
+  // What was proposed: { title, date, time, courseId, dateEvidence, timeEvidence }.
+  payload        Json
+  proposedBy     String
+  status         SuggestionStatus    @default(PROPOSED)
+  decidedAt      DateTime?
+  // What accepting created, e.g. "assignment" + its id.
+  resultType     String?
+  resultId       String?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  @@index([userId, status])
+  @@index([announcementId])
+  @@map("suggested_action")
+}
+
+// A calendar link the student added in Settings, usually Moodle's calendar
+// export URL (ADR-026). The link contains the student's personal Moodle token,
+// so it is stored encrypted (ADR-023) and never shown back in full; urlHash
+// stops the same link being added twice.
+model CalendarFeed {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Shown instead of the URL, e.g. "moodle.example.edu".
+  label          String
+  isMoodle       Boolean   @default(false)
+  urlEncrypted   String
+  urlHash        String
+  lastSyncAt     DateTime?
+  lastSuccessAt  DateTime?
+  // Plain-language reason the last sync failed, shown in Settings.
+  lastError      String?
+  lastAddedCount Int?
+  createdAt      DateTime  @default(now())
+
+  @@unique([userId, urlHash])
+  @@map("calendar_feed")
+}
+
+// The student's Google account, connected for read-only Classroom access
+// (ADR-027). The refresh token is encrypted (ADR-023); access tokens are
+// fetched when needed and never stored.
+model GoogleConnection {
+  id                    String            @id @default(cuid())
+  userId                String            @unique
+  user                  User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  googleEmail           String
+  refreshTokenEncrypted String
+  scopes                String
+  lastSyncAt            DateTime?
+  lastSuccessAt         DateTime?
+  // Plain-language reason the last sync failed, shown in Settings.
+  lastError             String?
+  lastAddedCount        Int?
+  connectedAt           DateTime          @default(now())
+  courses               ClassroomCourse[]
+
+  @@map("google_connection")
+}
+
+// One "Connect Google Classroom" attempt. The state value protects the
+// redirect back from Google (only its hash is stored); the PKCE verifier is
+// encrypted. Expires after 10 minutes.
+model GoogleOAuthState {
+  id                    String   @id @default(cuid())
+  userId                String
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stateHash             String   @unique
+  codeVerifierEncrypted String
+  expiresAt             DateTime
+  createdAt             DateTime @default(now())
+
+  @@index([userId])
+  @@map("google_oauth_state")
+}
+
+// A Classroom course the student is enrolled in. The student chooses whether
+// it is included and which CoursePilot course it belongs to.
+model ClassroomCourse {
+  id             String           @id @default(cuid())
+  userId         String
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  connectionId   String
+  connection     GoogleConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  googleCourseId String
+  name           String
+  section        String?
+  included       Boolean          @default(true)
+  courseId       String?
+  course         Course?          @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  createdAt      DateTime         @default(now())
+
+  @@unique([userId, googleCourseId])
+  @@index([courseId])
+  @@map("classroom_course")
 }

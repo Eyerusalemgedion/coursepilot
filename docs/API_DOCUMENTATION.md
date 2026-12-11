@@ -47,8 +47,17 @@ Sessions are HTTP-only, `SameSite=Lax`, `Secure` in production. See the Better A
 | courses | `deleteCourseAction(formData)` | `id` | redirect to `/academic`; deletes the course's assignments | 2 | Done |
 | assignments | `saveAssignmentAction(prev, formData)` | `id?`, `courseId, title, description, dueAt` (`YYYY-MM-DDTHH:mm` in the profile time zone), `status, weight` | create: `{ ok: true }`; edit: redirect to the course | 2 | Done |
 | assignments | `setAssignmentStatusAction(formData)`, `deleteAssignmentAction(formData)` | `id`, `status` / `returnTo` (must start with `/academic`) | redirect to `returnTo` | 2 | Done |
-| academic | Institutions, programs, academic years; assessments and results | | | 2 | Planned |
-| tasks | `createTask`, `updateTask`, `completeTask`, `deleteTask` | | `Task` | 2 | Planned |
+| assessments | `saveAssessmentAction(prev, formData)` | `id?`, `courseId, title, kind, scheduledAt` (local time), `location, weight` (`modules/assessments/schema.ts`) | create: `{ ok: true }`; edit: redirect to the course | 2 | Done |
+| assessments | `deleteAssessmentAction(formData)` | `id` | redirect to the course; deletes its result | 2 | Done |
+| assessments | `saveResultAction(prev, formData)` | `assessmentId, score, maxScore, grade, feedback` (score needs "out of"; score or grade required) | `{ ok: true }` (creates or replaces the result) | 2 | Done |
+| assessments | `deleteResultAction(formData)` | `assessmentId` | redirect to the assessment page | 2 | Done |
+| studies | `saveInstitutionAction`, `saveProgramAction`, `saveAcademicYearAction` (prev, formData) | see `modules/studies/schema.ts`; `id?` for edit; website must be http(s) | redirect to `/academic/studies`, or error + echoed `values` | 2 | Done |
+| studies | `deleteInstitutionAction`, `deleteProgramAction`, `deleteAcademicYearAction` (formData) | `id` | redirect to `/academic/studies` | 2 | Done |
+| studies | `getAcademicProfile(userId)` (service, not an action) | — | active programs (institution, faculty, department, yearOfStudy) + active courses | 2 | Done |
+| tasks | `saveTaskAction(prev, formData)` | `id?`, `title, notes, kind, dueAt` (local time), `durationMinutes, courseId` (`modules/tasks/schema.ts`; sessions/events need `dueAt`) | create: `{ ok: true }`; edit: redirect to `/tasks` | 2 | Done |
+| tasks | `setTaskDoneAction(formData)`, `deleteTaskAction(formData)` | `id`, `done` (`"true"`/`"false"`) / `returnTo` (must start with `/tasks` or `/dashboard`) | redirect to `returnTo` | 2 | Done |
+| reminders | `createReminderAction(prev, formData)` | `targetType` (`assignment`/`assessment`/`task`), `targetId`, `when` (`1h`/`1d`/`3d`/`1w`/`custom`), `customAt` (local time, for `custom`) | `{ ok: true }`; errors for not found, no date, time in the past | 2 | Done |
+| reminders | `dismissReminderAction`, `snoozeReminderAction` (`snooze` = `1h`/`1d`), `deleteReminderAction` (formData) | `id`, `returnTo` (app paths only) | redirect to `returnTo` | 2 | Done |
 | learn | `createSpace`, `createGoal`, `createTopic` … | | | 3 | Planned |
 | library | `createResource`, `updateResource`, `linkResource` | | `Resource` | 3 | Planned |
 | journal | `recordActivity`, `updateActivity`, `resolveQuestion` | | `LearningActivity` | 4 | Planned |

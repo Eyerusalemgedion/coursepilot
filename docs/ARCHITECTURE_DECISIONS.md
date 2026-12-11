@@ -83,3 +83,130 @@ Each decision is short: context, the choice, alternatives, and why. New decision
 - **Dates and time zones:** term start/end are calendar dates (`DATE` column, no time), so "1 September" never shifts to 31 August for someone west of UTC. Assignment due times are real instants stored in UTC; the form takes the user's local time and converts it with their profile time zone (`src/lib/dates.ts`, tested including daylight-saving cases).
 - **Ownership:** every row has `userId` (ADR-007). Services use `updateMany`/`deleteMany` with `{ id, userId }`, so another user's ID matches nothing, and they check a linked parent (a course's term, an assignment's course) belongs to the same user before saving. Another user's course renders the same "Page not found" as a course that doesn't exist.
 
+## ADR-014 Exams as Assessments with one user-entered Result; "grade so far" is computed, never stored
+- **Date:** 2026-12-11 · **Status:** Accepted
+- **Decision:** Exams, quizzes and graded projects are `Assessment` rows. The mark is a separate `AssessmentResult` (at most one per assessment) with `origin`, which the service always sets to `USER`. A course's "grade so far" is calculated on each page view by `courseGradeSummary` (`src/lib/grades.ts`) and not saved.
+- **Alternatives:** Put score columns on Assessment; store a course grade column.
+- **Why:** A separate result table keeps "planned" and "marked" clearly apart (an exam without a result is upcoming) and leaves room for AI-proposed results to be blocked by `origin`. A stored grade could go stale when a result changes; computing it is cheap and always matches the data.
+- **How the grade is calculated:** only results with a numeric score and "out of" count; letter-only grades are not converted. If every counted result has a weight, it is a weighted average (and the page shows how much of the course it covers); otherwise it is a plain average and the page says so. Assignment marks are not part of it yet, because assignments don't have a score field.
+
+## ADR-015 Calendar is a read-only view; month grid plus agenda list
+- **Date:** 2026-12-11 · **Status:** Accepted
+- **Decision:** There is no calendar table. `getCalendarItems` reads dated assignments, assessments, tasks and term start/end dates for a range and merges them, grouping by calendar day in the user's time zone. Wide screens get a month grid (a real `<table>` with weekday headers); phones get an agenda list of days with items, because a 7-column grid is unreadable at 320-400px.
+- **Alternatives:** A separate `CalendarEvent` table copied from the other records; a calendar library.
+- **Why:** One source of truth: editing an assignment's due date moves it on the calendar with no syncing. A table plus icons with hidden text labels keeps the view usable with a screen reader and doesn't rely on colour. No library is needed for a month grid, and the grid maths is small and unit-tested (`src/lib/calendar.ts`).
+- **Related fix:** React resets a form after a server action, and a `<select>` returns to its first-render value even when we echo a different one. Forms now use `key={formKey(state)}` so they remount with the echoed values after an error.
+
+## ADR-016 Institution → Program → AcademicYear as optional parents; an academic profile for relevance
+- **Date:** 2026-12-11 · **Status:** Accepted
+- **Decision:** Add Institution, Program and AcademicYear as ADR-013 planned. A Term may point to an AcademicYear (optional, SET NULL on delete), so nothing built earlier changes. Program stores free-text `faculty` and `department` plus `yearOfStudy` (the student's current year). `getAcademicProfile(userId)` returns the student's active programs and active courses.
+- **Alternatives:** Put faculty/department/year on the Profile; pick from a shared directory of universities.
+- **Why:** A student can be in more than one program (e.g. a double degree), so these belong to the program, not the profile. A shared directory needs curation and admin tools that don't exist yet; free text works today and `Institution.verified` (always false for now) leaves room for one. The planned Academic Inbox needs institution, department and year of study to judge which announcements are relevant; `getAcademicProfile` is the one place it should read them from. It returns only what the student typed and never fills gaps.
+- **Security note:** "Add program" and "Add academic year" pages take a parent id from the URL only to pre-select it, and only if the user owns it; the save action checks ownership again.
+
+## ADR-017 Course progress means recorded work, never a time-based estimate
+- **Date:** 2026-12-11 · **Status:** Accepted
+- **Decision:** The dashboard's "Course progress" shows, per active course, how many of its assignments are submitted and the "grade so far" from ADR-014. It does not show "% of term elapsed" or any predicted grade.
+- **Why:** The product promise is that progress is based on recorded evidence. Time elapsed says nothing about learning, and a predicted grade would be a guess shown as fact. A course with no assignments says "No assignments added" rather than 0% or 100%.
+- **Week view:** `/tasks/calendar?view=week&week=YYYY-MM-DD` reuses the month grid with a single row (any day in the week is accepted and normalised to its Monday; helpers in `src/lib/calendar.ts`, unit-tested).
+
+## ADR-018 In-app reminders as rows checked on page load; no email or push yet
+- **Date:** 2026-12-11 · **Status:** Accepted
+- **Decision:** A `Reminder` row points at exactly one assignment, exam or task (a database CHECK constraint enforces "exactly one"). Its time is either relative to the item's date (1 hour / 1 day / 3 days / 1 week before) or a time the user chooses. Every signed-in page counts due, undismissed reminders and shows a banner; `/reminders` lists them with Dismiss and Snooze.
+- **Alternatives:** A `remindAt` column on each table (as first sketched for Task); a background job that sends email or web push.
+- **Why:** One table lets an item have several reminders and keeps the reminders page a single query. Sending email or push needs a job runner, an email provider and notification consent, none of which exist yet (the same gap that blocks password reset, 1.12). The UI says plainly that reminders only appear inside the app.
+- **Known limit:** a relative reminder is calculated when it is set. If the item's date changes later, the reminder keeps its old time; the user can remove it and set a new one. Recalculating on date change is a candidate for later.
+
+## ADR-020 Academic Inbox data is per-user, originals are immutable
+- **Date:** 2026-12-11 · **Status:** Accepted (owner approved the plan 2026-12-11; implemented in I1)
+- **Context:** Several students may receive the same channel post. Storing it once and sharing it would save space and AI cost, but it would be the first table without a single owner.
+- **Decision:** Every Inbox row (`SourceConnection`, `ConnectedSource`, `SourceMessage`, `Announcement`, ...) has a `userId`, like the rest of the app (ADR-007). The received message (`SourceMessage`) is stored as-is and never edited; interpretations live in separate rows with provenance `STATED` / `INFERRED` / `USER`.
+- **Alternatives:** Shared `SourceMessage` per public channel with per-user `Announcement` rows.
+- **Why:** Keeps the one simple ownership rule and makes account deletion and export trivial. Sharing can be added later with its own ADR if cost requires it. Keeping the original untouched lets the student always compare the AI's reading with what was actually said.
+
+## ADR-021 Background jobs: one Postgres `Job` table and a worker process
+- **Date:** 2026-12-11 · **Status:** Proposed (decision moved forward from Phase 3 because Inbox needs it)
+- **Decision:** A single `Job` table (type, payload, status, attempts, `runAfter`, `lockedAt`, `lastError`) used by Inbox sync/ingest/download and later by Library processing (replacing the planned `ResourceProcessingJob`). A small Node worker claims jobs with `SELECT ... FOR UPDATE SKIP LOCKED`, retries with backoff, and respects provider rate limits by scheduling `runAfter`.
+- **Alternatives:** A hosted queue (Inngest, QStash), Redis + BullMQ, or doing work inside the request.
+- **Why:** No new infrastructure for development and tests, jobs are visible with a SQL query, and failures are stored instead of lost. If hosting is serverless, the same table can be driven by a scheduled function instead of a long-running worker; that choice is made at deployment (6.7).
+
+## ADR-022 Connectors only fetch; extraction, matching and suggestions are separate layers
+- **Date:** 2026-12-11 · **Status:** Accepted (extractor and matcher are separate pure modules in `src/lib/inbox`, I1)
+- **Decision:** Each source is a connector module (`src/modules/inbox/connectors/<kind>`) with one job: turn provider data into a normalized message and hand it to the ingest service. Extraction (rules first, AI behind `AIService` later), relevance matching (plain code against `getAcademicProfile`) and suggestions (`AIAction` proposals, ADR-008) are separate services. Connectors never write to Academic Hub tables.
+- **Why:** Adding a source doesn't touch business rules, AI can be swapped or turned off without breaking ingestion, and relevance reasons stay exact because they are computed, not generated.
+
+## ADR-023 External credentials encrypted at rest, minimum scopes
+- **Date:** 2026-12-11 · **Status:** Accepted (first used for Moodle calendar links, ADR-026)
+- **Decision:** OAuth refresh tokens and other per-user credentials are encrypted with AES-256-GCM using a key from a validated env var (`INTEGRATIONS_ENCRYPTION_KEY`) before they are saved; only the server decrypts them. Each connector requests the narrowest read-only scope (Graph delegated `Mail.Read`, `gmail.readonly`, Classroom `*.readonly`). Disconnecting deletes the credentials and revokes the token where the provider supports it. A Moodle password, if ever used, is exchanged for a token and never stored.
+- **Alternatives:** Store tokens in plain columns (as Better Auth's `Account` table does by default); a cloud secrets manager per user.
+- **Why:** A database leak should not hand out access to students' mailboxes. A single app-level key is simple enough for one developer and can move to a managed key service at deployment.
+
+## ADR-024 Telegram bot: webhook replies in the response, polling only for local development, no job queue yet
+- **Date:** 2026-12-11 · **Status:** Accepted
+- **Context:** The bot must work in production (Telegram calls an HTTPS webhook) and on a laptop (no public URL). ADR-021 planned a job queue for ingestion.
+- **Decision:** The webhook handles each update inside the request and returns the bot's answer as a `sendMessage` call in the response body, which Telegram executes. For local development, `scripts/telegram-dev-poll.mjs` uses `getUpdates` and forwards each update to the same local route, so there is one code path. Requests must carry the `X-Telegram-Bot-Api-Secret-Token` set with `setWebhook`; it is compared in constant time. On an internal error the route answers 500 so Telegram retries. The `Job` table from ADR-021 is deferred until file downloads or scheduled syncs need it.
+- **Alternatives:** Calling `sendMessage` from the server (needs outbound access and error handling for a second request); queueing every update as a job (more moving parts with nothing slow to do yet).
+- **Why:** Fewer moving parts, the server never needs to call Telegram, tests can exercise the whole bot through the route with sample updates, and nothing is built before it has a job to do.
+
+## ADR-025 Suggested actions get their own `SuggestedAction` table, used by rules now and AI later
+- **Date:** 2026-12-11 · **Status:** Accepted
+- **Context:** The Academic Inbox should offer "add this deadline" from an announcement, but never create anything on its own (ADR-008: AI proposes, the user approves). The planned `AIAction` table (Phase 5) does not exist yet, and the first proposals come from rules, not AI.
+- **Decision:** A `SuggestedAction` table stores each proposal: `kind` (`ADD_ASSIGNMENT`, `ADD_EXAM`, `ADD_TASK`), a JSON `payload` with the evidence for each value, `proposedBy` (`rules@1` now, a model name later), `status` (`PROPOSED`/`ACCEPTED`/`DISMISSED`) and, once accepted, `resultType` + `resultId` of the record it created. Accepting goes through the normal assignment, exam and task services with the student's edited values, so the same validation and ownership checks apply. A date is only proposed when the announcement states a full date; a time or course is only filled in when the text leaves no doubt, otherwise the student must fill it in.
+- **Alternatives:** Build `AIAction` now (it carries conversation and risk fields the inbox doesn't need); create records directly and let the student delete wrong ones (breaks ADR-008 and the "never invent details" rule).
+- **Why:** A small table that does one job, an audit trail of what was proposed and what the student did with it, and AI extraction (I5) can write to the same table with a different `proposedBy`.
+
+## ADR-026 Moodle calendar links: read on add, on "Check now", and when the Inbox is opened
+- **Date:** 2026-12-11 · **Status:** Accepted
+- **Context:** Moodle's calendar export link is the simplest official way to get a student's deadlines (no password, no admin approval). The link contains a personal key, and the server has to download a URL that a user typed. There is no background job runner yet (ADR-021, ADR-024).
+- **Decision:** A `CalendarFeed` row stores the link encrypted with AES-256-GCM (ADR-023) and a keyed hash to spot duplicates; Settings shows only the site name. The key is `INTEGRATIONS_ENCRYPTION_KEY`, or derived from `BETTER_AUTH_SECRET` with HKDF when that is not set, so local setup needs nothing new. The link is downloaded when it is added (a wrong link is refused at once and nothing is saved), when the student presses "Check now", and after the Inbox page is sent if the last check is over 6 hours old (Next's `after()`, so the page never waits on Moodle). Downloads must use https, may not resolve to private, loopback or link-local addresses (checked again on each redirect, at most 3), time out after 15 s and stop at 2 MB. Each upcoming event (today to one year ahead) goes through `ingestMessage` with an ID made of the event's UID and start time, so repeats are skipped and a moved deadline arrives as a new item.
+- **Alternatives:** A cron job or worker now (nothing else needs it yet, and it must run somewhere outside the web server); asking for the Moodle password and using the web service API (riskier, often blocked by SSO, planned for I9); storing the link in plain text (a database leak would expose every student's Moodle calendar).
+- **Why:** Works with no extra setup, is safe to run on a server, and keeps deadlines fresh for anyone who uses the app. Known limits: the address check happens just before connecting, so a DNS answer that changes a moment later could slip past (a hosted version should send these downloads through an egress proxy); calendars are only re-read when someone opens the Inbox.
+
+## ADR-027 Google Classroom: own read-only OAuth flow, separate from sign-in
+- **Date:** 2026-12-11 · **Status:** Accepted
+- **Context:** reem's university uses Google Classroom. Classroom's API needs OAuth consent from each student. The Classroom scopes are "sensitive", so an unverified app shows a warning and is limited to 100 users. Apps in Testing mode lose access after 7 days. Schools can block outside apps from school accounts.
+- **Decision:** CoursePilot runs its own OAuth flow (`/api/google/connect` and `/api/google/callback`). It does not add Google as a sign-in method in Better Auth. It asks only for read-only scopes (`classroom.courses.readonly`, `classroom.announcements.readonly`, `classroom.coursework.me.readonly`, plus `openid email`) and uses PKCE. A one-time `state` is tied to the signed-in user, expires after 10 minutes, and only its hash is stored. The refresh token is encrypted (ADR-023); access tokens are never stored. If the student unticks a permission, the grant is revoked and they are told why. Each Classroom course can be included or left out and linked to a CoursePilot course; a link is guessed only when exactly one course code or title matches. Items from the student's own Classroom courses are marked relevant with the reason "Posted in your Google Classroom course …" (`sourceRelevance` in `ingestMessage`). Only announcements from the last 30 days and upcoming (or recent undated) coursework are imported, so connecting doesn't flood the inbox. Syncing happens on connect, on "Check now", and via `after()` when the Inbox is opened if the last check is over 3 hours old (as in ADR-026).
+- **Alternatives:** Better Auth's Google provider with extra scopes (it would also turn Google into a way to sign in, and Better Auth keeps tokens in plain columns by default); scraping Classroom pages (against Google's terms, and breaks when the site changes); Gmail notifications from Classroom (indirect, and needs the restricted Gmail scope).
+- **Why:** Least access needed, sign-in stays separate from data access, and the setup is honest about the limits Google and schools impose. Setup steps: `GOOGLE_CLASSROOM_SETUP.md`. Tests use a fake Google (`e2e/fake-google.mjs`, `GOOGLE_API_BASE_FOR_TESTS`).
+
+## ADR-028 Academic setup is optional, computed from real data, and works without AI
+- **Date:** 2026-12-11 · **Status:** Accepted (owner decisions 1 and 5, `ONBOARDING_AND_ACADEMIC_RECORDS.md` §7)
+- **Decision:** No onboarding wall: sign-up lands on the dashboard. A dismissible "Set up your studies" card and a 4-step `/setup` page (institution, program, current term, courses) save each step as it is completed; every step can be skipped. The card's checklist is computed from the student's rows; `Profile.onboardedAt` only records that the card was hidden. Course entry from pasted text goes through a review table of *draft rows* (value + source text); rules (`parseCourseList`) produce drafts now, an AI source can produce the same shape later. Saving always uses the normal services.
+- **Alternatives:** A required onboarding wizard; stored "step done" flags; building setup around an AI chat.
+- **Why:** Students reach the app immediately; a computed checklist can't claim something is done when it isn't; AI is never on the path of sign-up or basic profile editing, so registration keeps working with AI off, failing or not yet built.
+
+## ADR-029 Course history is an append-only `CourseChange` log; dropping is not deleting
+- **Date:** 2026-12-11 · **Status:** Accepted (owner decision 4)
+- **Decision:** Adding, dropping, re-adding, completing and editing (code, title, term, credits) a course writes a `CourseChange` row with the date it happened at university (`effectiveOn`) and what changed. Drop sets status `DROPPED`, dismisses the course's pending reminders and hides its open items from upcoming lists; it never deletes assignments, exams, results, notes, learning activities or Inbox links. Delete is permanent, sits in a separate "Danger zone", lists what will be removed and requires typing the course name. Future journal entries and notes linked to a deleted course are kept and unlinked (SET NULL).
+- **Alternatives:** `addedOn`/`droppedOn` columns on `Course` (loses re-adds and code changes); soft delete (hides records the student wants to keep seeing).
+- **Why:** The requirement is a history. A log answers "when" and "what changed", and code changes matter for Inbox matching.
+
+## ADR-030 A curated, growable institution directory; a student's institution stays their own row
+- **Date:** 2026-12-11 · **Status:** Accepted (owner decision 3)
+- **Decision:** `InstitutionDirectoryEntry` is a shared, read-only table of public facts (name, short name, aliases, country, website, source), keyed by a stable `slug` and upserted from a reviewed data file by a seed script. Picking an entry creates the student's own `Institution` row with `directoryId`; typing a new name still works. `verified` stays false; the UI says "From directory" or "Added by you". Retired entries get `active = false`, never deleted. Third-party datasets are only imported after their license is verified (the Hipo `university-domains-list` had no license file on 2026-12-11).
+- **Why:** Search needs a shared list, but nothing a student types may become visible to others or look official. A data file + seed lets the list grow by small PRs without migrations.
+
+## ADR-031 Fees are a personal ledger with derived balances and no payment gateway
+- **Date:** 2026-12-11 · **Status:** Accepted (owner decision 2)
+- **Decision:** `FeeItem` (what is owed: kind, amount, ISO currency, optional term/year and due date) and `FeePayment` (`PAYMENT`/`DISCOUNT`/`REFUND`, amount > 0, date, method, reference). Balance and status (Paid, Partly paid, Unpaid, Overdue, In credit) are computed on read, never stored. One currency per fee, no conversion; totals per currency. Due dates show on the calendar and deadlines and can have reminders (`Reminder.feeItemId`). CoursePilot never moves money, never claims a payment is verified, and leaves fee data out of AI context unless the student asks about fees.
+- **Why:** Same reasoning as "grade so far" (ADR-014): a derived number can't drift from its records. A gateway would bring payment regulation and liability that a personal record doesn't need.
+
+## ADR-032 The Inbox recalculates relevance automatically when the academic profile changes, and explains each change
+- **Date:** 2026-12-11 · **Status:** Accepted (owner decision 6)
+- **Decision:** Any change to the student's institutions, programs, academic years, terms or courses triggers re-matching of all their announcements, after the save returns (`after()`), in batches. Only system decisions change (`relevanceSetBy = SYSTEM`, course links with `setBy = SYSTEM`); originals, read/saved states and the student's own corrections are kept. Each change is logged in `AnnouncementRelevanceChange` (from, to, trigger, reasons) and shown on the announcement. Matching gains institution, faculty, cohort and term facts; for these, a mismatch moves an item to Needs review (cohort with the same pattern can move it to Not for you); a dropped course is given as a reason. Nothing is deleted; Not for you stays under All and in search. A failed recalculation is retried on the next change or Inbox visit.
+- **Alternatives:** Re-sort only new announcements (the old known limit); a 120-day window; re-sort on a schedule.
+- **Why:** The student's profile is the source of truth for "is this for me", so old decisions must follow it, but silently moving items would erode trust; a log with reasons makes every move checkable.
+
+## ADR-033 Private file storage behind a small interface, first used for fee receipts
+- **Date:** 2026-12-11 · **Status:** Accepted (owner chose "ledger first, then receipts")
+- **Decision:** A `StoredFile` row per file (`storageKey`, detected MIME type, size, sha256, original name, `userId`) and a `FileStorage` interface with a local-disk driver for development and tests (a folder outside `public/`) and an S3-compatible driver chosen at deployment (6.7). Files are never public: a route streams them after checking `userId`. Types are detected from the bytes; allowed: PDF, PNG, JPEG, WebP; images re-encoded; size capped (5 MB for receipts). `FeeReceipt` links files to payments. Account and payment deletion remove the files. Logos (O9) and the Library (3.4/3.5) reuse this.
+- **Alternatives:** Storing files in Postgres `bytea`; waiting for Phase 3 to build storage.
+- **Why:** The owner wants receipts right after the ledger; a small interface keeps the storage provider decision open until hosting is chosen, and its own PR keeps the upload security review focused.
+
+## ADR-034 Theme choice lives on `<html>`, set by a cookie before first paint and synced with the profile
+- **Date:** 2026-12-11 · **Status:** Accepted
+- **Context:** The profile already stored Light / Dark / System, but the choice was applied to a `<div>` inside the signed-in layout. The page background, scrollbars, native form controls and the signed-out pages still followed the operating system, and there was no quick toggle. reem also approved a new palette (Slate & Cobalt, no purple), see `docs/DESIGN.md`.
+- **Decision:** `data-theme` goes on `<html>`. A tiny inline script in the root layout's `<head>` reads a `cp-theme` cookie and sets the attribute before the browser paints (the pattern in Next.js's "Preventing flash before hydration" guide). The server never reads the cookie, so pages stay statically renderable. A Light / Dark / System toggle in the app shell changes the theme immediately, writes the cookie, and saves the profile with `setThemeAction`. On signed-in pages the profile wins over the cookie, so a choice follows the user to other devices. Signed-out pages have the same toggle, saved in the cookie only.
+- **Alternatives:** reading the cookie on the server (opts every page out of static rendering); `localStorage` (server-side code can never see it, and it is per-origin anyway); the `next-themes` package (does the same thing with an extra dependency and no profile sync).
+- **Why:** No flash, no extra dependency, one source of truth per scope (device cookie, account profile). Known limit: on a new device whose OS theme differs from the saved profile, the first signed-in page load shows the OS theme for a moment before switching; after that the cookie matches.
+

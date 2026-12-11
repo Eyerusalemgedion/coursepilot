@@ -2,7 +2,7 @@
 
 Status legend: ✅ Done · 🟡 In progress · ⬜ Planned. Update this file in the same commit as the work.
 
-_Last updated: 2026-12-11_
+_Last updated: 2026-12-11 (Academic Inbox I9 Google Classroom in progress)_
 
 ## Phase overview
 
@@ -16,7 +16,7 @@ flowchart LR
   P5 --> P6[Phase 6<br/>Testing & Release]
 ```
 
-Phase 3 depends only on Phase 1, so it could run in parallel with Phase 2. Phase 4 needs courses (2) and spaces/topics/resources (3). AI (5) needs data to work on (4).
+Phase 3 depends only on Phase 1, so it could run in parallel with Phase 2. Phase 2B (Academic Inbox, proposed) sits between Phase 2 and Phase 3 and borrows small foundations from Phases 3 and 5; see its section below. Phase 4 needs courses (2) and spaces/topics/resources (3). AI (5) needs data to work on (4).
 
 ## Phase 1 — Foundation
 
@@ -37,22 +37,65 @@ Phase 3 depends only on Phase 1, so it could run in parallel with Phase 2. Phase
 | 1.13 | Adopt the user's existing dashboard design, if one exists outside the repo | 1.7 | ⬜ waiting on owner |
 | 1.14 | UI toolkit: shadcn/ui setup, Lucide icons, shadcn token names, design skills (`.claude/skills`) | 1.6 | ✅ |
 | 1.15 | Automated accessibility checks (axe in Playwright) + WCAG 2.2 AA checklist (`ACCESSIBILITY.md`) | 1.6 | ✅ |
+| 1.16 | Visual identity: Slate & Cobalt palette (no purple), designed light + dark themes, Light/Dark/System quick toggle with no flash (`DESIGN.md`, ADR-034) | 1.14 | ✅ |
+| 1.17 | Imagery: onboarding hero, empty-state illustrations, subject tiles, resource previews (rules in `DESIGN.md`) | 1.16 | ⬜ |
 
 **Milestone M1:** a new user can register, sign in, see an honest empty dashboard and edit their profile; CI green.
 
 ## Phase 2 — Academic Hub
 | # | Item | Status |
 |---|---|---|
-| 2.1 | Institutions (user-entered, never "verified") | ⬜ |
-| 2.2 | Programs, academic years, terms | 🟡 terms done (create/edit/delete); programs and academic years planned (ADR-013) |
+| 2.1 | Institutions (user-entered, never "verified") | ✅ `/academic/studies`; `verified` is never set from a form |
+| 2.2 | Programs, academic years, terms | ✅ programs (faculty, department, current year of study, status), academic years, terms optionally under a year; `getAcademicProfile()` for later features (ADR-016) |
 | 2.3 | Courses (code, description, credits, status) | ✅ list, detail, create/edit/delete, optional term |
-| 2.4 | Assignments and assessments (+ user-entered results) | 🟡 assignments done (due date in your time zone, status, weight, deadlines page); assessments/results planned |
-| 2.5 | Tasks, study sessions, events | ⬜ |
-| 2.6 | Calendar views (month/week/agenda) | ⬜ |
-| 2.7 | Dashboard academic cards wired to real data | 🟡 "Active courses" and "Pending assignments" are real; calendar and course progress still empty states |
-| 2.8 | In-app reminders | ⬜ |
+| 2.4 | Assignments and assessments (+ user-entered results) | ✅ assignments (due date, status, weight); exams/quizzes with date, location, weight; user-entered results (score/out of, grade, feedback); "grade so far" per course |
+| 2.5 | Tasks, study sessions, events | ✅ `/tasks`: add, tick off, edit, delete; optional course link; length for sessions/events |
+| 2.6 | Calendar views (month/week/agenda) | ✅ month and week views (`?view=week`) at `/tasks/calendar`; agenda list on phones |
+| 2.7 | Dashboard academic cards wired to real data | ✅ all Phase 2 cards show real data; "Course progress" = assignments submitted + grade so far per active course |
+| 2.8 | In-app reminders | ✅ set on assignments, exams and tasks (relative or a chosen time); `/reminders` with dismiss/snooze; banner when due. No email/push yet (ADR-018) |
 
 **M2:** a student can model their semester and see real deadlines on the dashboard.
+
+## Phase 2B — Academic Inbox (approved 2026-12-11, in progress)
+
+Collects announcements from sources the student authorizes (Telegram, email, Moodle, Google Classroom, university sites), shows what is relevant to them with reasons, and suggests tasks/calendar items they confirm. Full audit, API research and design: [`ACADEMIC_INBOX.md`](ACADEMIC_INBOX.md). Approved by the owner on 2026-12-11 (order as below; their university uses Telegram, Moodle and Google Classroom). Runs after Phase 2 and before Phase 3, pulling small Phase 3/5 foundations (storage, `Resource`, `AIService`, `AIAction`) forward when an increment needs them.
+
+| # | Item | Depends on | Status |
+|---|---|---|---|
+| I0 | Academic profile for matching (Institution, Program with faculty/department/year of study) | 2.1, 2.2 | ✅ done in Phase 2 (`getAcademicProfile`, ADR-016) |
+| I1 | Inbox data model + `/inbox` UI + "Paste an announcement" + rules extractor + matching with reasons + Needs review | I0 | ✅ `/inbox` (For me / Needs review / All / Saved, search and filters), detail page with original + stated/guessed facts + reasons, corrections (relevance, category, course links), save, read/unread, duplicate check, dashboard card |
+| I2 | Ingestion foundation: one `ingestMessage` for every source, idempotent by source message ID, same-text merging; `Job` table + worker (ADR-021) | I1 | 🟡 ingest done; `Job` table deferred until file downloads or scheduled syncs need it (ADR-024) |
+| I3 | Telegram forward-to-bot (account linking, webhook/polling, original links, attachments ≤ 20 MB) | I2, storage (3.5) | ✅ linking with one-time code, webhook with secret check, dev polling script, original links, file names recorded (files not downloaded until storage exists). Setup: `TELEGRAM_SETUP.md` |
+| I4 | Suggestions via `AIAction` + approval UI, deadline-change diffs, save attachments to Library | I3, 5.5, 3.4 | 🟡 suggestions done: `SuggestedAction` table (ADR-025), rules propose an assignment, exam or to-do from a dated announcement; the student edits and confirms each one. Not yet: deadline-change diffs (needs I5), saving files (needs file storage) |
+| I5 | AI extraction and summaries (stated vs inferred, quotes), duplicate/conflict hints | I4, 5.1 | ⬜ |
+| I6 | Email forwarding address, Moodle calendar `.ics` URL, RSS/iCal web feeds | I2 | 🟡 Moodle calendar link (any iCal link works) done: added in Settings, stored encrypted, checked on add, with "Check now", and again when the Inbox is opened if older than 6 hours (ADR-026). Not yet: email forwarding (needs an inbound email provider), RSS feeds, background sync without opening the app (needs the job runner, ADR-021) |
+| I7 | Telegram automatic collection where an admin adds the bot | I3, deployment | ⬜ |
+| I8 | Outlook (Graph `Mail.Read`) and Gmail (`gmail.readonly`) OAuth sync | I2, ADR-023 | ⬜ |
+| I9 | Google Classroom (read-only) and Moodle web services (per site) | I8 | 🟡 Google Classroom done: read-only OAuth (PKCE, encrypted refresh token), course list with include/link per course, announcements (30 days) and upcoming coursework into the Inbox, checked on connect, "Check now" and when the Inbox is opened if over 3 hours old (ADR-027). Setup: `GOOGLE_CLASSROOM_SETUP.md`. Not yet: Moodle web services, Classroom materials posts |
+| I10 | University-specific adapters on request, advanced intelligence | I6 | ⬜ |
+
+**M2B:** a student can forward a Telegram announcement or paste one, see whether it concerns them and why, and turn a deadline in it into a task with one confirmation.
+
+## Phase 2C — Onboarding, academic records and fees (approved 2026-12-11)
+
+Helps a student understand CoursePilot before signing up, set up their studies quickly (or skip it), keep a history of added and dropped courses, sort Inbox announcements by their full profile, and keep a private record of fees. Audit, design and the owner's decisions: [`ONBOARDING_AND_ACADEMIC_RECORDS.md`](ONBOARDING_AND_ACADEMIC_RECORDS.md); ADR-028 to ADR-033. Built in this order, one PR each; any change to the order is explained to the owner first.
+
+| # | Item | When | Depends on | Status |
+|---|---|---|---|---|
+| O1 | Landing page: features with real Available / Coming soon labels, how AI works, what we collect and why; `/privacy` draft (pulls 6.5 forward) | MVP | — | ✅ landing sections built from `navigation.ts` (`PUBLIC_FEATURES`) and `src/lib/privacy.ts` (one list for landing + `/privacy`); privacy note under sign-up; `/privacy` in sitemap and axe tests |
+| O2 | `Program.cohort`; current term from term dates; richer `getAcademicProfile` | MVP | 2.2 | ✅ "Batch or cohort" on programs; current terms and academic years worked out from their dates in the student's time zone (`src/lib/terms.ts`), shown on Academic; `getAcademicProfile` returns cohort, current years and terms |
+| O3 | Course history: `CourseChange` log, Drop / Re-add with dates, history page by term, dropped items hidden from upcoming lists; Delete with typed confirmation (ADR-029) | MVP | 2.3 | ✅ "Added on" when adding; edits to title, code, credits, term and status logged; Drop (date + note) keeps every record, dismisses pending reminders and hides open items from deadlines, dashboard and calendar (still on the course page and the Tasks page); Re-add; `/academic/courses/history` by term; Delete in a "Danger zone" after typing the title. Existing courses back-filled with an "Added" entry |
+| O4 | Inbox matches institution, faculty, cohort, term and dropped courses; recalculates all announcements after any profile or course change, with a logged reason per change (ADR-032) | MVP | O2, O3, I1 | ⬜ |
+| O5 | Guided manual setup (`/setup` + dashboard card), skippable, no AI dependency (ADR-028) | MVP | O2 | ⬜ |
+| O6 | Institution search: own entries + curated, growable directory (ADR-030) | MVP | O5 | ⬜ |
+| O7 | "Paste your course list" (rules, review before saving) | MVP | O5 | ⬜ |
+| O8a | Fee ledger: fees, payments, dates, history, derived balances, due dates on calendar, reminders; no payment gateway (ADR-031) | Right after O7 | O2 | ⬜ |
+| O8b | Private file storage + receipt attachments (ADR-033; first slice of 3.5) | Right after O8a | O8a | ⬜ |
+| O9 | Institution logo upload | Later | O8b, O6 | ⬜ |
+| O10 | AI-assisted setup (quotes required, checked on the server) | Later | 5.1, O7 | ⬜ |
+| O11 | Inbox suggests fee entries from fee announcements | Later | O8a, I4 | ⬜ |
+
+**M2C:** a new student understands the product before signing up, can describe their term and courses in a few minutes without being forced to, records fees and receipts privately, and the Inbox explains its sorting using their batch, term and course changes.
 
 ## Phase 3 — Learning Hub
 | # | Item | Status |
@@ -61,7 +104,7 @@ Phase 3 depends only on Phase 1, so it could run in parallel with Phase 2. Phase
 | 3.2 | Topics/subtopics with understanding status | ⬜ |
 | 3.3 | Link spaces ↔ courses | ⬜ |
 | 3.4 | Library: URL, YouTube, book, course, note entries | ⬜ |
-| 3.5 | Object storage + file upload | ⬜ |
+| 3.5 | Object storage + file upload | ⬜ (storage layer comes earlier with O8b, ADR-033; Library uploads reuse it) |
 | 3.6 | Processing jobs + status display (text extraction) | ⬜ |
 | 3.7 | Quick Capture from dashboard | ⬜ |
 | 3.8 | Dashboard personal-learning cards wired to real data | ⬜ |
@@ -96,7 +139,7 @@ Phase 3 depends only on Phase 1, so it could run in parallel with Phase 2. Phase
 | 6.2 | Data export (JSON) and account deletion | ⬜ |
 | 6.3 | Responsive + accessibility audit (keyboard, screen reader, contrast; axe already runs in E2E since 1.15) | ⬜ |
 | 6.4 | Error handling review, logging/monitoring | ⬜ |
-| 6.5 | Privacy policy and terms pages | ⬜ |
+| 6.5 | Privacy policy and terms pages | 🟡 plain-language `/privacy` draft done in O1 (not legal advice; hosting section to fill at 6.7); terms not started |
 | 6.6 | Performance pass (image compression, page speed) | ⬜ |
 | 6.7 | Deployment (hosting, managed Postgres, HTTPS, env secrets) | ⬜ |
 | 6.8 | User acceptance testing with a few students | ⬜ |
@@ -109,7 +152,7 @@ These came from three social-media lists of common site features. They are ideas
 |---|---|---|
 | Custom 404 page, unique page titles, meta descriptions, favicon, robots.txt + sitemap | Site basics | 1 (1.9) |
 | Skip-to-content link, alt text, colour contrast, mobile-friendly layout, mobile menu | App shell / a11y | 1 (1.6), audited 6.3 |
-| Dark mode toggle | App shell + profile theme | 1 |
+| Dark mode toggle | App shell + profile theme | 1 (quick toggle + no-flash done 2026-12-11, ADR-034) |
 | Password show/hide toggle, form validation, error and success states | Auth forms, every form | 1 onward |
 | Loading states / skeletons, hover states, progress bars | Design system | 1 onward |
 | Confirm modals for destructive actions | Deletes, AI approvals | 2 onward |
@@ -144,4 +187,7 @@ Not kept (they suit marketing/local-business sites, not this product): maps + di
 | Serverless hosting vs background jobs | Processing jobs may time out | Decide job runner at Phase 3 start (ADR) |
 | Postgres connection limits on serverless | Errors under load | Use a pooled connection URL from the hosting provider |
 | Data loss on account deletion with files in storage | Orphaned private files | Cleanup job keyed by `storageKey`; tested |
+| Inbox connectors depend on third-party rules (Telegram bot admin rules, Gmail restricted scopes + annual security assessment, university admin consent for Outlook/Classroom, Moodle site settings) | A connector may not work for some students, or cost money to launch | Forwarding-based connectors first (work for everyone); each connector shows its real status; research and sources in `ACADEMIC_INBOX.md` §4 |
+| Reading other people's messages (Telegram groups, shared channels) | Privacy breach, loss of trust | Forwarding and explicit admin opt-in only, bot stays in privacy mode in groups, per-user data (ADR-020) |
+| Stored OAuth tokens and bot secrets | Account takeover if leaked | Encrypted at rest (ADR-023), minimum scopes, delete on disconnect |
 | Single maintainer learning as they go | Code becomes hard to maintain | Docs + ADRs kept current, small PRs with explanations |

@@ -22,3 +22,22 @@ describe("parseEnv", () => {
     expect(() => parseEnv({ ...valid, DATABASE_URL: undefined })).toThrow(/DATABASE_URL/);
   });
 });
+
+describe("Telegram settings", () => {
+  const telegram = {
+    TELEGRAM_BOT_TOKEN: "123456789:AAH-abcdefghijklmnopqrstuvwxyz0123",
+    TELEGRAM_BOT_USERNAME: "CoursePilotBot",
+    TELEGRAM_WEBHOOK_SECRET: "s".repeat(40),
+  };
+
+  it("are optional, but all three or none", () => {
+    expect(parseEnv(valid).TELEGRAM_BOT_TOKEN).toBeUndefined();
+    expect(parseEnv({ ...valid, ...telegram }).TELEGRAM_BOT_USERNAME).toBe("CoursePilotBot");
+    expect(() => parseEnv({ ...valid, TELEGRAM_BOT_TOKEN: telegram.TELEGRAM_BOT_TOKEN })).toThrow(/or none of them/);
+  });
+
+  it("reject a malformed token or a short webhook secret", () => {
+    expect(() => parseEnv({ ...valid, ...telegram, TELEGRAM_BOT_TOKEN: "not-a-token" })).toThrow(/TELEGRAM_BOT_TOKEN/);
+    expect(() => parseEnv({ ...valid, ...telegram, TELEGRAM_WEBHOOK_SECRET: "short" })).toThrow(/TELEGRAM_WEBHOOK_SECRET/);
+  });
+});
