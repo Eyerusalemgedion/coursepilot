@@ -37,7 +37,21 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByRole("button", { name: "Create account" }).click();
       await expect(page).toHaveURL(/\/dashboard$/);
 
-      for (const path of ["/dashboard", "/settings", "/academic"]) {
+      for (const path of ["/dashboard", "/settings", "/academic", "/academic/deadlines", "/academic/courses/new"]) {
+        await page.goto(path);
+        await expectNoViolations(page);
+      }
+
+      // Pages with real data: a course with an assignment, and the dashboard showing them.
+      await page.goto("/academic/courses/new");
+      await page.getByLabel("Course title").fill("Accessible Course");
+      await page.getByRole("button", { name: "Add course" }).click();
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("Accessible Course");
+      await page.getByLabel("Assignment title").fill("Essay");
+      await page.getByRole("button", { name: "Add assignment" }).click();
+      await expect(page.getByRole("status")).toContainText("Assignment added.");
+      const coursePath = new URL(page.url()).pathname;
+      for (const path of [coursePath, `${coursePath}/edit`, "/academic", "/academic/deadlines", "/dashboard"]) {
         await page.goto(path);
         await expectNoViolations(page);
       }

@@ -1,6 +1,7 @@
 // CoursePilot database schema.
 // Design and rules: docs/DATABASE_DESIGN.md
-// Phase 1 contains identity tables only. Later phases add tables with new migrations.
+// Phase 1: identity + profile. Phase 2 (in progress): terms, courses, assignments.
+// Later phases add tables with new migrations.
 
 generator client {
   provider = "prisma-client"
@@ -28,6 +29,10 @@ model User {
   sessions Session[]
   accounts Account[]
   profile  Profile?
+
+  terms       Term[]
+  courses     Course[]
+  assignments Assignment[]
 
   @@map("user")
 }
@@ -122,4 +127,95 @@ model Profile {
   updatedAt      DateTime        @updatedAt
 
   @@map("profile")
+}
+
+// ---------------------------------------------------------------------------
+// Academic Hub (Phase 2). Every row carries userId so ownership checks are a
+// single `where: { id, userId }`. Services also check that a linked parent
+// (a course's term, an assignment's course) belongs to the same user.
+// ---------------------------------------------------------------------------
+
+enum TermType {
+  SEMESTER
+  TRIMESTER
+  QUARTER
+  OTHER
+}
+
+// A semester (or trimester/quarter). For now a Term belongs directly to the
+// user; Institution -> Program -> AcademicYear parents come later (ADR-013).
+model Term {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  type      TermType @default(SEMESTER)
+  // Calendar dates without a time, so they don't shift between time zones.
+  startDate DateTime @db.Date
+  endDate   DateTime @db.Date
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  courses Course[]
+
+  @@index([userId, startDate])
+  @@map("term")
+}
+
+enum CourseStatus {
+  PLANNED
+  ACTIVE
+  COMPLETED
+  DROPPED
+}
+
+model Course {
+  id          String       @id @default(cuid())
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Optional so a course can exist before its term is entered. Deleting a
+  // term keeps its courses and just unlinks them.
+  termId      String?
+  term        Term?        @relation(fields: [termId], references: [id], onDelete: SetNull)
+  title       String
+  code        String?
+  description String?
+  // Decimal, not Float, so 3.5 credits is stored exactly.
+  credits     Decimal?     @db.Decimal(5, 2)
+  status      CourseStatus @default(ACTIVE)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  assignments Assignment[]
+
+  @@index([userId, status])
+  @@index([termId])
+  @@map("course")
+}
+
+enum AssignmentStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  SUBMITTED
+}
+
+model Assignment {
+  id          String           @id @default(cuid())
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId    String
+  course      Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  // A real instant (UTC). Entered and shown in the user's profile time zone.
+  dueAt       DateTime?
+  status      AssignmentStatus @default(NOT_STARTED)
+  // Share of the course grade, in percent (0-100).
+  weight      Decimal?         @db.Decimal(5, 2)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([userId, dueAt])
+  @@index([courseId])
+  @@map("assignment")
 }

@@ -63,6 +63,9 @@ Fields marked `?` are optional. All tables also have `id`, `createdAt`, `updated
 | **Profile** | `userId` (unique), `displayName?`, `timezone` (default `UTC`), `educationLevel?`, `bio?`, `theme` (`SYSTEM`/`LIGHT`/`DARK`), `aiAutonomy` (`SUGGEST_ONLY`/`ASK_EACH_TIME`/`AUTO_LOW_RISK`), `onboardedAt?` | 1:1 with User. Created on sign-up. |
 
 ### Academic (Phase 2)
+
+> **Implemented** in `prisma/migrations/*_academic_hub_terms_courses_assignments`: **Term**, **Course**, **Assignment**. For now a Term belongs directly to the user (no `academicYearId` yet, see ADR-013). `Term.startDate/endDate` are Postgres `DATE` columns; `Course.credits` and `Assignment.weight` are `DECIMAL(5,2)`. Assignment `status` is `NOT_STARTED`/`IN_PROGRESS`/`SUBMITTED`. Deleting a term sets its courses' `termId` to null; deleting a course deletes its assignments. Institution, Program, AcademicYear, Assessment, AssessmentResult and Task are still planned.
+
 | Entity | Key fields | Notes |
 |---|---|---|
 | **Institution** | `userId`, `name`, `country?`, `website?`, `isUserEntered` (default true), `verified` (default false) | `verified` can only be set by a future admin directory, never by the user. UI must not show "verified" for user-entered rows. |

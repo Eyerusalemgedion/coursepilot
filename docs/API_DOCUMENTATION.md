@@ -41,8 +41,13 @@ Sessions are HTTP-only, `SameSite=Lax`, `Secure` in production. See the Better A
 | auth | `signIn(prev, formData)` | `email, password` | redirect, or "Incorrect email or password." | 1 | Done |
 | auth | `signOut()` | — | redirect to `/sign-in` | 1 | Done |
 | profile | `updateProfileAction(prev, formData)` | `displayName, timezone, educationLevel, bio, theme, aiAutonomy` (see `modules/profile/schema.ts`) | `{ ok: true }` | 1 | Done |
-| academic | `createInstitution`, `updateInstitution`, `deleteInstitution` | see `modules/academic/schema.ts` | `Institution` | 2 | Planned |
-| academic | `createCourse`, `updateCourse`, `deleteCourse` | | `Course` | 2 | Planned |
+| terms | `saveTermAction(prev, formData)` | `id?` (edit), `name, type, startDate, endDate` (`YYYY-MM-DD`; see `modules/terms/schema.ts`) | create: `{ ok: true }`; edit: redirect to `/academic` | 2 | Done |
+| terms | `deleteTermAction(formData)` | `id` | redirect to `/academic`; the term's courses are kept with no term | 2 | Done |
+| courses | `saveCourseAction(prev, formData)` | `id?`, `title, code, description, credits, status, termId` (`modules/courses/schema.ts`) | redirect to the course page, or error + echoed `values` | 2 | Done |
+| courses | `deleteCourseAction(formData)` | `id` | redirect to `/academic`; deletes the course's assignments | 2 | Done |
+| assignments | `saveAssignmentAction(prev, formData)` | `id?`, `courseId, title, description, dueAt` (`YYYY-MM-DDTHH:mm` in the profile time zone), `status, weight` | create: `{ ok: true }`; edit: redirect to the course | 2 | Done |
+| assignments | `setAssignmentStatusAction(formData)`, `deleteAssignmentAction(formData)` | `id`, `status` / `returnTo` (must start with `/academic`) | redirect to `returnTo` | 2 | Done |
+| academic | Institutions, programs, academic years; assessments and results | | | 2 | Planned |
 | tasks | `createTask`, `updateTask`, `completeTask`, `deleteTask` | | `Task` | 2 | Planned |
 | learn | `createSpace`, `createGoal`, `createTopic` … | | | 3 | Planned |
 | library | `createResource`, `updateResource`, `linkResource` | | `Resource` | 3 | Planned |

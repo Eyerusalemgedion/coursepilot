@@ -4,16 +4,25 @@ import { buttonStyles } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { firstName, formatLongDate, greetingFor, hourInTimeZone } from "@/lib/greeting";
+import { AssignmentList } from "@/modules/assignments/assignment-list";
+import { listPendingAssignments } from "@/modules/assignments/service";
+import { listCourses } from "@/modules/courses/service";
 import { getProfile } from "@/modules/profile/service";
 import { requireUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-// Every card below shows a real empty state until its module is built
-// (see docs/DEVELOPMENT_ROADMAP.md). No sample data is ever shown.
+// Cards for built modules show the user's real data; every other card shows
+// an honest empty state until its module is built (docs/DEVELOPMENT_ROADMAP.md).
+// No sample data is ever shown.
+const DASHBOARD_LIST_LIMIT = 5;
 export default async function DashboardPage() {
   const user = await requireUser();
-  const profile = await getProfile(user.id);
+  const [profile, activeCourses, pendingAssignments] = await Promise.all([
+    getProfile(user.id),
+    listCourses(user.id, { status: "ACTIVE" }),
+    listPendingAssignments(user.id, { limit: DASHBOARD_LIST_LIMIT }),
+  ]);
   const now = new Date();
   const name = firstName(profile.displayName ?? user.name);
 
@@ -51,11 +60,40 @@ export default async function DashboardPage() {
           <h2 id="academic-heading" className="text-lg font-semibold">
             Academic overview
           </h2>
-          <Card title="Active courses" badge="Phase 2">
-            <EmptyState message="No courses yet. Add your institution and courses to see them here." actionLabel="Set up the Academic Hub" actionHref="/academic" />
+          <Card
+            title="Active courses"
+            action={activeCourses.length > 0 ? <Link href="/academic" className="text-sm font-medium text-primary hover:underline">All courses</Link> : undefined}
+          >
+            {activeCourses.length === 0 ? (
+              <EmptyState message="No active courses yet. Add the courses you are taking to see them here." actionLabel="Set up the Academic Hub" actionHref="/academic" />
+            ) : (
+              <ul className="space-y-1">
+                {activeCourses.slice(0, DASHBOARD_LIST_LIMIT).map((course) => (
+                  <li key={course.id}>
+                    <Link href={`/academic/courses/${course.id}`} className="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-sm hover:bg-surface-muted">
+                      <span className="font-medium">
+                        {course.code ? `${course.code} · ` : ""}
+                        {course.title}
+                      </span>
+                      <span className="shrink-0 text-xs text-muted-foreground">
+                        {course._count.assignments === 0 ? "Nothing pending" : `${course._count.assignments} pending`}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Card>
-          <Card title="Pending assignments and upcoming exams" badge="Phase 2">
-            <EmptyState message="Deadlines from your courses will be listed here." />
+          <Card
+            title="Pending assignments"
+            description="Exams and quizzes are not tracked yet; they come later in Phase 2."
+            action={pendingAssignments.length > 0 ? <Link href="/academic/deadlines" className="text-sm font-medium text-primary hover:underline">All deadlines</Link> : undefined}
+          >
+            {pendingAssignments.length === 0 ? (
+              <EmptyState message="No pending assignments. Add assignments to a course to see their deadlines here." />
+            ) : (
+              <AssignmentList assignments={pendingAssignments} timeZone={profile.timezone} now={now} />
+            )}
           </Card>
           <Card title="Academic calendar" badge="Phase 2">
             <EmptyState message="Your term dates, classes and exams will show on a calendar." actionLabel="Open Tasks & Calendar" actionHref="/tasks" />

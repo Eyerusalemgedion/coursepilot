@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { buttonStyles } from "@/components/ui/button-styles";
-import { FieldMessage, FormAlert, inputStyles, TextField } from "@/components/ui/form";
+import { FieldMessage, FormAlert, inputStyles, SelectField, TextField } from "@/components/ui/form";
 import { updateProfileAction, type ProfileFormState } from "./actions";
 
 type ProfileFormProps = {
@@ -84,33 +84,5 @@ export function ProfileForm({ profile, timeZones }: ProfileFormProps) {
         {pending ? "Saving…" : "Save changes"}
       </button>
     </form>
-  );
-}
-
-function SelectField({
-  label,
-  name,
-  defaultValue,
-  options,
-  errors,
-  hint,
-}: {
-  label: string;
-  name: string;
-  defaultValue: string;
-  options: ReadonlyArray<readonly [string, string]>;
-  errors?: string[];
-  hint?: string;
-}) {
-  return (
-    <div className="space-y-1.5">
-      <label htmlFor={name} className="block text-sm font-medium">{label}</label>
-      <select id={name} name={name} defaultValue={defaultValue} className={inputStyles} aria-invalid={errors?.length ? true : undefined} aria-describedby={errors?.length ? `${name}-error` : hint ? `${name}-hint` : undefined}>
-        {options.map(([value, text]) => (
-          <option key={value} value={value}>{text}</option>
-        ))}
-      </select>
-      <FieldMessage id={name} errors={errors} hint={hint} />
-    </div>
   );
 }
