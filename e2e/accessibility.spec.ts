@@ -37,7 +37,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByRole("button", { name: "Create account" }).click();
       await expect(page).toHaveURL(/\/dashboard$/);
 
-      for (const path of ["/dashboard", "/settings", "/academic", "/academic/deadlines", "/academic/courses/new", "/tasks", "/tasks/calendar"]) {
+      for (const path of ["/dashboard", "/settings", "/academic", "/academic/deadlines", "/academic/courses/new", "/tasks", "/tasks/calendar", "/academic/studies"]) {
         await page.goto(path);
         await expectNoViolations(page);
       }
@@ -67,7 +67,18 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByRole("link", { name: "Edit Revise sorting" }).click();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Edit");
       const taskPath = new URL(page.url()).pathname;
-      for (const path of [coursePath, `${coursePath}/edit`, examPath, "/academic", "/academic/deadlines", "/tasks", taskPath, "/tasks/calendar", "/dashboard"]) {
+      await page.goto("/academic/studies");
+      await page.getByLabel("University or school name").fill("Accessible University");
+      await page.getByRole("button", { name: "Add institution" }).click();
+      await page.getByRole("link", { name: "Add program" }).click();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Add program");
+      await expectNoViolations(page);
+      await page.getByLabel("Program", { exact: true }).fill("Design");
+      await page.getByRole("button", { name: "Add program" }).click();
+      await page.getByRole("link", { name: "Add academic year" }).click();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Add academic year");
+      await expectNoViolations(page);
+      for (const path of ["/academic/studies", coursePath, `${coursePath}/edit`, examPath, "/academic", "/academic/deadlines", "/tasks", taskPath, "/tasks/calendar", "/dashboard"]) {
         await page.goto(path);
         await expectNoViolations(page);
       }

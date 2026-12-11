@@ -43,8 +43,8 @@ Phase 3 depends only on Phase 1, so it could run in parallel with Phase 2. Phase
 ## Phase 2 — Academic Hub
 | # | Item | Status |
 |---|---|---|
-| 2.1 | Institutions (user-entered, never "verified") | ⬜ |
-| 2.2 | Programs, academic years, terms | 🟡 terms done (create/edit/delete); programs and academic years planned (ADR-013) |
+| 2.1 | Institutions (user-entered, never "verified") | ✅ `/academic/studies`; `verified` is never set from a form |
+| 2.2 | Programs, academic years, terms | ✅ programs (faculty, department, current year of study, status), academic years, terms optionally under a year; `getAcademicProfile()` for later features (ADR-016) |
 | 2.3 | Courses (code, description, credits, status) | ✅ list, detail, create/edit/delete, optional term |
 | 2.4 | Assignments and assessments (+ user-entered results) | ✅ assignments (due date, status, weight); exams/quizzes with date, location, weight; user-entered results (score/out of, grade, feedback); "grade so far" per course |
 | 2.5 | Tasks, study sessions, events | ✅ `/tasks`: add, tick off, edit, delete; optional course link; length for sessions/events |

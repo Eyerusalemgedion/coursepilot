@@ -37,6 +37,9 @@ model User {
   assessments       Assessment[]
   assessmentResults AssessmentResult[]
   tasks             Task[]
+  institutions      Institution[]
+  programs          Program[]
+  academicYears     AcademicYear[]
 
   @@map("user")
 }
@@ -146,19 +149,22 @@ enum TermType {
   OTHER
 }
 
-// A semester (or trimester/quarter). For now a Term belongs directly to the
-// user; Institution -> Program -> AcademicYear parents come later (ADR-013).
+// A semester (or trimester/quarter). It belongs to the user and may sit under
+// an AcademicYear (ADR-013, ADR-016).
 model Term {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name      String
-  type      TermType @default(SEMESTER)
+  id             String        @id @default(cuid())
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Optional parent (ADR-016). Deleting the year keeps the term.
+  academicYearId String?
+  academicYear   AcademicYear? @relation(fields: [academicYearId], references: [id], onDelete: SetNull)
+  name           String
+  type           TermType      @default(SEMESTER)
   // Calendar dates without a time, so they don't shift between time zones.
-  startDate DateTime @db.Date
-  endDate   DateTime @db.Date
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  startDate      DateTime      @db.Date
+  endDate        DateTime      @db.Date
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
   courses Course[]
 
@@ -317,4 +323,85 @@ model Task {
   @@index([userId, completedAt])
   @@index([courseId])
   @@map("task")
+}
+
+// ---------------------------------------------------------------------------
+// Where and what the student studies (ADR-016). All parents are optional for
+// courses and terms, so a student can start with just courses.
+// The Academic Inbox will read these to decide which announcements are relevant.
+// ---------------------------------------------------------------------------
+
+// Typed in by the student. `verified` is reserved for a future admin-curated
+// directory and is never set from a user form.
+model Institution {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  shortName String?
+  country   String?
+  website   String?
+  verified  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  programs Program[]
+
+  @@index([userId])
+  @@map("institution")
+}
+
+enum ProgramStatus {
+  ACTIVE
+  PAUSED
+  COMPLETED
+  WITHDRAWN
+}
+
+model Program {
+  id              String        @id @default(cuid())
+  userId          String
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  institutionId   String
+  institution     Institution   @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  // e.g. "Computer Science"
+  name            String
+  // e.g. "BSc", "Diploma"
+  degreeType      String?
+  faculty         String?
+  department      String?
+  // The year of study the student is in now (1 = first year).
+  yearOfStudy     Int?
+  status          ProgramStatus @default(ACTIVE)
+  startDate       DateTime?     @db.Date
+  expectedEndDate DateTime?     @db.Date
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  academicYears AcademicYear[]
+
+  @@index([userId, status])
+  @@index([institutionId])
+  @@map("program")
+}
+
+// One academic year of a program, e.g. "2026/27", which was year 4 of study.
+model AcademicYear {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  programId   String
+  program     Program  @relation(fields: [programId], references: [id], onDelete: Cascade)
+  label       String
+  yearOfStudy Int?
+  startDate   DateTime @db.Date
+  endDate     DateTime @db.Date
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  terms Term[]
+
+  @@index([userId, startDate])
+  @@index([programId])
+  @@map("academic_year")
 }

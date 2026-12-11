@@ -97,3 +97,10 @@ Each decision is short: context, the choice, alternatives, and why. New decision
 - **Why:** One source of truth: editing an assignment's due date moves it on the calendar with no syncing. A table plus icons with hidden text labels keeps the view usable with a screen reader and doesn't rely on colour. No library is needed for a month grid, and the grid maths is small and unit-tested (`src/lib/calendar.ts`).
 - **Related fix:** React resets a form after a server action, and a `<select>` returns to its first-render value even when we echo a different one. Forms now use `key={formKey(state)}` so they remount with the echoed values after an error.
 
+## ADR-016 Institution → Program → AcademicYear as optional parents; an academic profile for relevance
+- **Date:** 2026-12-11 · **Status:** Accepted
+- **Decision:** Add Institution, Program and AcademicYear as ADR-013 planned. A Term may point to an AcademicYear (optional, SET NULL on delete), so nothing built earlier changes. Program stores free-text `faculty` and `department` plus `yearOfStudy` (the student's current year). `getAcademicProfile(userId)` returns the student's active programs and active courses.
+- **Alternatives:** Put faculty/department/year on the Profile; pick from a shared directory of universities.
+- **Why:** A student can be in more than one program (e.g. a double degree), so these belong to the program, not the profile. A shared directory needs curation and admin tools that don't exist yet; free text works today and `Institution.verified` (always false for now) leaves room for one. The planned Academic Inbox needs institution, department and year of study to judge which announcements are relevant; `getAcademicProfile` is the one place it should read them from. It returns only what the student typed and never fills gaps.
+- **Security note:** "Add program" and "Add academic year" pages take a parent id from the URL only to pre-select it, and only if the user owns it; the save action checks ownership again.
+
