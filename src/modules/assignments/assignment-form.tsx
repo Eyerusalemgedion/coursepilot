@@ -38,16 +38,16 @@ export function AssignmentForm({ id, initial, timeZone, courses, cancelHref }: A
       {!courses && <input type="hidden" name="courseId" value={values.courseId} />}
       {state && !state.ok && <FormAlert tone="error">{state.error}</FormAlert>}
       {state?.ok && <FormAlert tone="success">Assignment added.</FormAlert>}
-      <TextField label="Assignment title" name="title" defaultValue={values.title} maxLength={200} required errors={errors?.title} />
+      <TextField label="Assignment title" name="title" id="assignment-title" defaultValue={values.title} maxLength={200} required errors={errors?.title} />
       <div className="grid gap-4 sm:grid-cols-3">
-        <TextField label="Due" name="dueAt" type="datetime-local" defaultValue={values.dueAt} errors={errors?.dueAt} hint={`Optional. Your time zone: ${timeZone.replaceAll("_", " ")}.`} />
-        <SelectField label="Status" name="status" defaultValue={values.status} options={STATUS_OPTIONS} errors={errors?.status} />
-        <TextField label="Weight (%)" name="weight" inputMode="decimal" defaultValue={values.weight} errors={errors?.weight} hint="Optional share of the final grade." />
+        <TextField label="Due" name="dueAt" id="assignment-dueAt" type="datetime-local" defaultValue={values.dueAt} errors={errors?.dueAt} hint={`Optional. Your time zone: ${timeZone.replaceAll("_", " ")}.`} />
+        <SelectField label="Status" name="status" id="assignment-status" defaultValue={values.status} options={STATUS_OPTIONS} errors={errors?.status} />
+        <TextField label="Weight (%)" name="weight" id="assignment-weight" inputMode="decimal" defaultValue={values.weight} errors={errors?.weight} hint="Optional share of the final grade." />
       </div>
       {courses && (
-        <SelectField label="Course" name="courseId" defaultValue={values.courseId} options={courses.map((c) => [c.id, c.title] as const)} errors={errors?.courseId} />
+        <SelectField label="Course" name="courseId" id="assignment-courseId" defaultValue={values.courseId} options={courses.map((c) => [c.id, c.title] as const)} errors={errors?.courseId} />
       )}
-      <TextAreaField label="Details" name="description" defaultValue={values.description} maxLength={2000} errors={errors?.description} hint="Optional instructions or notes." />
+      <TextAreaField label="Details" name="description" id="assignment-description" defaultValue={values.description} maxLength={2000} errors={errors?.description} hint="Optional instructions or notes." />
       <div className="flex gap-2">
         <button type="submit" disabled={pending} className={buttonStyles.primary}>
           {pending ? "Saving…" : id ? "Save assignment" : "Add assignment"}

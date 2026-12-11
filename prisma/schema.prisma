@@ -1,6 +1,7 @@
 // CoursePilot database schema.
 // Design and rules: docs/DATABASE_DESIGN.md
-// Phase 1: identity + profile. Phase 2 (in progress): terms, courses, assignments.
+// Phase 1: identity + profile. Phase 2 (in progress): terms, courses, assignments,
+// assessments and results.
 // Later phases add tables with new migrations.
 
 generator client {
@@ -18,21 +19,23 @@ datasource db {
 // ---------------------------------------------------------------------------
 
 model User {
-  id            String    @id @default(cuid())
+  id            String   @id @default(cuid())
   name          String
-  email         String    @unique
-  emailVerified Boolean   @default(false)
+  email         String   @unique
+  emailVerified Boolean  @default(false)
   image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   sessions Session[]
   accounts Account[]
   profile  Profile?
 
-  terms       Term[]
-  courses     Course[]
-  assignments Assignment[]
+  terms             Term[]
+  courses           Course[]
+  assignments       Assignment[]
+  assessments       Assessment[]
+  assessmentResults AssessmentResult[]
 
   @@map("user")
 }
@@ -187,6 +190,7 @@ model Course {
   updatedAt   DateTime     @updatedAt
 
   assignments Assignment[]
+  assessments Assessment[]
 
   @@index([userId, status])
   @@index([termId])
@@ -218,4 +222,64 @@ model Assignment {
   @@index([userId, dueAt])
   @@index([courseId])
   @@map("assignment")
+}
+
+// Who created a record. Results must be USER: the AI may never create a grade
+// (docs/DATABASE_DESIGN.md). The enum exists now so Phase 5 needs no migration
+// on this table.
+enum Origin {
+  USER
+  AI
+}
+
+enum AssessmentKind {
+  EXAM
+  QUIZ
+  PROJECT
+  OTHER
+}
+
+// An exam, quiz or graded project with a date. Assignments are "work you hand
+// in by a deadline"; assessments are "something scheduled that gets a mark".
+model Assessment {
+  id          String         @id @default(cuid())
+  userId      String
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId    String
+  course      Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  title       String
+  kind        AssessmentKind @default(EXAM)
+  // A real instant (UTC), entered in the user's profile time zone.
+  scheduledAt DateTime?
+  location    String?
+  // Share of the course grade, in percent (0-100).
+  weight      Decimal?       @db.Decimal(5, 2)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  result AssessmentResult?
+
+  @@index([userId, scheduledAt])
+  @@index([courseId])
+  @@map("assessment")
+}
+
+// The mark the user received. One per assessment, always entered by the user.
+model AssessmentResult {
+  id           String     @id @default(cuid())
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assessmentId String     @unique
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  score        Decimal?   @db.Decimal(7, 2)
+  maxScore     Decimal?   @db.Decimal(7, 2)
+  // A letter or label from the institution ("A-", "Pass"), if it uses one.
+  grade        String?
+  feedback     String?
+  origin       Origin     @default(USER)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([userId])
+  @@map("assessment_result")
 }

@@ -47,7 +47,7 @@ test("a student models a term, course and assignment and sees the deadline on th
   // Deadlines page: mark it submitted and it leaves the pending list.
   await page.goto("/academic/deadlines");
   await page.getByRole("button", { name: "Mark submitted: Linked list lab" }).click();
-  await expect(page.getByText("Nothing pending.", { exact: false })).toBeVisible();
+  await expect(page.getByText("No pending assignments.", { exact: false })).toBeVisible();
 
   // Delete the course (confirm dialog) and it is gone.
   await page.goto("/academic");
@@ -84,4 +84,49 @@ test("one student cannot open another student's course", async ({ browser }) => 
 
   await owner.close();
   await other.close();
+});
+
+test("a student adds an exam, enters the result and sees the grade so far", async ({ page }) => {
+  await signUp(page, "Exam Tester");
+  await page.goto("/academic/courses/new");
+  await page.getByLabel("Course title").fill("Calculus");
+  await page.getByRole("button", { name: "Add course" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Calculus");
+  await expect(page.getByText("No marks yet.", { exact: false })).toBeVisible();
+
+  const examDay = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
+  await page.getByLabel("Exam or quiz title").fill("Midterm");
+  await page.getByLabel("Date and time").fill(`${examDay}T09:00`);
+  await page.getByLabel("Location").fill("Hall B");
+  await page.getByLabel("Weight of grade (%)").fill("30");
+  await page.getByRole("button", { name: "Add exam or quiz" }).click();
+  await expect(page.getByText("Exam or quiz added.")).toBeVisible();
+  await expect(page.getByText("In 5 days", { exact: false })).toBeVisible();
+
+  // It shows on Deadlines and on the dashboard while it has no result.
+  await page.goto("/academic/deadlines");
+  await expect(page.getByText("Midterm", { exact: true })).toBeVisible();
+  await page.goto("/dashboard");
+  await expect(page.getByText("Midterm", { exact: true })).toBeVisible();
+
+  // Enter the result: validation first, then a real mark.
+  await page.goto("/academic/deadlines");
+  await page.getByRole("link", { name: "Add result: Midterm" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Midterm");
+  await page.getByLabel("Your score").fill("42");
+  await page.getByRole("button", { name: "Save result" }).click();
+  await expect(page.getByText("Enter what the score is out of.")).toBeVisible();
+  await expect(page.getByLabel("Your score")).toHaveValue("42");
+  await page.getByLabel("Out of").fill("50");
+  await page.getByLabel("Grade", { exact: true }).fill("A-");
+  await page.getByRole("button", { name: "Save result" }).click();
+  await expect(page.getByRole("status")).toContainText("Result saved.");
+
+  // Grade so far on the course page; the marked exam leaves the upcoming list.
+  await page.getByRole("link", { name: "Calculus" }).click();
+  await expect(page.getByText("84%", { exact: true })).toBeVisible();
+  await expect(page.getByText("covering 30% of the course", { exact: false })).toBeVisible();
+  await expect(page.getByText("Result: 42 / 50 (84%) · A-")).toBeVisible();
+  await page.goto("/academic/deadlines");
+  await expect(page.getByText("No upcoming exams or quizzes.", { exact: false })).toBeVisible();
 });

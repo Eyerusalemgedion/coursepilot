@@ -99,29 +99,31 @@ export function FormAlert({ tone, children }: { tone: "error" | "success"; child
 type SelectFieldProps = {
   label: string;
   name: string;
+  /** Defaults to `name`. Set it when two forms on one page share field names. */
+  id?: string;
   defaultValue: string;
   options: ReadonlyArray<readonly [string, string]>;
   errors?: string[];
   hint?: string;
 };
 
-export function SelectField({ label, name, defaultValue, options, errors, hint }: SelectFieldProps) {
+export function SelectField({ label, name, id = name, defaultValue, options, errors, hint }: SelectFieldProps) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={name} className="block text-sm font-medium">{label}</label>
+      <label htmlFor={id} className="block text-sm font-medium">{label}</label>
       <select
-        id={name}
+        id={id}
         name={name}
         defaultValue={defaultValue}
         className={inputStyles}
         aria-invalid={errors?.length ? true : undefined}
-        aria-describedby={errors?.length ? `${name}-error` : hint ? `${name}-hint` : undefined}
+        aria-describedby={errors?.length ? `${id}-error` : hint ? `${id}-hint` : undefined}
       >
         {options.map(([value, text]) => (
           <option key={value} value={value}>{text}</option>
         ))}
       </select>
-      <FieldMessage id={name} errors={errors} hint={hint} />
+      <FieldMessage id={id} errors={errors} hint={hint} />
     </div>
   );
 }
@@ -129,6 +131,7 @@ export function SelectField({ label, name, defaultValue, options, errors, hint }
 type TextAreaFieldProps = {
   label: string;
   name: string;
+  id?: string;
   defaultValue: string;
   rows?: number;
   maxLength?: number;
@@ -136,21 +139,21 @@ type TextAreaFieldProps = {
   hint?: string;
 };
 
-export function TextAreaField({ label, name, defaultValue, rows = 3, maxLength, errors, hint }: TextAreaFieldProps) {
+export function TextAreaField({ label, name, id = name, defaultValue, rows = 3, maxLength, errors, hint }: TextAreaFieldProps) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={name} className="block text-sm font-medium">{label}</label>
+      <label htmlFor={id} className="block text-sm font-medium">{label}</label>
       <textarea
-        id={name}
+        id={id}
         name={name}
         rows={rows}
         maxLength={maxLength}
         defaultValue={defaultValue}
         className={inputStyles}
         aria-invalid={errors?.length ? true : undefined}
-        aria-describedby={errors?.length ? `${name}-error` : hint ? `${name}-hint` : undefined}
+        aria-describedby={errors?.length ? `${id}-error` : hint ? `${id}-hint` : undefined}
       />
-      <FieldMessage id={name} errors={errors} hint={hint} />
+      <FieldMessage id={id} errors={errors} hint={hint} />
     </div>
   );
 }

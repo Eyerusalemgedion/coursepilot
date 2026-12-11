@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   daysUntil,
   describeDue,
+  describeWhen,
   formatDateOnly,
   parseDateOnly,
   toDateOnlyValue,
@@ -66,5 +67,17 @@ describe("due labels", () => {
     expect(describeDue(new Date("2026-09-01T06:00:00Z"), now, tz)).toBe("Overdue (today)");
     expect(describeDue(new Date("2026-08-31T06:00:00Z"), now, tz)).toBe("Overdue by 1 day");
     expect(describeDue(new Date("2026-08-28T06:00:00Z"), now, tz)).toBe("Overdue by 4 days");
+  });
+});
+
+describe("event labels", () => {
+  it("describes scheduled events relative to today", () => {
+    const tz = "UTC";
+    const now = new Date("2026-09-01T09:00:00Z");
+    expect(describeWhen(new Date("2026-09-01T18:00:00Z"), now, tz)).toBe("Today");
+    expect(describeWhen(new Date("2026-09-02T08:00:00Z"), now, tz)).toBe("Tomorrow");
+    expect(describeWhen(new Date("2026-09-08T08:00:00Z"), now, tz)).toBe("In 7 days");
+    expect(describeWhen(new Date("2026-08-31T08:00:00Z"), now, tz)).toBe("Yesterday");
+    expect(describeWhen(new Date("2026-08-29T08:00:00Z"), now, tz)).toBe("3 days ago");
   });
 });

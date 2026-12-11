@@ -47,7 +47,11 @@ Sessions are HTTP-only, `SameSite=Lax`, `Secure` in production. See the Better A
 | courses | `deleteCourseAction(formData)` | `id` | redirect to `/academic`; deletes the course's assignments | 2 | Done |
 | assignments | `saveAssignmentAction(prev, formData)` | `id?`, `courseId, title, description, dueAt` (`YYYY-MM-DDTHH:mm` in the profile time zone), `status, weight` | create: `{ ok: true }`; edit: redirect to the course | 2 | Done |
 | assignments | `setAssignmentStatusAction(formData)`, `deleteAssignmentAction(formData)` | `id`, `status` / `returnTo` (must start with `/academic`) | redirect to `returnTo` | 2 | Done |
-| academic | Institutions, programs, academic years; assessments and results | | | 2 | Planned |
+| assessments | `saveAssessmentAction(prev, formData)` | `id?`, `courseId, title, kind, scheduledAt` (local time), `location, weight` (`modules/assessments/schema.ts`) | create: `{ ok: true }`; edit: redirect to the course | 2 | Done |
+| assessments | `deleteAssessmentAction(formData)` | `id` | redirect to the course; deletes its result | 2 | Done |
+| assessments | `saveResultAction(prev, formData)` | `assessmentId, score, maxScore, grade, feedback` (score needs "out of"; score or grade required) | `{ ok: true }` (creates or replaces the result) | 2 | Done |
+| assessments | `deleteResultAction(formData)` | `assessmentId` | redirect to the assessment page | 2 | Done |
+| academic | Institutions, programs, academic years | | | 2 | Planned |
 | tasks | `createTask`, `updateTask`, `completeTask`, `deleteTask` | | `Task` | 2 | Planned |
 | learn | `createSpace`, `createGoal`, `createTopic` … | | | 3 | Planned |
 | library | `createResource`, `updateResource`, `linkResource` | | `Resource` | 3 | Planned |

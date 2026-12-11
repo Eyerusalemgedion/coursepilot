@@ -83,3 +83,10 @@ Each decision is short: context, the choice, alternatives, and why. New decision
 - **Dates and time zones:** term start/end are calendar dates (`DATE` column, no time), so "1 September" never shifts to 31 August for someone west of UTC. Assignment due times are real instants stored in UTC; the form takes the user's local time and converts it with their profile time zone (`src/lib/dates.ts`, tested including daylight-saving cases).
 - **Ownership:** every row has `userId` (ADR-007). Services use `updateMany`/`deleteMany` with `{ id, userId }`, so another user's ID matches nothing, and they check a linked parent (a course's term, an assignment's course) belongs to the same user before saving. Another user's course renders the same "Page not found" as a course that doesn't exist.
 
+## ADR-014 Exams as Assessments with one user-entered Result; "grade so far" is computed, never stored
+- **Date:** 2026-12-11 · **Status:** Accepted
+- **Decision:** Exams, quizzes and graded projects are `Assessment` rows. The mark is a separate `AssessmentResult` (at most one per assessment) with `origin`, which the service always sets to `USER`. A course's "grade so far" is calculated on each page view by `courseGradeSummary` (`src/lib/grades.ts`) and not saved.
+- **Alternatives:** Put score columns on Assessment; store a course grade column.
+- **Why:** A separate result table keeps "planned" and "marked" clearly apart (an exam without a result is upcoming) and leaves room for AI-proposed results to be blocked by `origin`. A stored grade could go stale when a result changes; computing it is cheap and always matches the data.
+- **How the grade is calculated:** only results with a numeric score and "out of" count; letter-only grades are not converted. If every counted result has a weight, it is a weighted average (and the page shows how much of the course it covers); otherwise it is a plain average and the page says so. Assignment marks are not part of it yet, because assignments don't have a score field.
+

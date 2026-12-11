@@ -7,6 +7,9 @@ import { buttonStyles } from "@/components/ui/button-styles";
 import { Badge, Card } from "@/components/ui/card";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { EmptyState } from "@/components/ui/empty-state";
+import { courseGradeSummary } from "@/lib/grades";
+import { AssessmentForm } from "@/modules/assessments/assessment-form";
+import { AssessmentList } from "@/modules/assessments/assessment-list";
 import { AssignmentForm } from "@/modules/assignments/assignment-form";
 import { AssignmentList } from "@/modules/assignments/assignment-list";
 import { deleteCourseAction } from "@/modules/courses/actions";
@@ -32,6 +35,9 @@ export default async function CoursePage({ params }: PageProps<"/academic/course
   const pending = course.assignments.filter((a) => a.status !== "SUBMITTED");
   const submitted = course.assignments.filter((a) => a.status === "SUBMITTED");
   const returnTo = `/academic/courses/${course.id}`;
+  const grade = courseGradeSummary(
+    course.assessments.map((a) => ({ weight: a.weight, score: a.result?.score ?? null, maxScore: a.result?.maxScore ?? null })),
+  );
 
   return (
     <div className="space-y-8">
@@ -58,7 +64,7 @@ export default async function CoursePage({ params }: PageProps<"/academic/course
             <ConfirmSubmit
               action={deleteCourseAction}
               fields={{ id: course.id }}
-              confirmMessage={`Delete "${course.title}" and all of its assignments? This cannot be undone.`}
+              confirmMessage={`Delete "${course.title}" with all of its assignments, exams and results? This cannot be undone.`}
               className={`${buttonStyles.secondary} hover:text-danger`}
             >
               <Trash2 className="size-4" />
@@ -67,6 +73,38 @@ export default async function CoursePage({ params }: PageProps<"/academic/course
           </div>
         </header>
       </div>
+
+      <section aria-labelledby="grade-heading" className="rounded-xl border border-border bg-surface p-5">
+        <h2 id="grade-heading" className="text-sm font-semibold">Grade so far</h2>
+        {grade ? (
+          <>
+            <p className="mt-1 text-3xl font-semibold tabular-nums">{grade.percent}%</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {grade.basis === "weighted"
+                ? `Weighted average of ${grade.counted} result${grade.counted === 1 ? "" : "s"} covering ${grade.weightCovered}% of the course.`
+                : `Plain average of ${grade.counted} result${grade.counted === 1 ? "" : "s"}. Add a weight to every marked exam or quiz to get a weighted grade.`}{" "}
+              Only exam and quiz results you entered with a score are counted.
+            </p>
+          </>
+        ) : (
+          <p className="mt-1 text-sm text-muted-foreground">No marks yet. Enter a result on an exam or quiz below to see your grade so far.</p>
+        )}
+      </section>
+
+      <section aria-labelledby="assessments-heading" className="space-y-3">
+        <h2 id="assessments-heading" className="text-lg font-semibold">Exams and quizzes</h2>
+        {course.assessments.length === 0 ? (
+          <EmptyState message="No exams or quizzes yet. Add one below, then enter your result when you get it back." />
+        ) : (
+          <AssessmentList assessments={course.assessments} timeZone={profile.timezone} now={now} editable />
+        )}
+        <Card title="Add an exam or quiz">
+          <AssessmentForm
+            timeZone={profile.timezone}
+            initial={{ courseId: course.id, title: "", kind: "EXAM", scheduledAt: "", location: "", weight: "" }}
+          />
+        </Card>
+      </section>
 
       <section aria-labelledby="assignments-heading" className="space-y-3">
         <h2 id="assignments-heading" className="text-lg font-semibold">Assignments</h2>

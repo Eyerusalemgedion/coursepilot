@@ -1,5 +1,6 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
+import { toPlainAssessment } from "@/modules/assessments/service";
 import { db } from "@/server/db";
 import type { CourseInput, CourseStatus } from "./schema";
 
@@ -35,12 +36,17 @@ export async function getCourse(userId: string, id: string) {
       assignments: {
         orderBy: [{ dueAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
       },
+      assessments: {
+        orderBy: [{ scheduledAt: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
+        include: { result: true },
+      },
     },
   });
   if (!course) return null;
   return {
     ...toPlain(course),
     assignments: course.assignments.map((a) => ({ ...a, weight: a.weight === null ? null : a.weight.toNumber() })),
+    assessments: course.assessments.map(toPlainAssessment),
   };
 }
 

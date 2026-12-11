@@ -4,6 +4,8 @@ import { buttonStyles } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { firstName, formatLongDate, greetingFor, hourInTimeZone } from "@/lib/greeting";
+import { AssessmentList } from "@/modules/assessments/assessment-list";
+import { listUpcomingAssessments } from "@/modules/assessments/service";
 import { AssignmentList } from "@/modules/assignments/assignment-list";
 import { listPendingAssignments } from "@/modules/assignments/service";
 import { listCourses } from "@/modules/courses/service";
@@ -18,12 +20,13 @@ export const metadata: Metadata = { title: "Dashboard" };
 const DASHBOARD_LIST_LIMIT = 5;
 export default async function DashboardPage() {
   const user = await requireUser();
-  const [profile, activeCourses, pendingAssignments] = await Promise.all([
+  const now = new Date();
+  const [profile, activeCourses, pendingAssignments, upcomingExams] = await Promise.all([
     getProfile(user.id),
     listCourses(user.id, { status: "ACTIVE" }),
     listPendingAssignments(user.id, { limit: DASHBOARD_LIST_LIMIT }),
+    listUpcomingAssessments(user.id, { now, limit: 3 }),
   ]);
-  const now = new Date();
   const name = firstName(profile.displayName ?? user.name);
 
   return (
@@ -85,14 +88,16 @@ export default async function DashboardPage() {
             )}
           </Card>
           <Card
-            title="Pending assignments"
-            description="Exams and quizzes are not tracked yet; they come later in Phase 2."
-            action={pendingAssignments.length > 0 ? <Link href="/academic/deadlines" className="text-sm font-medium text-primary hover:underline">All deadlines</Link> : undefined}
+            title="Pending assignments and upcoming exams"
+            action={pendingAssignments.length + upcomingExams.length > 0 ? <Link href="/academic/deadlines" className="text-sm font-medium text-primary hover:underline">All deadlines</Link> : undefined}
           >
-            {pendingAssignments.length === 0 ? (
-              <EmptyState message="No pending assignments. Add assignments to a course to see their deadlines here." />
+            {pendingAssignments.length + upcomingExams.length === 0 ? (
+              <EmptyState message="Nothing coming up. Add assignments and exams to a course to see them here." />
             ) : (
-              <AssignmentList assignments={pendingAssignments} timeZone={profile.timezone} now={now} />
+              <div className="space-y-3">
+                {upcomingExams.length > 0 && <AssessmentList assessments={upcomingExams} timeZone={profile.timezone} now={now} />}
+                {pendingAssignments.length > 0 && <AssignmentList assignments={pendingAssignments} timeZone={profile.timezone} now={now} />}
+              </div>
             )}
           </Card>
           <Card title="Academic calendar" badge="Phase 2">
