@@ -65,3 +65,53 @@ export function monthRange(ym: YearMonth, timeZone: string): { from: Date; to: D
     to: zonedDateTimeToUtc(`${formatYearMonth(next)}-01T00:00`, timeZone)!,
   };
 }
+
+const DAY_MS = 86_400_000;
+const dayString = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+/** Monday of the week containing "YYYY-MM-DD". */
+export function startOfWeek(date: string): string {
+  const ms = Date.parse(`${date}T00:00:00Z`);
+  const mondayOffset = (new Date(ms).getUTCDay() + 6) % 7;
+  return dayString(ms - mondayOffset * DAY_MS);
+}
+
+export function addDays(date: string, days: number): string {
+  return dayString(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS);
+}
+
+/** The seven "YYYY-MM-DD" days of the week starting on `monday`. */
+export function weekDays(monday: string): string[] {
+  return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+}
+
+/** "?week=2026-12-07" (any day works) -> that week's Monday; else this week's Monday in `timeZone`. */
+export function parseWeek(value: string | undefined, now: Date, timeZone: string): string {
+  if (value && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`))) {
+    const normalized = dayString(Date.parse(`${value}T00:00:00Z`));
+    if (normalized === value) return startOfWeek(value);
+  }
+  return startOfWeek(toDateTimeLocalValue(now, timeZone).slice(0, 10));
+}
+
+/** UTC instants where the week starts and the next week starts, in `timeZone`. */
+export function weekRange(monday: string, timeZone: string): { from: Date; to: Date } {
+  return {
+    from: zonedDateTimeToUtc(`${monday}T00:00`, timeZone)!,
+    to: zonedDateTimeToUtc(`${addDays(monday, 7)}T00:00`, timeZone)!,
+  };
+}
+
+/** "Dec 7 – 13, 2026" or "Dec 28, 2026 – Jan 3, 2027". */
+export function weekLabel(monday: string): string {
+  const fmt = (d: string, opts: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("en-US", { ...opts, timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
+  const sunday = addDays(monday, 6);
+  if (monday.slice(0, 4) !== sunday.slice(0, 4)) {
+    return `${fmt(monday, { month: "short", day: "numeric", year: "numeric" })} – ${fmt(sunday, { month: "short", day: "numeric", year: "numeric" })}`;
+  }
+  if (monday.slice(5, 7) !== sunday.slice(5, 7)) {
+    return `${fmt(monday, { month: "short", day: "numeric" })} – ${fmt(sunday, { month: "short", day: "numeric" })}, ${sunday.slice(0, 4)}`;
+  }
+  return `${fmt(monday, { month: "short", day: "numeric" })} – ${Number(sunday.slice(8, 10))}, ${sunday.slice(0, 4)}`;
+}

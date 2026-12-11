@@ -78,7 +78,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByRole("link", { name: "Add academic year" }).click();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Add academic year");
       await expectNoViolations(page);
-      for (const path of ["/academic/studies", coursePath, `${coursePath}/edit`, examPath, "/academic", "/academic/deadlines", "/tasks", taskPath, "/tasks/calendar", "/dashboard"]) {
+      for (const path of ["/academic/studies", coursePath, `${coursePath}/edit`, examPath, "/academic", "/academic/deadlines", "/tasks", taskPath, "/tasks/calendar", "/tasks/calendar?view=week", "/dashboard"]) {
         await page.goto(path);
         await expectNoViolations(page);
       }

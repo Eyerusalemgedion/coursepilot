@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/server/db";
 import { createTestUser, resetDatabase } from "../../../tests/db-helpers";
 import { CourseSchema } from "./schema";
-import { createCourse, deleteCourse, getCourse, listCourses, updateCourse } from "./service";
+import { createCourse, deleteCourse, getCourse, listCourseProgress, listCourses, updateCourse } from "./service";
 
 const base = { title: "Data Structures", code: "CS201", description: "", credits: "3.5", status: "ACTIVE", termId: "" };
 const input = (overrides: Partial<typeof base> = {}) => CourseSchema.parse({ ...base, ...overrides });
@@ -70,6 +70,38 @@ describe("course service", () => {
 
     expect(await deleteCourse(user.id, created.id)).toBe(true);
     expect(await db.assignment.count({ where: { userId: user.id } })).toBe(0);
+  });
+});
+
+describe("course progress", () => {
+  it("counts submitted assignments and returns grade inputs for active courses only", async () => {
+    const user = await createTestUser("a@example.com");
+    const other = await createTestUser("b@example.com");
+    const created = await createCourse(user.id, input());
+    await createCourse(user.id, input({ title: "Old", status: "COMPLETED" }));
+    await createCourse(other.id, input({ title: "Not mine" }));
+    if (!created.ok) throw new Error("setup failed");
+    const courseId = created.id;
+    await db.assignment.createMany({
+      data: [
+        { userId: user.id, courseId, title: "A", status: "SUBMITTED" },
+        { userId: user.id, courseId, title: "B" },
+      ],
+    });
+    const exam = await db.assessment.create({ data: { userId: user.id, courseId, title: "Quiz", weight: 10 } });
+    await db.assessmentResult.create({ data: { userId: user.id, assessmentId: exam.id, score: 9, maxScore: 10 } });
+
+    const progress = await listCourseProgress(user.id);
+    expect(progress).toEqual([
+      {
+        id: courseId,
+        title: "Data Structures",
+        code: "CS201",
+        assignmentsTotal: 2,
+        assignmentsSubmitted: 1,
+        gradeItems: [{ weight: 10, score: 9, maxScore: 10 }],
+      },
+    ]);
   });
 });
 

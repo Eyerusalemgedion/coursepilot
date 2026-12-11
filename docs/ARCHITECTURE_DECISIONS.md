@@ -104,3 +104,9 @@ Each decision is short: context, the choice, alternatives, and why. New decision
 - **Why:** A student can be in more than one program (e.g. a double degree), so these belong to the program, not the profile. A shared directory needs curation and admin tools that don't exist yet; free text works today and `Institution.verified` (always false for now) leaves room for one. The planned Academic Inbox needs institution, department and year of study to judge which announcements are relevant; `getAcademicProfile` is the one place it should read them from. It returns only what the student typed and never fills gaps.
 - **Security note:** "Add program" and "Add academic year" pages take a parent id from the URL only to pre-select it, and only if the user owns it; the save action checks ownership again.
 
+## ADR-017 Course progress means recorded work, never a time-based estimate
+- **Date:** 2026-12-11 · **Status:** Accepted
+- **Decision:** The dashboard's "Course progress" shows, per active course, how many of its assignments are submitted and the "grade so far" from ADR-014. It does not show "% of term elapsed" or any predicted grade.
+- **Why:** The product promise is that progress is based on recorded evidence. Time elapsed says nothing about learning, and a predicted grade would be a guess shown as fact. A course with no assignments says "No assignments added" rather than 0% or 100%.
+- **Week view:** `/tasks/calendar?view=week&week=YYYY-MM-DD` reuses the month grid with a single row (any day in the week is accepted and normalised to its Monday; helpers in `src/lib/calendar.ts`, unit-tested).
+
