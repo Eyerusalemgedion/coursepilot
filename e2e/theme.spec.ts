@@ -57,4 +57,13 @@ test.describe("theme switching", () => {
     await expect(html(page)).toHaveAttribute("data-theme", "dark");
     await expect(page.getByRole("button", { name: "Dark theme" })).toHaveAttribute("aria-pressed", "true");
   });
+
+  test("the page-not-found page has the toggle too", async ({ page }) => {
+    // Signed out, unknown pages lead to sign-in (which has a toggle), so this checks it signed in.
+    await signUp(page, "Lost Student");
+    await page.goto("/this-page-does-not-exist");
+    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+    await page.getByRole("button", { name: "Dark theme" }).click();
+    await expect(html(page)).toHaveAttribute("data-theme", "dark");
+  });
 });
