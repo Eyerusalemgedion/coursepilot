@@ -68,6 +68,34 @@ test("a 4th-year CS student pastes announcements and sees which concern them and
 
   // The CS401 detail shows the stated facts with the exact words.
   await page.getByRole("link", { name: /CS401 assignment 2/ }).click();
-  await expect(page.getByText("from “15 December 2026”")).toBeVisible();
+  await expect(page.getByText("from “15 December 2026”", { exact: true })).toBeVisible();
   await expect(page.getByText("CS Telegram channel")).toBeVisible();
+});
+
+test("a suggested assignment is only added after the student checks it and fills in the missing time", async ({ page }) => {
+  await signUp(page, "Suggestion Tester");
+  await page.goto("/academic/courses/new");
+  await page.getByLabel("Course title").fill("Distributed Systems");
+  await page.getByLabel("Course code").fill("CS401");
+  await page.getByRole("button", { name: "Add course" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Distributed Systems");
+
+  await page.goto("/inbox");
+  await paste(page, "CS401 lab report\nSubmit by 20 June 2030.");
+  await expect(page.getByText("1 suggestion")).toBeVisible();
+  await page.getByRole("link", { name: "Open it" }).click();
+
+  const card = page.getByRole("region", { name: "Suggested actions" });
+  await expect(card.getByText("From “20 June 2030”.")).toBeVisible();
+  await expect(card.getByText("Not stated in the announcement. Please enter it.")).toBeVisible();
+
+  // Nothing is added until the student fills in what the announcement left out.
+  await card.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(card.getByText("Please enter a time.", { exact: false })).toBeVisible();
+  await card.getByLabel("Time").fill("17:00");
+  await card.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(card.getByText("Added.")).toBeVisible();
+
+  await card.getByRole("link", { name: "See it" }).click();
+  await expect(page.getByRole("link", { name: /CS401 lab report/ }).first()).toBeVisible();
 });

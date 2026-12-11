@@ -202,3 +202,11 @@ Each increment follows the project rules: plan → code → tests (including a c
 - **Telegram forward-to-bot** (`src/modules/telegram/`): one-time link codes (15 minutes, only the hash stored), `TelegramLink` (one Telegram account ↔ one CoursePilot user), webhook route `/api/telegram/webhook` with constant-time secret check, replies sent in the webhook response. Group chats are ignored. Setup and diagrams: `TELEGRAM_SETUP.md`.
 - **Files** from Telegram are listed by name, type and size and the course code in a file name counts for matching ("CS401_Lecture3.pdf"), but files are not downloaded until file storage exists (Phase 3.5 pulled forward with I4).
 - **Change from the plan:** the `Job` table and worker (ADR-021) are not built yet. Telegram messages are small and handled within the webhook request, and Telegram itself retries when CoursePilot answers with an error. A job queue would have had nothing to do, so it waits for the first real background work: file downloads (I4) or scheduled Moodle calendar syncs (I6). See ADR-024.
+
+## 13. What I4 actually built so far (2026-12-11)
+
+- **Suggested actions** (`src/lib/inbox/suggest.ts`, `src/modules/inbox/suggestions.ts`): when an announcement is added, rules look at its category and stated dates. An exam announcement suggests an exam, an assignment or deadline suggests an assignment, an event suggests a to-do. Only full dates (day, month and year) that are today or later are used, at most three per announcement.
+- **Nothing is invented:** the time is filled in only when the text states exactly one time, and the course only when exactly one of the student's courses is linked. Otherwise the field is empty and the student must fill it in; the form shows the exact words each value came from.
+- **Nothing happens without the student:** the announcement page shows a "Suggested actions" card. The student can change every field, then press Add (creates the record through the normal services) or Dismiss. The inbox list shows "1 suggestion" on items with open suggestions.
+- **Stored in** `SuggestedAction` (ADR-025), which also records what was created, so AI suggestions in I5 can use the same table.
+- **Not yet:** deadline-change detection ("the deadline moved from Friday to Monday") needs AI extraction (I5); saving attachments to a Library needs file storage.
