@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { formKey } from "@/lib/action-result";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { FormAlert, TextAreaField, TextField } from "@/components/ui/form";
 import { saveResultAction, type ResultFormState } from "./actions";
@@ -14,7 +15,7 @@ export function ResultForm({ initial, hasResult }: { initial: ResultValues; hasR
   const values = { ...initial, ...(state && !state.ok ? state.values : {}) };
 
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <form key={formKey(state)} action={action} className="space-y-4" noValidate>
       <input type="hidden" name="assessmentId" value={values.assessmentId} />
       {state && !state.ok && <FormAlert tone="error">{state.error}</FormAlert>}
       {state?.ok && <FormAlert tone="success">Result saved.</FormAlert>}

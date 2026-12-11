@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { formKey } from "@/lib/action-result";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { FormAlert, SelectField, TextAreaField, TextField } from "@/components/ui/form";
 import { saveCourseAction, type CourseFormState } from "./actions";
@@ -33,7 +34,7 @@ export function CourseForm({ id, initial = EMPTY, terms, cancelHref }: CourseFor
   const termOptions = [["", "No term"] as const, ...terms.map((t) => [t.id, t.name] as const)];
 
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <form key={formKey(state)} action={action} className="space-y-4" noValidate>
       {id && <input type="hidden" name="id" value={id} />}
       {state && !state.ok && <FormAlert tone="error">{state.error}</FormAlert>}
       <TextField label="Course title" name="title" defaultValue={values.title} maxLength={150} required errors={errors?.title} />

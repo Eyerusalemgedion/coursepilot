@@ -52,7 +52,8 @@ Sessions are HTTP-only, `SameSite=Lax`, `Secure` in production. See the Better A
 | assessments | `saveResultAction(prev, formData)` | `assessmentId, score, maxScore, grade, feedback` (score needs "out of"; score or grade required) | `{ ok: true }` (creates or replaces the result) | 2 | Done |
 | assessments | `deleteResultAction(formData)` | `assessmentId` | redirect to the assessment page | 2 | Done |
 | academic | Institutions, programs, academic years | | | 2 | Planned |
-| tasks | `createTask`, `updateTask`, `completeTask`, `deleteTask` | | `Task` | 2 | Planned |
+| tasks | `saveTaskAction(prev, formData)` | `id?`, `title, notes, kind, dueAt` (local time), `durationMinutes, courseId` (`modules/tasks/schema.ts`; sessions/events need `dueAt`) | create: `{ ok: true }`; edit: redirect to `/tasks` | 2 | Done |
+| tasks | `setTaskDoneAction(formData)`, `deleteTaskAction(formData)` | `id`, `done` (`"true"`/`"false"`) / `returnTo` (must start with `/tasks` or `/dashboard`) | redirect to `returnTo` | 2 | Done |
 | learn | `createSpace`, `createGoal`, `createTopic` … | | | 3 | Planned |
 | library | `createResource`, `updateResource`, `linkResource` | | `Resource` | 3 | Planned |
 | journal | `recordActivity`, `updateActivity`, `resolveQuestion` | | `LearningActivity` | 4 | Planned |

@@ -15,3 +15,11 @@ export function fail(error: string, fieldErrors?: FieldErrors): ActionResult<nev
 export type FormState<T = undefined> =
   | (ActionResult<T> & { values?: Record<string, string> })
   | undefined;
+
+// React resets a form after its action runs, and for <select> it goes back to
+// the value from the first render, not the echoed one. Using this as the
+// form's `key` remounts it with the echoed values whenever they change.
+export function formKey(state: FormState<unknown>): string {
+  if (!state) return "initial";
+  return `${state.ok}:${JSON.stringify("values" in state ? (state.values ?? {}) : {})}`;
+}
