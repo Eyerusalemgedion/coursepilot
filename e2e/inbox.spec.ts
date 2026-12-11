@@ -55,7 +55,7 @@ test("a 4th-year CS student pastes announcements and sees which concern them and
   await page.getByRole("link", { name: /Needs review/ }).click();
   await page.getByRole("link", { name: /The library closes early/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("The library closes early on Friday");
-  await expect(page.getByText("Kept exactly as it was added.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Kept exactly as it was received.", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "This is for me" }).click();
   await expect(page.getByText("You marked this as for you.")).toBeVisible();
   await page.getByRole("button", { name: "Save", exact: true }).click();

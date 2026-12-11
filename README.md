@@ -54,6 +54,7 @@ Open http://localhost:3000 and create an account.
 | `BETTER_AUTH_SECRET` | yes | At least 32 random characters, used to sign sessions. Generate with `openssl rand -base64 32`. |
 | `BETTER_AUTH_URL` | yes | The app's public URL, e.g. `http://localhost:3000` |
 | `TEST_DATABASE_URL` | no | Overrides the test database (default `.../coursepilot_test`) |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET` | no (all or none) | Telegram forwarding for the Inbox. See `docs/TELEGRAM_SETUP.md`; `npm run telegram:poll` for local development, `npm run telegram:webhook` after deploying. |
 
 `.env` is git-ignored. Never commit real secrets.
 

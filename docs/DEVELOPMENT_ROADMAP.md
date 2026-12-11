@@ -2,7 +2,7 @@
 
 Status legend: ✅ Done · 🟡 In progress · ⬜ Planned. Update this file in the same commit as the work.
 
-_Last updated: 2026-12-11 (Academic Inbox I1 done)_
+_Last updated: 2026-12-11 (Academic Inbox I3 Telegram forwarding done)_
 
 ## Phase overview
 
@@ -62,8 +62,8 @@ Collects announcements from sources the student authorizes (Telegram, email, Moo
 |---|---|---|---|
 | I0 | Academic profile for matching (Institution, Program with faculty/department/year of study) | 2.1, 2.2 | ✅ done in Phase 2 (`getAcademicProfile`, ADR-016) |
 | I1 | Inbox data model + `/inbox` UI + "Paste an announcement" + rules extractor + matching with reasons + Needs review | I0 | ✅ `/inbox` (For me / Needs review / All / Saved, search and filters), detail page with original + stated/guessed facts + reasons, corrections (relevance, category, course links), save, read/unread, duplicate check, dashboard card |
-| I2 | Ingestion foundation: `Job` table + worker, idempotent ingest, duplicate detection, retries (ADR-021) | I1 | ⬜ |
-| I3 | Telegram forward-to-bot (account linking, webhook/polling, original links, attachments ≤ 20 MB) | I2, storage (3.5) | ⬜ |
+| I2 | Ingestion foundation: one `ingestMessage` for every source, idempotent by source message ID, same-text merging; `Job` table + worker (ADR-021) | I1 | 🟡 ingest done; `Job` table deferred until file downloads or scheduled syncs need it (ADR-024) |
+| I3 | Telegram forward-to-bot (account linking, webhook/polling, original links, attachments ≤ 20 MB) | I2, storage (3.5) | ✅ linking with one-time code, webhook with secret check, dev polling script, original links, file names recorded (files not downloaded until storage exists). Setup: `TELEGRAM_SETUP.md` |
 | I4 | Suggestions via `AIAction` + approval UI, deadline-change diffs, save attachments to Library | I3, 5.5, 3.4 | ⬜ |
 | I5 | AI extraction and summaries (stated vs inferred, quotes), duplicate/conflict hints | I4, 5.1 | ⬜ |
 | I6 | Email forwarding address, Moodle calendar `.ics` URL, RSS/iCal web feeds | I2 | ⬜ |

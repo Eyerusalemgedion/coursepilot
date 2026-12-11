@@ -1,6 +1,6 @@
 # Academic Inbox — Audit, Research and Plan
 
-> **Status: Approved 2026-12-11. Increment I1 is built** (see §11); everything else is planned. `DEVELOPMENT_ROADMAP.md` (section "Phase 2B") is the up-to-date status list.
+> **Status: Approved 2026-12-11. I1 and I3 are built** (see §11 and §12); everything else is planned. `DEVELOPMENT_ROADMAP.md` (section "Phase 2B") is the up-to-date status list.
 >
 > _Written 2026-12-11. API facts were checked against the official docs linked in section 4 on that date; platforms change, so re-check a source before building its connector._
 
@@ -195,3 +195,10 @@ Each increment follows the project rules: plan → code → tests (including a c
 - **Matcher** `src/lib/inbox/match.ts`: compares facts with `getAcademicProfile` (active programs, year of study, active courses). Course code or clear course-title mention → For me; audience/year mismatch → Not for you; conflicting or missing signals → Needs review. Every decision lists its reasons. Matching runs when the announcement is added; changing your profile later doesn't re-sort old items yet.
 - **Duplicates:** the same text (ignoring case and spacing) pasted twice by the same student is refused. Fuzzy duplicates across sources come with I2.
 - **Not in I1:** attachments, AI, summaries, suggestions to create tasks, connectors.
+
+## 12. What I2/I3 actually built (2026-12-11)
+
+- **One ingest path** (`ingestMessage` in `src/modules/inbox/service.ts`): paste and Telegram both use it. A message with a source ID (`SourceMessage.externalId`, unique per user and source kind) is stored once. The same text arriving from a second source is attached to the existing announcement instead of creating a copy; pasting the same text twice is still refused.
+- **Telegram forward-to-bot** (`src/modules/telegram/`): one-time link codes (15 minutes, only the hash stored), `TelegramLink` (one Telegram account ↔ one CoursePilot user), webhook route `/api/telegram/webhook` with constant-time secret check, replies sent in the webhook response. Group chats are ignored. Setup and diagrams: `TELEGRAM_SETUP.md`.
+- **Files** from Telegram are listed by name, type and size and the course code in a file name counts for matching ("CS401_Lecture3.pdf"), but files are not downloaded until file storage exists (Phase 3.5 pulled forward with I4).
+- **Change from the plan:** the `Job` table and worker (ADR-021) are not built yet. Telegram messages are small and handled within the webhook request, and Telegram itself retries when CoursePilot answers with an error. A job queue would have had nothing to do, so it waits for the first real background work: file downloads (I4) or scheduled Moodle calendar syncs (I6). See ADR-024.

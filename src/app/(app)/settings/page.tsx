@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
 import { ProfileForm } from "@/modules/profile/profile-form";
 import { getProfile } from "@/modules/profile/service";
+import { formatDateTime } from "@/lib/dates";
+import { TelegramCard } from "@/modules/telegram/telegram-card";
+import { getTelegramLink } from "@/modules/telegram/service";
+import { telegramConfig } from "@/server/env";
 import { requireUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   const user = await requireUser();
-  const profile = await getProfile(user.id);
+  const [profile, telegramLink] = await Promise.all([getProfile(user.id), getTelegramLink(user.id)]);
+  const telegram = telegramConfig();
   const timeZones = Intl.supportedValuesOf("timeZone");
   if (!timeZones.includes(profile.timezone)) timeZones.unshift(profile.timezone);
 
@@ -28,6 +33,20 @@ export default async function SettingsPage() {
         }}
         timeZones={timeZones}
       />
+      <section aria-labelledby="sources-heading" className="space-y-4 rounded-xl border border-border bg-surface p-5">
+        <div>
+          <h2 id="sources-heading" className="text-sm font-semibold">Connected sources</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Where your Inbox gets announcements from. You can always paste one on the Inbox page instead.</p>
+        </div>
+        <TelegramCard
+          configured={telegram !== null}
+          botUsername={telegram?.username ?? null}
+          link={telegramLink ? { username: telegramLink.username, linkedAt: formatDateTime(telegramLink.linkedAt, profile.timezone) } : null}
+        />
+        <p className="border-t border-border pt-3 text-sm text-muted-foreground">
+          Coming later: your Moodle calendar and Google Classroom.
+        </p>
+      </section>
       <section className="rounded-xl border border-border bg-surface p-5">
         <h2 className="text-sm font-semibold">Your data</h2>
         <p className="mt-1 text-sm text-muted-foreground">

@@ -13,6 +13,7 @@ import { AddPanel } from "@/modules/inbox/add-panel";
 import { PasteForm } from "@/modules/inbox/paste-form";
 import { CATEGORIES, CATEGORY_LABELS, ListFilterSchema, VIEW_LABELS, VIEWS, type InboxView, type ListFilter } from "@/modules/inbox/schema";
 import { inboxCounts, listAnnouncements, type AnnouncementListItem } from "@/modules/inbox/service";
+import { telegramConfig } from "@/server/env";
 import { requireUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Inbox" };
@@ -85,6 +86,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
   const filter = ListFilterSchema.parse({ view: pick("view"), category: pick("category"), course: pick("course"), q: pick("q"), unread: pick("unread") });
 
   const [items, counts, courses] = await Promise.all([listAnnouncements(user.id, filter), inboxCounts(user.id), listCourses(user.id)]);
+  const telegramReady = telegramConfig() !== null;
   const returnTo = hrefFor(filter, {});
   const filtered = Boolean(filter.category || filter.course || filter.q || filter.unread);
   const tabCount: Partial<Record<InboxView, number>> = { "for-me": counts.forMeUnread, review: counts.review };
@@ -103,7 +105,10 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
           <PasteForm />
         </div>
         <p className="mt-4 text-xs text-muted-foreground">
-          Coming later: forwarding from Telegram, your Moodle calendar and Google Classroom. Until then, pasting works for any source.
+          {telegramReady
+            ? "You can also forward announcements to the CoursePilot Telegram bot: link it in Settings. "
+            : ""}
+          Coming later: your Moodle calendar and Google Classroom.
         </p>
       </AddPanel>
 
