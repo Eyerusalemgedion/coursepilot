@@ -3,19 +3,19 @@
 @import "shadcn/tailwind.css";
 
 /*
- * Design tokens. Names follow shadcn/ui's convention so components added with
- * `npx shadcn add <name>` pick up CoursePilot's palette without edits:
- *   background/foreground  page        card/popover   raised surfaces
- *   primary                brand indigo (buttons, links, focus ring)
- *   muted                  quiet surface   muted-foreground  secondary text
- *   accent                 soft highlight (hover, active nav item)
- *   destructive            errors and dangerous actions
+ * Design tokens: palette "Slate & Cobalt" (chosen 2026-12-11, see DESIGN.md).
+ * Names follow shadcn/ui's convention so components added with
+ * `npx shadcn add <name>` pick up CoursePilot's palette without edits.
  * Components use these names (bg-card, text-muted-foreground, ...) instead of
- * raw colours, so light/dark themes only change values here.
+ * raw colours, so light/dark themes only change values here. Every pairing is
+ * checked against WCAG 2.2 AA; the ratios are listed in DESIGN.md.
  *
- * Theme selection:
- *  - default: follows the operating system (prefers-color-scheme)
- *  - [data-theme="light"] / [data-theme="dark"]: user's saved preference
+ * Theme selection lives on <html>:
+ *  - no data-theme: follow the operating system (prefers-color-scheme)
+ *  - data-theme="light" / "dark": the user's choice, set before first paint by
+ *    the inline script in src/app/layout.tsx (see src/lib/theme.ts)
+ * The dark theme is designed on its own (tinted near-black surfaces, lighter
+ * and less saturated accents), not an inversion of the light one.
  */
 
 /* Make Tailwind's `dark:` variant follow the same rules as the tokens below. */
@@ -33,90 +33,118 @@
 :root,
 [data-theme="light"] {
   --radius: 0.5rem;
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #f6f7f9;
+  --foreground: #0f1a2b;
   --card: #ffffff;
-  --card-foreground: #0f172a;
+  --card-foreground: #0f1a2b;
   --popover: #ffffff;
-  --popover-foreground: #0f172a;
-  --primary: #4f46e5;
+  --popover-foreground: #0f1a2b;
+  --primary: #1f4fcf;
+  --primary-hover: #1a41ad;
   --primary-foreground: #ffffff;
-  --secondary: #f1f5f9;
-  --secondary-foreground: #0f172a;
-  --muted: #f1f5f9;
-  --muted-foreground: #475569;
-  --accent: #eef2ff;
-  --accent-foreground: #3730a3;
-  --destructive: #b91c1c;
-  --border: #e2e8f0;
-  --input: #cbd5e1;
-  --ring: #4f46e5;
-  /* CoursePilot extras (not part of shadcn's set) */
+  --secondary: #e7ecf3;
+  --secondary-foreground: #16243a;
+  --muted: #edf0f4;
+  --muted-foreground: #526072;
+  --accent: #e6edfc;
+  --accent-foreground: #1b3d9b;
+  --accent-strong: #3b6cf0;
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+  --border: #dce2ea;
+  --input: #8590a1;
+  --ring: #1f4fcf;
+  --danger-soft: #fdebe9;
+  --success: #16703f;
+  --success-soft: #e4f4ea;
+  --warning: #8e5600;
+  --warning-soft: #fcf1dc;
+  --info: #0b6585;
+  --info-soft: #e2f1f6;
+  --chart-1: #1f4fcf;
+  --chart-2: #64748b;
+  --chart-3: #c5cfdd;
   --surface: var(--card);
   --surface-muted: var(--muted);
   --danger: var(--destructive);
-  --danger-soft: #fef2f2;
-  --success: #15803d;
-  --success-soft: #f0fdf4;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]),
-  [data-theme="system"] {
-    --background: #0b1120;
-    --foreground: #f1f5f9;
-    --card: #111827;
-    --card-foreground: #f1f5f9;
-    --popover: #111827;
-    --popover-foreground: #f1f5f9;
-    --primary: #818cf8;
-    --primary-foreground: #0b1120;
-    --secondary: #1e293b;
-    --secondary-foreground: #f1f5f9;
-    --muted: #1e293b;
-    --muted-foreground: #a5b4c8;
-    --accent: #1e1b4b;
-    --accent-foreground: #c7d2fe;
-    --destructive: #f87171;
-    --border: #273449;
-    --input: #334155;
-    --ring: #818cf8;
+  :root:not([data-theme="light"]) {
+    --background: #0b1017;
+    --foreground: #e7ecf2;
+    --card: #121923;
+    --card-foreground: #e7ecf2;
+    --popover: #18212c;
+    --popover-foreground: #e7ecf2;
+    --primary: #80a3ff;
+    --primary-hover: #9db8ff;
+    --primary-foreground: #08122d;
+    --secondary: #1c2532;
+    --secondary-foreground: #dce4ee;
+    --muted: #19222d;
+    --muted-foreground: #94a0b0;
+    --accent: #172548;
+    --accent-foreground: #abc2ff;
+    --accent-strong: #5b84f5;
+    --destructive: #f4877c;
+    --destructive-foreground: #121923;
+    --border: #243040;
+    --input: #5f6e82;
+    --ring: #8fb0ff;
+    --danger-soft: #341a18;
+    --success: #5ecf94;
+    --success-soft: #0f2a1d;
+    --warning: #e9b04e;
+    --warning-soft: #2d2210;
+    --info: #6cc3e6;
+    --info-soft: #0e2733;
+    --chart-1: #80a3ff;
+    --chart-2: #7c8a9e;
+    --chart-3: #2c3a4c;
     --surface: var(--card);
     --surface-muted: var(--muted);
     --danger: var(--destructive);
-    --danger-soft: #2a1215;
-    --success: #4ade80;
-    --success-soft: #0f2418;
     color-scheme: dark;
   }
 }
 
 [data-theme="dark"] {
-  --background: #0b1120;
-  --foreground: #f1f5f9;
-  --card: #111827;
-  --card-foreground: #f1f5f9;
-  --popover: #111827;
-  --popover-foreground: #f1f5f9;
-  --primary: #818cf8;
-  --primary-foreground: #0b1120;
-  --secondary: #1e293b;
-  --secondary-foreground: #f1f5f9;
-  --muted: #1e293b;
-  --muted-foreground: #a5b4c8;
-  --accent: #1e1b4b;
-  --accent-foreground: #c7d2fe;
-  --destructive: #f87171;
-  --border: #273449;
-  --input: #334155;
-  --ring: #818cf8;
+  --background: #0b1017;
+  --foreground: #e7ecf2;
+  --card: #121923;
+  --card-foreground: #e7ecf2;
+  --popover: #18212c;
+  --popover-foreground: #e7ecf2;
+  --primary: #80a3ff;
+  --primary-hover: #9db8ff;
+  --primary-foreground: #08122d;
+  --secondary: #1c2532;
+  --secondary-foreground: #dce4ee;
+  --muted: #19222d;
+  --muted-foreground: #94a0b0;
+  --accent: #172548;
+  --accent-foreground: #abc2ff;
+  --accent-strong: #5b84f5;
+  --destructive: #f4877c;
+  --destructive-foreground: #121923;
+  --border: #243040;
+  --input: #5f6e82;
+  --ring: #8fb0ff;
+  --danger-soft: #341a18;
+  --success: #5ecf94;
+  --success-soft: #0f2a1d;
+  --warning: #e9b04e;
+  --warning-soft: #2d2210;
+  --info: #6cc3e6;
+  --info-soft: #0e2733;
+  --chart-1: #80a3ff;
+  --chart-2: #7c8a9e;
+  --chart-3: #2c3a4c;
   --surface: var(--card);
   --surface-muted: var(--muted);
   --danger: var(--destructive);
-  --danger-soft: #2a1215;
-  --success: #4ade80;
-  --success-soft: #0f2418;
   color-scheme: dark;
 }
 
@@ -145,6 +173,16 @@
   --color-danger-soft: var(--danger-soft);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
+  --color-primary-hover: var(--primary-hover);
+  --color-accent-strong: var(--accent-strong);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -157,6 +195,11 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+/* Native checkboxes, radios and range inputs use the brand colour. */
+:root {
+  accent-color: var(--primary);
 }
 
 /* Visible keyboard focus everywhere. */

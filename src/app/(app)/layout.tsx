@@ -6,6 +6,7 @@ import { signOut } from "@/modules/auth/actions";
 import { getProfile } from "@/modules/profile/service";
 import { countDueReminders } from "@/modules/reminders/service";
 import { requireUser } from "@/server/session";
+import { themeFromProfile } from "@/lib/theme";
 
 // Shell for every signed-in page. Pages still call requireUser() themselves:
 // a layout check alone does not re-run on every client-side navigation.
@@ -15,10 +16,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
 
   return (
     <div
-      data-theme={profile.theme.toLowerCase()}
       className="flex min-h-screen flex-1 flex-col bg-background text-foreground md:flex-row"
     >
       <AppNav
+        theme={themeFromProfile(profile.theme)}
         footer={
           <div className="space-y-2 px-3">
             <p className="truncate text-sm font-medium">{profile.displayName ?? user.name}</p>
@@ -36,7 +37,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           {dueReminders > 0 && (
             <Link
               href="/reminders"
-              className="mb-6 flex items-center gap-2 rounded-lg border border-primary/30 bg-accent px-4 py-2.5 text-sm font-medium text-primary hover:underline"
+              className="mb-6 flex items-center gap-2 rounded-lg border border-primary/30 bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground hover:underline"
             >
               <Bell className="size-4" />
               You have {dueReminders} reminder{dueReminders === 1 ? "" : "s"}. View them.

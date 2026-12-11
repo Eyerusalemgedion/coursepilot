@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { buttonStyles } from "@/components/ui/button-styles";
+import { PublicThemeToggle } from "@/components/theme/public-theme-toggle";
 import { getCurrentUser } from "@/server/session";
 
 const PILLARS = [
@@ -17,7 +18,8 @@ export default async function LandingPage() {
           <span aria-hidden className="grid h-8 w-8 place-items-center rounded-lg bg-primary text-primary-foreground">C</span>
           CoursePilot
         </span>
-        <nav aria-label="Account" className="flex gap-2">
+        <nav aria-label="Account" className="flex items-center gap-2">
+          <PublicThemeToggle />
           {user ? (
             <Link href="/dashboard" className={buttonStyles.primary}>Open dashboard</Link>
           ) : (

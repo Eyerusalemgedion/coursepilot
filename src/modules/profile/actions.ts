@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 import * as z from "zod";
 import { requireUser } from "@/server/session";
 import { fail, type ActionResult } from "@/lib/action-result";
-import { UpdateProfileSchema } from "./schema";
-import { updateProfile } from "./service";
+import { SetThemeSchema, UpdateProfileSchema } from "./schema";
+import { updateProfile, updateTheme } from "./service";
 
 export type ProfileFormState = ActionResult | undefined;
 
@@ -35,5 +35,22 @@ export async function updateProfileAction(
   }
 
   revalidatePath("/", "layout");
+  return { ok: true, data: undefined };
+}
+
+// Quick theme toggle in the app shell. The browser has already switched the
+// theme and saved it in a cookie; this stores it in the profile so it follows
+// the user to other devices. No revalidatePath: nothing on screen depends on
+// it, and re-rendering the layout would only repeat what the browser did.
+export async function setThemeAction(theme: unknown): Promise<ActionResult> {
+  const user = await requireUser();
+  const parsed = SetThemeSchema.safeParse(theme);
+  if (!parsed.success) return fail("Please choose a theme.");
+  try {
+    await updateTheme(user.id, parsed.data);
+  } catch (error) {
+    console.error("updateTheme failed", error);
+    return fail("Could not save your theme. It still applies on this device.");
+  }
   return { ok: true, data: undefined };
 }
