@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import * as z from "zod";
 import { fail, type FormState } from "@/lib/action-result";
 import { formText, formValues } from "@/lib/form-data";
+import { queueInboxRecalculation } from "@/modules/inbox/recalculate";
 import { requireUser } from "@/server/session";
 import { AddedOnSchema, COURSE_FIELDS, CourseSchema, CourseStatusMoveSchema, STATUS_MOVE_FIELDS } from "./schema";
 import { createCourse, deleteCourse, dropCourse, readdCourse, updateCourse } from "./service";
@@ -45,6 +46,7 @@ export async function saveCourseAction(_prev: CourseFormState, formData: FormDat
     return { ...fail("Could not save the course. Please try again."), values };
   }
 
+  queueInboxRecalculation(user.id, "COURSES_CHANGED");
   revalidatePath("/", "layout");
   redirect(`/academic/courses/${courseId}`);
 }
@@ -66,6 +68,7 @@ async function moveStatus(formData: FormData, move: typeof dropCourse | typeof r
     console.error("course status change failed", error);
     return { ...fail("Could not save the change. Please try again."), values };
   }
+  queueInboxRecalculation(user.id, "COURSES_CHANGED");
   revalidatePath("/", "layout");
   return { ok: true, data: undefined };
 }
@@ -88,6 +91,7 @@ export async function deleteCourseAction(_prev: CourseFormState, formData: FormD
       ? { ...fail("Type the course title exactly as shown to delete it.", { confirmTitle: ["This doesn't match the course title."] }), values: { confirmTitle } }
       : fail("That course was not found.");
   }
+  queueInboxRecalculation(user.id, "COURSES_CHANGED");
   revalidatePath("/", "layout");
   redirect("/academic");
 }

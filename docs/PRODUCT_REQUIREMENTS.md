@@ -124,7 +124,7 @@ Hierarchy: Institution → Program → Academic Year → Term → Course → top
 - INBOX-5 Suggest tasks, calendar entries, deadline changes (showing old vs new) and library items; nothing is created or changed without confirmation.
 - INBOX-6 Attachments are stored once (deduplicated), linked to the source, and never summarized unless their content was actually retrieved.
 - INBOX-7 Settings show each source's real status, permissions, included channels/courses, last successful sync, manual sync and disconnect.
-- INBOX-8 Also match on institution, faculty, batch/cohort and term; a dropped course is given as a reason. Recalculate relevance automatically when institution, program, academic year, term or courses change: keep originals and read/saved states, keep the student's own corrections, explain each change, keep uncertain items reachable, never delete history (ADR-032). `ONBOARDING_AND_ACADEMIC_RECORDS.md` §4.6.
+- INBOX-8 (Done, O4) Also match on institution, faculty, batch/cohort and term; a dropped course is given as a reason. Recalculate relevance automatically when institution, program, academic year, term or courses change: keep originals and read/saved states, keep the student's own corrections, explain each change, keep uncertain items reachable, never delete history (ADR-032). `ONBOARDING_AND_ACADEMIC_RECORDS.md` §4.6.
 
 ### L. Onboarding and introduction (`ONB`) — approved 2026-12-11, see `ONBOARDING_AND_ACADEMIC_RECORDS.md`
 - ONB-1 (Done, O1) Before sign-up, the landing page explains what CoursePilot does, its features (marked Available / Coming soon from the same list the app uses), how the AI works, and what data is collected and why; a plain-language `/privacy` page.

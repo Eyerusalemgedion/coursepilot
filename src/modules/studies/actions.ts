@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import * as z from "zod";
 import { fail, type FormState } from "@/lib/action-result";
 import { formText, formValues } from "@/lib/form-data";
+import { queueInboxRecalculation } from "@/modules/inbox/recalculate";
 import { requireUser } from "@/server/session";
 import {
   ACADEMIC_YEAR_FIELDS,
@@ -54,6 +55,7 @@ async function save<S extends z.ZodType>(
     console.error("save studies record failed", error);
     return { ...fail("Could not save. Please try again."), values };
   }
+  queueInboxRecalculation(user.id, "STUDIES_CHANGED");
   revalidatePath("/", "layout");
   redirect(STUDIES_PATH);
 }
@@ -82,6 +84,7 @@ export async function saveAcademicYearAction(_prev: StudiesFormState, formData: 
 export async function deleteInstitutionAction(formData: FormData) {
   const user = await requireUser();
   await deleteInstitution(user.id, formText(formData, "id"));
+  queueInboxRecalculation(user.id, "STUDIES_CHANGED");
   revalidatePath("/", "layout");
   redirect(STUDIES_PATH);
 }
@@ -89,6 +92,7 @@ export async function deleteInstitutionAction(formData: FormData) {
 export async function deleteProgramAction(formData: FormData) {
   const user = await requireUser();
   await deleteProgram(user.id, formText(formData, "id"));
+  queueInboxRecalculation(user.id, "STUDIES_CHANGED");
   revalidatePath("/", "layout");
   redirect(STUDIES_PATH);
 }
@@ -96,6 +100,7 @@ export async function deleteProgramAction(formData: FormData) {
 export async function deleteAcademicYearAction(formData: FormData) {
   const user = await requireUser();
   await deleteAcademicYear(user.id, formText(formData, "id"));
+  queueInboxRecalculation(user.id, "STUDIES_CHANGED");
   revalidatePath("/", "layout");
   redirect(STUDIES_PATH);
 }

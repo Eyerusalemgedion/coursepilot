@@ -84,7 +84,7 @@ Fields marked `?` are optional. All tables also have `id`, `createdAt`, `updated
 
 | Entity / change | Key fields | Notes |
 |---|---|---|
-| `Program.cohort?` | free text ("2023 batch", "Section B") | **Implemented** (`*_program_cohort`, O2). Used by Inbox matching from O4. |
+| `Program.cohort?` | free text ("2023 batch", "Section B") | **Implemented** (`*_program_cohort`, O2). Used by Inbox matching (O4). |
 | **CourseChange** | `userId`, `courseId`, `kind` (`ADDED`/`DROPPED`/`READDED`/`COMPLETED`/`STATUS_CHANGED`/`DETAILS_CHANGED`), `effectiveOn` DATE, `fromStatus?`, `toStatus?`, `details?` JSON, `note?` | **Implemented** (`*_course_history`, O3). Append-only; back-filled with one `ADDED` row per existing course (dated its `createdAt`) plus a `DROPPED`/`COMPLETED` row for courses already in that status (dated `updatedAt`, noted as approximate). Dropping never deletes linked records. |
 | **InstitutionDirectoryEntry** | `slug` (unique), `name`, `shortName?`, `aliases[]`, `country`, `website?`, `source`, `active` | The only table without `userId`: public facts, read-only, upserted from a reviewed data file so it can grow. `Institution.directoryId?` points to it; the student's row stays their own and `verified` stays false. |
 | `Institution.logoFileId?` | → `StoredFile` | Later (O9). |
@@ -92,9 +92,10 @@ Fields marked `?` are optional. All tables also have `id`, `createdAt`, `updated
 | **FeePayment** | `userId`, `feeItemId`, `kind` (`PAYMENT`/`DISCOUNT`/`REFUND`), `amount` > 0, `paidOn` DATE, `method?`, `reference?`, `note?` | Balance and status are computed, never stored. No payment gateway. |
 | **StoredFile** | `userId`, `storageKey` (unique), `originalName`, `mimeType` (detected), `sizeBytes`, `sha256` | Private file (ADR-033); reused by logos and the Library. |
 | **FeeReceipt** | `userId`, `feePaymentId`, `fileId` | Several receipts per payment. |
-| **AnnouncementRelevanceChange** | `userId`, `announcementId`, `fromRelevance`, `toRelevance`, `trigger`, `reasons` JSON | Append-only log explaining each automatic re-sort (ADR-032). |
+| **AnnouncementRelevanceChange** | `userId`, `announcementId`, `fromRelevance`, `toRelevance`, `trigger` (`COURSES_CHANGED`/`STUDIES_CHANGED`/`TERMS_CHANGED`), `reasons` JSON, `noticedAt?` | **Implemented** (`*_inbox_profile_matching`, O4). Append-only log explaining each automatic re-sort (ADR-032); `noticedAt` set by "Got it" on the Inbox note. |
+| `Announcement.sourceRelevance?` JSON, `Announcement.unlinkedCourseIds[]` | | **Implemented** (O4). The source's own "this is yours" reason (Classroom) is kept so a re-sort gives the same answer; courses the student unlinked are never linked again automatically. |
 | `Reminder.feeItemId?` | CHECK becomes "exactly one of four" | Fee due-date reminders. |
-| `FactName` + `INSTITUTION`, `FACULTY`, `COHORT`, `TERM` | | New Inbox facts. |
+| `FactName` + `FACULTY`, `COHORT`, `TERM` | | **Implemented** (O4). `INSTITUTION` was dropped from the plan: the student's own institution is matched from the text directly; other institutions can't be recognised until the directory exists (O6). |
 
 ### Academic Inbox (Phase 2B)
 

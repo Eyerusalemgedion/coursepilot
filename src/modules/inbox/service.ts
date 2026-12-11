@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import type { Prisma } from "@/generated/prisma/client";
+import type { Prisma, RelevanceTrigger } from "@/generated/prisma/client";
 import { parseDateOnly } from "@/lib/dates";
 import { extract, normalizeForHash, RULES_EXTRACTOR } from "@/lib/inbox/extract";
 import { matchAnnouncement, type Reason } from "@/lib/inbox/match";
@@ -104,11 +104,7 @@ export async function ingestMessage(userId: string, msg: IncomingMessage, today:
   const extraction = extract(msg.text);
   const fileTitle = msg.attachments?.find((a) => a.fileName)?.fileName;
   const title = extraction.title || fileTitle || "Attachment without text";
-  // File names often carry the course code ("CS401_Lecture3.pdf"), so they are read too,
-  // with _ and . as spaces so "CS401_Lecture3" still contains the word "CS401".
-  const fileNames = (msg.attachments ?? []).map((a) => (a.fileName ?? "").replace(/[_.]+/g, " ")).filter(Boolean);
-  const matchText = [msg.text, ...fileNames].join("\n");
-  const matchExtraction = fileNames.length ? extract(matchText) : extraction;
+  const { matchText, matchExtraction } = matchInput(msg.text, msg.attachments);
   const profile = await getAcademicProfile(userId);
   const result = matchAnnouncement(matchText, matchExtraction.facts, profile);
   if (msg.sourceRelevance) await applySourceRelevance(userId, result, msg.sourceRelevance);
@@ -136,6 +132,7 @@ export async function ingestMessage(userId: string, msg: IncomingMessage, today:
       category: matchExtraction.category,
       relevance: result.relevance,
       relevanceReasons: result.reasons as unknown as Prisma.InputJsonValue,
+      sourceRelevance: msg.sourceRelevance ? (msg.sourceRelevance as unknown as Prisma.InputJsonValue) : undefined,
       publishedAt: msg.postedAt ? dateOnly(msg.postedAt) : today,
       messages: { create: message },
       facts: { createMany: { data: facts } },
@@ -156,6 +153,17 @@ export async function ingestMessage(userId: string, msg: IncomingMessage, today:
     select: summary,
   });
   return { status: "added", ...row };
+}
+
+/**
+ * The text the matcher reads: the message plus its file names. File names often
+ * carry the course code ("CS401_Lecture3.pdf"), so they are read too, with _ and
+ * . as spaces so "CS401_Lecture3" still contains the word "CS401".
+ */
+function matchInput(text: string, attachments: AttachmentInfo[] | null | undefined) {
+  const fileNames = (attachments ?? []).map((a) => (a.fileName ?? "").replace(/[_.]+/g, " ")).filter(Boolean);
+  const matchText = [text, ...fileNames].join("\n");
+  return { matchText, matchExtraction: extract(matchText) };
 }
 
 async function applySourceRelevance(userId: string, result: ReturnType<typeof matchAnnouncement>, source: NonNullable<IncomingMessage["sourceRelevance"]>) {
@@ -238,6 +246,7 @@ export async function getAnnouncement(userId: string, id: string) {
       facts: { orderBy: [{ name: "asc" }, { createdAt: "asc" }] },
       courses: { orderBy: { createdAt: "asc" }, include: { course: { select: { id: true, title: true, code: true } } } },
       suggestions: { where: { status: { not: "DISMISSED" } }, orderBy: { createdAt: "asc" } },
+      relevanceChanges: { orderBy: { createdAt: "desc" }, take: 20 },
     },
   });
   return row
@@ -245,6 +254,7 @@ export async function getAnnouncement(userId: string, id: string) {
         ...row,
         relevanceReasons: row.relevanceReasons as unknown as Reason[],
         suggestions: row.suggestions.map((sg) => ({ ...sg, payload: sg.payload as unknown as SuggestionPayload })),
+        relevanceChanges: row.relevanceChanges.map((c) => ({ ...c, reasons: c.reasons as unknown as Reason[] })),
       }
     : null;
 }
@@ -286,11 +296,25 @@ export async function linkCourse(userId: string, id: string, courseId: string): 
     create: { userId, announcementId: id, courseId, reason: "You linked this course", setBy: "USER" },
     update: {},
   });
+  const row = await db.announcement.findFirst({ where: { id, userId }, select: { unlinkedCourseIds: true } });
+  if (row?.unlinkedCourseIds.includes(courseId)) {
+    await db.announcement.updateMany({
+      where: { id, userId },
+      data: { unlinkedCourseIds: row.unlinkedCourseIds.filter((c) => c !== courseId) },
+    });
+  }
   return { ok: true };
 }
 
 export async function unlinkCourse(userId: string, id: string, courseId: string) {
   const { count } = await db.announcementCourse.deleteMany({ where: { userId, announcementId: id, courseId } });
+  if (count === 1) {
+    // Remembered so a later recalculation doesn't link it again (ADR-032).
+    const row = await db.announcement.findFirst({ where: { id, userId }, select: { unlinkedCourseIds: true } });
+    if (row && !row.unlinkedCourseIds.includes(courseId)) {
+      await db.announcement.updateMany({ where: { id, userId }, data: { unlinkedCourseIds: { push: courseId } } });
+    }
+  }
   return count === 1;
 }
 
@@ -298,4 +322,119 @@ export async function unlinkCourse(userId: string, id: string, courseId: string)
 export async function deleteAnnouncement(userId: string, id: string) {
   const { count } = await db.announcement.deleteMany({ where: { id, userId } });
   return count === 1;
+}
+
+// ---- Recalculation after a profile change (ADR-032) ----------------------------
+
+export type RecalculationSummary = { checked: number; changed: number };
+
+const factKey = (f: { name: string; value: string; evidence: string | null }) => `${f.name}|${f.value}|${f.evidence ?? ""}`;
+
+/**
+ * Checks every announcement again against the student's current profile, after
+ * they changed their institution, program, year, terms or courses.
+ *
+ * What it changes: relevance (only where CoursePilot decided it, never the
+ * student's own choice), the reasons, the stated facts, and it adds links to
+ * newly matching courses. What it never changes: the original messages, read
+ * and saved states, course links that already exist, links the student removed,
+ * and the student's own decisions. Every relevance change is logged with its
+ * reasons, so the Inbox can say what moved and why.
+ */
+export async function recalculateRelevance(
+  userId: string,
+  trigger: RelevanceTrigger,
+  now: Date = new Date(),
+): Promise<RecalculationSummary> {
+  const profile = await getAcademicProfile(userId, now);
+  const announcements = await db.announcement.findMany({
+    where: { userId },
+    select: {
+      id: true,
+      relevance: true,
+      relevanceSetBy: true,
+      sourceRelevance: true,
+      unlinkedCourseIds: true,
+      messages: { orderBy: { receivedAt: "asc" }, select: { kind: true, text: true, attachments: true } },
+      courses: { select: { courseId: true } },
+      facts: { where: { extractor: RULES_EXTRACTOR, name: { not: "CATEGORY" } }, select: { name: true, value: true, evidence: true } },
+    },
+  });
+
+  let changed = 0;
+  for (const a of announcements) {
+    const first = a.messages[0];
+    if (!first) continue;
+    const { matchText, matchExtraction } = matchInput(first.text, first.attachments as unknown as AttachmentInfo[] | null);
+    const result = matchAnnouncement(matchText, matchExtraction.facts, profile);
+    const source = a.sourceRelevance as unknown as IncomingMessage["sourceRelevance"] | null;
+    // A Classroom item stored before its source reason was kept: its answer
+    // came from the source, which can't be checked again here, so leave it.
+    if (!source && a.messages.some((m) => m.kind === "GOOGLE_CLASSROOM")) continue;
+    if (source) await applySourceRelevance(userId, result, source);
+
+    const reasons = result.reasons as unknown as Prisma.InputJsonValue;
+    const linked = new Set([...a.courses.map((c) => c.courseId), ...a.unlinkedCourseIds]);
+    const newLinks = result.courseLinks.filter((l) => !linked.has(l.courseId));
+    const before = a.facts.map(factKey).sort().join("\n");
+    const after = matchExtraction.facts.map((f) => factKey({ ...f, evidence: f.evidence ?? null })).sort().join("\n");
+
+    const moved = await db.$transaction(async (tx) => {
+      let moved = false;
+      if (a.relevanceSetBy === "SYSTEM" && a.relevance !== result.relevance) {
+        // Conditional on the old value, so two runs at once log a change only once.
+        const { count } = await tx.announcement.updateMany({
+          where: { id: a.id, userId, relevance: a.relevance, relevanceSetBy: "SYSTEM" },
+          data: { relevance: result.relevance, relevanceReasons: reasons },
+        });
+        if (count === 1) {
+          await tx.announcementRelevanceChange.create({
+            data: { userId, announcementId: a.id, fromRelevance: a.relevance, toRelevance: result.relevance, trigger, reasons },
+          });
+          moved = true;
+        }
+      } else {
+        // The student's own decision stays; CoursePilot's reasons next to it are refreshed.
+        await tx.announcement.updateMany({ where: { id: a.id, userId }, data: { relevanceReasons: reasons } });
+      }
+      if (newLinks.length) {
+        await tx.announcementCourse.createMany({
+          data: newLinks.map((l) => ({ userId, announcementId: a.id, courseId: l.courseId, reason: l.reason, setBy: "SYSTEM" as const })),
+          skipDuplicates: true,
+        });
+      }
+      if (before !== after) {
+        await tx.announcementFact.deleteMany({
+          where: { userId, announcementId: a.id, extractor: RULES_EXTRACTOR, name: { not: "CATEGORY" } },
+        });
+        await tx.announcementFact.createMany({
+          data: matchExtraction.facts.map((f) => ({ ...f, userId, announcementId: a.id, extractor: RULES_EXTRACTOR })),
+        });
+      }
+      return moved;
+    });
+    if (moved) changed++;
+  }
+  return { checked: announcements.length, changed };
+}
+
+/** Automatic re-sorts the student hasn't seen yet, newest first, for the note at the top of the Inbox. */
+export async function listUnnoticedChanges(userId: string, limit = 5) {
+  const where = { userId, noticedAt: null } as const;
+  const [total, rows] = await Promise.all([
+    db.announcementRelevanceChange.count({ where }),
+    db.announcementRelevanceChange.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      take: limit,
+      include: { announcement: { select: { id: true, title: true } } },
+    }),
+  ]);
+  return { total, items: rows.map((r) => ({ ...r, reasons: r.reasons as unknown as Reason[] })) };
+}
+
+/** "Got it": hides the note. The changes stay in each announcement's history. */
+export async function markChangesNoticed(userId: string, now = new Date()) {
+  const { count } = await db.announcementRelevanceChange.updateMany({ where: { userId, noticedAt: null }, data: { noticedAt: now } });
+  return count;
 }

@@ -13,6 +13,7 @@ import {
   addPastedAnnouncement,
   deleteAnnouncement,
   linkCourse,
+  markChangesNoticed,
   setCategory,
   setRead,
   setRelevance,
@@ -127,5 +128,11 @@ export async function dismissSuggestionAction(formData: FormData) {
   const user = await requireUser();
   const parsed = IdSchema.safeParse({ id: formText(formData, "id") });
   if (parsed.success) await dismissSuggestion(user.id, parsed.data.id);
+  back(formData);
+}
+
+export async function markChangesNoticedAction(formData: FormData) {
+  const user = await requireUser();
+  await markChangesNoticed(user.id);
   back(formData);
 }

@@ -147,6 +147,8 @@ A private ledger. It never talks to the university and there is **no payment gat
 - Uncertain items stay in Needs review; "Not for you" items stay under All and in search. Nothing is deleted or hidden for good.
 - It runs after the save returns (Next `after()`), in batches; a failure is logged and the next change or Inbox visit retries it, so the save itself never fails because of the Inbox.
 
+**As built (O4, see ADR-032 "As built"):** `INSTITUTION` is not a stored fact; the student's own institution named in the text adds a "match" reason, and other institutions can't be recognised until the directory (O6). Existing course links are never removed, and links the student removed are never re-added. A failed run is retried on the next profile change, not on an Inbox visit. The note reads "N announcements were sorted again", lists up to five with their reasons, and stays until "Got it".
+
 ## 5. Data model changes
 
 All tables keep `userId` and `where: { id, userId }` (ADR-007). Dates without times are `DATE`; money is `DECIMAL(12,2)`.
@@ -172,7 +174,7 @@ All tables keep `userId` and `where: { id, userId }` (ADR-007). Dates without ti
 | **FeePayment** (O8a) | `id`, `userId`, `feeItemId` (CASCADE), `kind` (`PAYMENT`/`DISCOUNT`/`REFUND`), `amount DECIMAL(12,2)` (> 0, CHECK), `paidOn DATE`, `method?`, `reference?`, `note?` | Payment history; balance is derived |
 | **StoredFile** (O8b) | `id`, `userId`, `storageKey` (unique), `originalName`, `mimeType` (detected), `sizeBytes`, `sha256`, `createdAt` | One private file. Generic so logos and the Library (3.4/3.5) reuse it. |
 | **FeeReceipt** (O8b) | `id`, `userId`, `feePaymentId` (CASCADE), `fileId` → `StoredFile` | Several receipts per payment. |
-| **AnnouncementRelevanceChange** (O4) | `id`, `userId`, `announcementId` (CASCADE), `fromRelevance`, `toRelevance`, `trigger` (`COURSE_ADDED`/`COURSE_DROPPED`/`COURSE_CHANGED`/`PROGRAM_CHANGED`/`TERM_CHANGED`/`INSTITUTION_CHANGED`/`YEAR_CHANGED`/`MANUAL_RECHECK`), `reasons Json`, `createdAt` | Explains every automatic change; append-only. |
+| **AnnouncementRelevanceChange** (O4) | `id`, `userId`, `announcementId` (CASCADE), `fromRelevance`, `toRelevance`, `trigger` (built as `COURSES_CHANGED`/`STUDIES_CHANGED`/`TERMS_CHANGED`: the finer split added nothing the reasons don't already say), `reasons Json`, `noticedAt?`, `createdAt` | Explains every automatic change; append-only. |
 
 Not added on purpose: a stored balance or fee status (derived, ADR-014 style); a separate "Registration" table between Term and Course (a course already belongs to one term, and retaking a course in a later term is a new course row); a "verified" flag on fees.
 
