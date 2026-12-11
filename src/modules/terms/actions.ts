@@ -23,10 +23,10 @@ export async function saveTermAction(_prev: TermFormState, formData: FormData): 
   }
 
   try {
-    if (id) {
-      if (!(await updateTerm(user.id, id, parsed.data))) return { ...fail("That term was not found."), values };
-    } else {
-      await createTerm(user.id, parsed.data);
+    const result = id ? await updateTerm(user.id, id, parsed.data) : await createTerm(user.id, parsed.data);
+    if (!result.ok) {
+      const message = result.reason === "year-not-found" ? "That academic year was not found." : "That term was not found.";
+      return { ...fail(message), values };
     }
   } catch (error) {
     console.error("saveTerm failed", error);

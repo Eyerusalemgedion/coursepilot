@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addMonths, monthGrid, monthLabel, monthRange, parseYearMonth } from "./calendar";
+import { addMonths, monthGrid, monthLabel, monthRange, parseWeek, parseYearMonth, startOfWeek, weekDays, weekLabel, weekRange } from "./calendar";
 
 describe("calendar helpers", () => {
   it("parses ?month= and falls back to the current month in the user's time zone", () => {
@@ -30,5 +30,30 @@ describe("calendar helpers", () => {
     const { from, to } = monthRange({ year: 2026, month: 12 }, "Africa/Addis_Ababa");
     expect(from.toISOString()).toBe("2026-11-30T21:00:00.000Z");
     expect(to.toISOString()).toBe("2026-12-31T21:00:00.000Z");
+  });
+});
+
+describe("week helpers", () => {
+  it("finds the Monday of a week and lists its days", () => {
+    expect(startOfWeek("2026-12-11")).toBe("2026-12-07"); // Friday -> Monday
+    expect(startOfWeek("2026-12-07")).toBe("2026-12-07");
+    expect(startOfWeek("2026-12-13")).toBe("2026-12-07"); // Sunday belongs to the week before
+    expect(weekDays("2026-12-28")).toEqual(["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"]);
+  });
+
+  it("parses ?week= and falls back to this week in the user's time zone", () => {
+    const now = new Date("2026-12-13T22:30:00Z"); // Monday Dec 14 in Addis Ababa
+    expect(parseWeek("2026-12-10", now, "UTC")).toBe("2026-12-07");
+    expect(parseWeek("2026-02-31", now, "UTC")).toBe("2026-12-07");
+    expect(parseWeek(undefined, now, "Africa/Addis_Ababa")).toBe("2026-12-14");
+  });
+
+  it("labels and ranges weeks", () => {
+    expect(weekLabel("2026-12-07")).toBe("Dec 7 – 13, 2026");
+    expect(weekLabel("2026-11-30")).toBe("Nov 30 – Dec 6, 2026");
+    expect(weekLabel("2026-12-28")).toBe("Dec 28, 2026 – Jan 3, 2027");
+    const { from, to } = weekRange("2026-12-07", "Africa/Addis_Ababa");
+    expect(from.toISOString()).toBe("2026-12-06T21:00:00.000Z");
+    expect(to.toISOString()).toBe("2026-12-13T21:00:00.000Z");
   });
 });

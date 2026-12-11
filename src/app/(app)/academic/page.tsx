@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { formatDateOnly } from "@/lib/dates";
 import { COURSE_STATUS_LABELS } from "@/modules/courses/schema";
 import { listCourses } from "@/modules/courses/service";
+import { getAcademicProfile, listAcademicYears } from "@/modules/studies/service";
 import { deleteTermAction } from "@/modules/terms/actions";
 import { TERM_TYPE_LABELS } from "@/modules/terms/schema";
 import { TermForm } from "@/modules/terms/term-form";
@@ -18,7 +19,12 @@ export const metadata: Metadata = { title: "Academic" };
 
 export default async function AcademicPage() {
   const user = await requireUser();
-  const [terms, courses] = await Promise.all([listTerms(user.id), listCourses(user.id)]);
+  const [terms, courses, profile, years] = await Promise.all([
+    listTerms(user.id),
+    listCourses(user.id),
+    getAcademicProfile(user.id),
+    listAcademicYears(user.id),
+  ]);
 
   return (
     <div className="space-y-8">
@@ -38,6 +44,34 @@ export default async function AcademicPage() {
           </Link>
         </div>
       </header>
+
+      <section aria-labelledby="studies-heading" className="rounded-xl border border-border bg-surface p-5">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h2 id="studies-heading" className="text-sm font-semibold">Your studies</h2>
+            {profile.programs.length === 0 ? (
+              <p className="mt-1 text-sm text-muted-foreground">
+                Add your university and program (optional). Later features use them to show what is relevant to you.
+              </p>
+            ) : (
+              <ul className="mt-1 space-y-0.5 text-sm">
+                {profile.programs.map((p) => (
+                  <li key={p.id}>
+                    <span className="font-medium">{[p.degreeType, p.name].filter(Boolean).join(" ")}</span>
+                    <span className="text-muted-foreground">
+                      {" · "}
+                      {[p.institution.shortName ?? p.institution.name, p.department, p.yearOfStudy ? `Year ${p.yearOfStudy}` : null].filter(Boolean).join(" · ")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <Link href="/academic/studies" className={buttonStyles.secondary}>
+            {profile.programs.length === 0 ? "Add your studies" : "Manage studies"}
+          </Link>
+        </div>
+      </section>
 
       <section aria-labelledby="courses-heading" className="space-y-3">
         <h2 id="courses-heading" className="text-lg font-semibold">Courses</h2>
@@ -82,7 +116,7 @@ export default async function AcademicPage() {
               <li key={term.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="font-medium">
-                    {term.name} <span className="text-xs font-normal text-muted-foreground">({TERM_TYPE_LABELS[term.type]})</span>
+                    {term.name} <span className="text-xs font-normal text-muted-foreground">({TERM_TYPE_LABELS[term.type]}{term.academicYear ? `, ${term.academicYear.label}` : ""})</span>
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {formatDateOnly(term.startDate)} to {formatDateOnly(term.endDate)} · {term._count.courses} course{term._count.courses === 1 ? "" : "s"}
@@ -108,7 +142,7 @@ export default async function AcademicPage() {
           </ul>
         )}
         <Card title="Add a term" description="A semester, trimester or quarter with its start and end dates.">
-          <TermForm />
+          <TermForm years={years.map((y) => ({ id: y.id, label: `${y.label} · ${y.program.name}` }))} />
         </Card>
       </section>
     </div>

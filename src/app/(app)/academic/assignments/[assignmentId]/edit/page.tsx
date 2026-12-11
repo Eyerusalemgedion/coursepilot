@@ -6,6 +6,7 @@ import { AssignmentForm } from "@/modules/assignments/assignment-form";
 import { getAssignment } from "@/modules/assignments/service";
 import { listCourses } from "@/modules/courses/service";
 import { getProfile } from "@/modules/profile/service";
+import { ReminderPanel } from "@/modules/reminders/reminder-panel";
 import { requireUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Edit assignment" };
@@ -45,6 +46,9 @@ export default async function EditAssignmentPage({ params }: PageProps<"/academi
           weight: assignment.weight === null ? "" : String(assignment.weight),
         }}
       />
+      <div className="mt-8">
+        <ReminderPanel userId={user.id} targetType="assignment" targetId={assignment.id} itemAt={assignment.dueAt} timeZone={profile.timezone} returnTo={`/academic/assignments/${assignment.id}/edit`} />
+      </div>
     </div>
   );
 }

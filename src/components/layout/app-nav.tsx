@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
+  Bell,
   BookOpen,
   CalendarCheck,
   GraduationCap,
@@ -24,6 +25,7 @@ const SECTION_ICONS: Record<string, LucideIcon> = {
   dashboard: LayoutDashboard,
   academic: GraduationCap,
   tasks: CalendarCheck,
+  reminders: Bell,
   learn: BookOpen,
   library: Library,
   journal: NotebookPen,
