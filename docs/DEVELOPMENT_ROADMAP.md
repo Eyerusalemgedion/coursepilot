@@ -74,25 +74,26 @@ Collects announcements from sources the student authorizes (Telegram, email, Moo
 
 **M2B:** a student can forward a Telegram announcement or paste one, see whether it concerns them and why, and turn a deadline in it into a task with one confirmation.
 
-## Phase 2C — Onboarding, academic records and fees (proposed 2026-12-11, waiting for approval)
+## Phase 2C — Onboarding, academic records and fees (approved 2026-12-11)
 
-Helps a student understand CoursePilot before signing up, set up their studies quickly (or skip it), keep a history of added and dropped courses, sort Inbox announcements by their full profile, and keep a private record of fees. Audit, design and decisions: [`ONBOARDING_AND_ACADEMIC_RECORDS.md`](ONBOARDING_AND_ACADEMIC_RECORDS.md). Nothing below is built yet.
+Helps a student understand CoursePilot before signing up, set up their studies quickly (or skip it), keep a history of added and dropped courses, sort Inbox announcements by their full profile, and keep a private record of fees. Audit, design and the owner's decisions: [`ONBOARDING_AND_ACADEMIC_RECORDS.md`](ONBOARDING_AND_ACADEMIC_RECORDS.md); ADR-028 to ADR-033. Built in this order, one PR each; any change to the order is explained to the owner first.
 
-| # | Item | MVP? | Depends on | Status |
+| # | Item | When | Depends on | Status |
 |---|---|---|---|---|
 | O1 | Landing page: features with real Available / Coming soon labels, how AI works, what we collect and why; `/privacy` draft (pulls 6.5 forward) | MVP | — | ⬜ |
 | O2 | `Program.cohort`; current term from term dates; richer `getAcademicProfile` | MVP | 2.2 | ⬜ |
-| O3 | Course history: `CourseChange` log, Drop / Re-add with dates, history page by term, dropped items hidden from upcoming lists | MVP | 2.3 | ⬜ |
-| O4 | Inbox matches institution, faculty, cohort, term and dropped courses; re-sorts recent announcements after profile changes | MVP | O2, O3, I1 | ⬜ |
-| O5 | Guided, skippable setup (`/setup` + dashboard card) | MVP | O2 | ⬜ |
-| O6 | Institution search (own entries + read-only directory) | MVP | O5 | ⬜ |
+| O3 | Course history: `CourseChange` log, Drop / Re-add with dates, history page by term, dropped items hidden from upcoming lists; Delete with typed confirmation (ADR-029) | MVP | 2.3 | ⬜ |
+| O4 | Inbox matches institution, faculty, cohort, term and dropped courses; recalculates all announcements after any profile or course change, with a logged reason per change (ADR-032) | MVP | O2, O3, I1 | ⬜ |
+| O5 | Guided manual setup (`/setup` + dashboard card), skippable, no AI dependency (ADR-028) | MVP | O2 | ⬜ |
+| O6 | Institution search: own entries + curated, growable directory (ADR-030) | MVP | O5 | ⬜ |
 | O7 | "Paste your course list" (rules, review before saving) | MVP | O5 | ⬜ |
-| O8 | Fee ledger: fees, payments, derived balances, due dates on calendar, reminders | Owner decides | O2 | ⬜ |
-| O9 | Institution logo upload, receipt files | Later | 3.5, O8 | ⬜ |
+| O8a | Fee ledger: fees, payments, dates, history, derived balances, due dates on calendar, reminders; no payment gateway (ADR-031) | Right after O7 | O2 | ⬜ |
+| O8b | Private file storage + receipt attachments (ADR-033; first slice of 3.5) | Right after O8a | O8a | ⬜ |
+| O9 | Institution logo upload | Later | O8b, O6 | ⬜ |
 | O10 | AI-assisted setup (quotes required, checked on the server) | Later | 5.1, O7 | ⬜ |
-| O11 | Inbox suggests fee entries from fee announcements | Later | O8, I4 | ⬜ |
+| O11 | Inbox suggests fee entries from fee announcements | Later | O8a, I4 | ⬜ |
 
-**M2C:** a new student understands the product before signing up, can describe their term and courses in a few minutes without being forced to, and the Inbox explains its sorting using their batch, term and course changes.
+**M2C:** a new student understands the product before signing up, can describe their term and courses in a few minutes without being forced to, records fees and receipts privately, and the Inbox explains its sorting using their batch, term and course changes.
 
 ## Phase 3 — Learning Hub
 | # | Item | Status |
@@ -101,7 +102,7 @@ Helps a student understand CoursePilot before signing up, set up their studies q
 | 3.2 | Topics/subtopics with understanding status | ⬜ |
 | 3.3 | Link spaces ↔ courses | ⬜ |
 | 3.4 | Library: URL, YouTube, book, course, note entries | ⬜ |
-| 3.5 | Object storage + file upload | ⬜ |
+| 3.5 | Object storage + file upload | ⬜ (storage layer comes earlier with O8b, ADR-033; Library uploads reuse it) |
 | 3.6 | Processing jobs + status display (text extraction) | ⬜ |
 | 3.7 | Quick Capture from dashboard | ⬜ |
 | 3.8 | Dashboard personal-learning cards wired to real data | ⬜ |
