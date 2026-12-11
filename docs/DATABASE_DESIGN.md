@@ -78,6 +78,24 @@ Fields marked `?` are optional. All tables also have `id`, `createdAt`, `updated
 | **AssessmentResult** | `userId`, `assessmentId`, `score?`, `maxScore?`, `grade?`, `feedback?`, `origin` | Must be user-entered; AI may never create one. |
 | **Task** | `userId`, `title`, `dueAt?`, `completedAt?`, `courseId?`, `learningSpaceId?`, `kind` (`TASK`/`STUDY_SESSION`/`EVENT`), `remindAt?` | Calendar is a view over Tasks, Assignments and Assessments. |
 
+### Onboarding, course history and fees (Phase 2C, approved)
+
+> **Approved 2026-12-11, not built yet** (ADR-028 to ADR-033). Full reasons in [`ONBOARDING_AND_ACADEMIC_RECORDS.md` §5](ONBOARDING_AND_ACADEMIC_RECORDS.md#5-data-model-changes).
+
+| Entity / change | Key fields | Notes |
+|---|---|---|
+| `Program.cohort?` | free text ("2023 batch", "Section B") | Used by Inbox matching. |
+| **CourseChange** | `userId`, `courseId`, `kind` (`ADDED`/`DROPPED`/`READDED`/`COMPLETED`/`STATUS_CHANGED`/`DETAILS_CHANGED`), `effectiveOn` DATE, `fromStatus?`, `toStatus?`, `details?` JSON, `note?` | Append-only; back-filled with one `ADDED` row per existing course. Dropping never deletes linked records. |
+| **InstitutionDirectoryEntry** | `slug` (unique), `name`, `shortName?`, `aliases[]`, `country`, `website?`, `source`, `active` | The only table without `userId`: public facts, read-only, upserted from a reviewed data file so it can grow. `Institution.directoryId?` points to it; the student's row stays their own and `verified` stays false. |
+| `Institution.logoFileId?` | → `StoredFile` | Later (O9). |
+| **FeeItem** | `userId`, `termId?`, `academicYearId?`, `label`, `kind`, `amount` DECIMAL(12,2), `currency` CHAR(3), `dueDate?` DATE, `note?` | Personal record only. |
+| **FeePayment** | `userId`, `feeItemId`, `kind` (`PAYMENT`/`DISCOUNT`/`REFUND`), `amount` > 0, `paidOn` DATE, `method?`, `reference?`, `note?` | Balance and status are computed, never stored. No payment gateway. |
+| **StoredFile** | `userId`, `storageKey` (unique), `originalName`, `mimeType` (detected), `sizeBytes`, `sha256` | Private file (ADR-033); reused by logos and the Library. |
+| **FeeReceipt** | `userId`, `feePaymentId`, `fileId` | Several receipts per payment. |
+| **AnnouncementRelevanceChange** | `userId`, `announcementId`, `fromRelevance`, `toRelevance`, `trigger`, `reasons` JSON | Append-only log explaining each automatic re-sort (ADR-032). |
+| `Reminder.feeItemId?` | CHECK becomes "exactly one of four" | Fee due-date reminders. |
+| `FactName` + `INSTITUTION`, `FACULTY`, `COHORT`, `TERM` | | New Inbox facts. |
+
 ### Academic Inbox (Phase 2B)
 
 > **Implemented** in `*_academic_inbox` (I1): **SourceMessage** (immutable original; `kind` `MANUAL`; `contentHash` = sha256 of normalized text, indexed with `userId` for duplicate checks), **Announcement** (`category`/`categorySetBy`, `relevance`/`relevanceSetBy`, `relevanceReasons` JSON, `publishedAt` as UTC-midnight date, `readAt?`, `savedAt?`), **AnnouncementFact** (`name`, `value`, `provenance` `STATED`/`INFERRED`/`USER`, `evidence?`, `extractor`), **AnnouncementCourse** (unique `(announcementId, courseId)`, `reason`, `setBy`; deleting a course removes the link). Deleting an announcement deletes its messages, facts and links. Added in `*_telegram_forwarding` (I3): `SourceMessage.externalId` (unique with `userId` + `kind`) and `attachments` (JSON list of name/type/size; files not stored), **TelegramLink** (`userId` unique, `telegramUserId` unique, `username?`) and **TelegramLinkCode** (`userId` unique, `codeHash` unique = sha256 of the one-time code, `expiresAt`). The rest below is still planned.

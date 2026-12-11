@@ -169,6 +169,40 @@ Each decision is short: context, the choice, alternatives, and why. New decision
 - **Alternatives:** Better Auth's Google provider with extra scopes (it would also turn Google into a way to sign in, and Better Auth keeps tokens in plain columns by default); scraping Classroom pages (against Google's terms, and breaks when the site changes); Gmail notifications from Classroom (indirect, and needs the restricted Gmail scope).
 - **Why:** Least access needed, sign-in stays separate from data access, and the setup is honest about the limits Google and schools impose. Setup steps: `GOOGLE_CLASSROOM_SETUP.md`. Tests use a fake Google (`e2e/fake-google.mjs`, `GOOGLE_API_BASE_FOR_TESTS`).
 
+## ADR-028 Academic setup is optional, computed from real data, and works without AI
+- **Date:** 2026-12-11 · **Status:** Accepted (owner decisions 1 and 5, `ONBOARDING_AND_ACADEMIC_RECORDS.md` §7)
+- **Decision:** No onboarding wall: sign-up lands on the dashboard. A dismissible "Set up your studies" card and a 4-step `/setup` page (institution, program, current term, courses) save each step as it is completed; every step can be skipped. The card's checklist is computed from the student's rows; `Profile.onboardedAt` only records that the card was hidden. Course entry from pasted text goes through a review table of *draft rows* (value + source text); rules (`parseCourseList`) produce drafts now, an AI source can produce the same shape later. Saving always uses the normal services.
+- **Alternatives:** A required onboarding wizard; stored "step done" flags; building setup around an AI chat.
+- **Why:** Students reach the app immediately; a computed checklist can't claim something is done when it isn't; AI is never on the path of sign-up or basic profile editing, so registration keeps working with AI off, failing or not yet built.
+
+## ADR-029 Course history is an append-only `CourseChange` log; dropping is not deleting
+- **Date:** 2026-12-11 · **Status:** Accepted (owner decision 4)
+- **Decision:** Adding, dropping, re-adding, completing and editing (code, title, term, credits) a course writes a `CourseChange` row with the date it happened at university (`effectiveOn`) and what changed. Drop sets status `DROPPED`, dismisses the course's pending reminders and hides its open items from upcoming lists; it never deletes assignments, exams, results, notes, learning activities or Inbox links. Delete is permanent, sits in a separate "Danger zone", lists what will be removed and requires typing the course name. Future journal entries and notes linked to a deleted course are kept and unlinked (SET NULL).
+- **Alternatives:** `addedOn`/`droppedOn` columns on `Course` (loses re-adds and code changes); soft delete (hides records the student wants to keep seeing).
+- **Why:** The requirement is a history. A log answers "when" and "what changed", and code changes matter for Inbox matching.
+
+## ADR-030 A curated, growable institution directory; a student's institution stays their own row
+- **Date:** 2026-12-11 · **Status:** Accepted (owner decision 3)
+- **Decision:** `InstitutionDirectoryEntry` is a shared, read-only table of public facts (name, short name, aliases, country, website, source), keyed by a stable `slug` and upserted from a reviewed data file by a seed script. Picking an entry creates the student's own `Institution` row with `directoryId`; typing a new name still works. `verified` stays false; the UI says "From directory" or "Added by you". Retired entries get `active = false`, never deleted. Third-party datasets are only imported after their license is verified (the Hipo `university-domains-list` had no license file on 2026-12-11).
+- **Why:** Search needs a shared list, but nothing a student types may become visible to others or look official. A data file + seed lets the list grow by small PRs without migrations.
+
+## ADR-031 Fees are a personal ledger with derived balances and no payment gateway
+- **Date:** 2026-12-11 · **Status:** Accepted (owner decision 2)
+- **Decision:** `FeeItem` (what is owed: kind, amount, ISO currency, optional term/year and due date) and `FeePayment` (`PAYMENT`/`DISCOUNT`/`REFUND`, amount > 0, date, method, reference). Balance and status (Paid, Partly paid, Unpaid, Overdue, In credit) are computed on read, never stored. One currency per fee, no conversion; totals per currency. Due dates show on the calendar and deadlines and can have reminders (`Reminder.feeItemId`). CoursePilot never moves money, never claims a payment is verified, and leaves fee data out of AI context unless the student asks about fees.
+- **Why:** Same reasoning as "grade so far" (ADR-014): a derived number can't drift from its records. A gateway would bring payment regulation and liability that a personal record doesn't need.
+
+## ADR-032 The Inbox recalculates relevance automatically when the academic profile changes, and explains each change
+- **Date:** 2026-12-11 · **Status:** Accepted (owner decision 6)
+- **Decision:** Any change to the student's institutions, programs, academic years, terms or courses triggers re-matching of all their announcements, after the save returns (`after()`), in batches. Only system decisions change (`relevanceSetBy = SYSTEM`, course links with `setBy = SYSTEM`); originals, read/saved states and the student's own corrections are kept. Each change is logged in `AnnouncementRelevanceChange` (from, to, trigger, reasons) and shown on the announcement. Matching gains institution, faculty, cohort and term facts; for these, a mismatch moves an item to Needs review (cohort with the same pattern can move it to Not for you); a dropped course is given as a reason. Nothing is deleted; Not for you stays under All and in search. A failed recalculation is retried on the next change or Inbox visit.
+- **Alternatives:** Re-sort only new announcements (the old known limit); a 120-day window; re-sort on a schedule.
+- **Why:** The student's profile is the source of truth for "is this for me", so old decisions must follow it, but silently moving items would erode trust; a log with reasons makes every move checkable.
+
+## ADR-033 Private file storage behind a small interface, first used for fee receipts
+- **Date:** 2026-12-11 · **Status:** Accepted (owner chose "ledger first, then receipts")
+- **Decision:** A `StoredFile` row per file (`storageKey`, detected MIME type, size, sha256, original name, `userId`) and a `FileStorage` interface with a local-disk driver for development and tests (a folder outside `public/`) and an S3-compatible driver chosen at deployment (6.7). Files are never public: a route streams them after checking `userId`. Types are detected from the bytes; allowed: PDF, PNG, JPEG, WebP; images re-encoded; size capped (5 MB for receipts). `FeeReceipt` links files to payments. Account and payment deletion remove the files. Logos (O9) and the Library (3.4/3.5) reuse this.
+- **Alternatives:** Storing files in Postgres `bytea`; waiting for Phase 3 to build storage.
+- **Why:** The owner wants receipts right after the ledger; a small interface keeps the storage provider decision open until hosting is chosen, and its own PR keeps the upload security review focused.
+
 ## ADR-034 Theme choice lives on `<html>`, set by a cookie before first paint and synced with the profile
 - **Date:** 2026-12-11 · **Status:** Accepted
 - **Context:** The profile already stored Light / Dark / System, but the choice was applied to a `<div>` inside the signed-in layout. The page background, scrollbars, native form controls and the signed-out pages still followed the operating system, and there was no quick toggle. reem also approved a new palette (Slate & Cobalt, no purple), see `docs/DESIGN.md`.
