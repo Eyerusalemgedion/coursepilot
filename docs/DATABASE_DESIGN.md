@@ -64,7 +64,7 @@ Fields marked `?` are optional. All tables also have `id`, `createdAt`, `updated
 
 ### Academic (Phase 2)
 
-> **Implemented** in `prisma/migrations/*_academic_hub_terms_courses_assignments`: **Term**, **Course**, **Assignment**. For now a Term belongs directly to the user (no `academicYearId` yet, see ADR-013). `Term.startDate/endDate` are Postgres `DATE` columns; `Course.credits` and `Assignment.weight` are `DECIMAL(5,2)`. Assignment `status` is `NOT_STARTED`/`IN_PROGRESS`/`SUBMITTED`. Deleting a term sets its courses' `termId` to null; deleting a course deletes its assignments. Institution, Program, AcademicYear, Assessment, AssessmentResult and Task are still planned.
+> **Implemented** in `prisma/migrations/*_academic_hub_terms_courses_assignments`: **Term**, **Course**, **Assignment**. For now a Term belongs directly to the user (no `academicYearId` yet, see ADR-013). `Term.startDate/endDate` are Postgres `DATE` columns; `Course.credits` and `Assignment.weight` are `DECIMAL(5,2)`. Assignment `status` is `NOT_STARTED`/`IN_PROGRESS`/`SUBMITTED`. Deleting a term sets its courses' `termId` to null; deleting a course deletes its assignments. Also implemented (`*_academic_hub_assessments_results`): **Assessment** (`kind`, `scheduledAt?`, `location?`, `weight?`) and **AssessmentResult** (one per assessment via unique `assessmentId`; `score?`, `maxScore?` as `DECIMAL(7,2)`, `grade?`, `feedback?`, `origin` from the new `Origin` enum, always `USER` when saved by the result service). Deleting an assessment deletes its result. Institution, Program, AcademicYear and Task are still planned.
 
 | Entity | Key fields | Notes |
 |---|---|---|

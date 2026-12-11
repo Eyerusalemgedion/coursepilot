@@ -46,10 +46,10 @@ Phase 3 depends only on Phase 1, so it could run in parallel with Phase 2. Phase
 | 2.1 | Institutions (user-entered, never "verified") | ⬜ |
 | 2.2 | Programs, academic years, terms | 🟡 terms done (create/edit/delete); programs and academic years planned (ADR-013) |
 | 2.3 | Courses (code, description, credits, status) | ✅ list, detail, create/edit/delete, optional term |
-| 2.4 | Assignments and assessments (+ user-entered results) | 🟡 assignments done (due date in your time zone, status, weight, deadlines page); assessments/results planned |
+| 2.4 | Assignments and assessments (+ user-entered results) | ✅ assignments (due date, status, weight); exams/quizzes with date, location, weight; user-entered results (score/out of, grade, feedback); "grade so far" per course |
 | 2.5 | Tasks, study sessions, events | ⬜ |
 | 2.6 | Calendar views (month/week/agenda) | ⬜ |
-| 2.7 | Dashboard academic cards wired to real data | 🟡 "Active courses" and "Pending assignments" are real; calendar and course progress still empty states |
+| 2.7 | Dashboard academic cards wired to real data | 🟡 "Active courses" and "Pending assignments and upcoming exams" are real; calendar and course progress still empty states |
 | 2.8 | In-app reminders | ⬜ |
 
 **M2:** a student can model their semester and see real deadlines on the dashboard.

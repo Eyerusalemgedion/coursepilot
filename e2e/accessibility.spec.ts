@@ -50,8 +50,15 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByLabel("Assignment title").fill("Essay");
       await page.getByRole("button", { name: "Add assignment" }).click();
       await expect(page.getByRole("status")).toContainText("Assignment added.");
+      await page.getByLabel("Exam or quiz title").fill("Final exam");
+      await page.getByLabel("Date and time").fill(`${new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10)}T09:00`);
+      await page.getByRole("button", { name: "Add exam or quiz" }).click();
+      await expect(page.getByText("Exam or quiz added.")).toBeVisible();
       const coursePath = new URL(page.url()).pathname;
-      for (const path of [coursePath, `${coursePath}/edit`, "/academic", "/academic/deadlines", "/dashboard"]) {
+      await page.getByRole("link", { name: "Add result: Final exam" }).click();
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("Final exam");
+      const examPath = new URL(page.url()).pathname;
+      for (const path of [coursePath, `${coursePath}/edit`, examPath, "/academic", "/academic/deadlines", "/dashboard"]) {
         await page.goto(path);
         await expectNoViolations(page);
       }

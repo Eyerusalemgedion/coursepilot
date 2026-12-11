@@ -103,3 +103,12 @@ export function describeDue(due: Date, now: Date, timeZone: string): string {
   if (days === 1) return "Due tomorrow";
   return `Due in ${days} days`;
 }
+
+/** "Today", "Tomorrow", "In 5 days", "3 days ago": for scheduled events like exams. */
+export function describeWhen(at: Date, now: Date, timeZone: string): string {
+  const days = daysUntil(at, now, timeZone);
+  if (days === 0) return "Today";
+  if (days === 1) return "Tomorrow";
+  if (days === -1) return "Yesterday";
+  return days > 1 ? `In ${days} days` : `${-days} days ago`;
+}
