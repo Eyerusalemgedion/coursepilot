@@ -175,6 +175,7 @@ Each decision is short: context, the choice, alternatives, and why. New decision
 - **Alternatives:** A required onboarding wizard; stored "step done" flags; building setup around an AI chat.
 - **Why:** Students reach the app immediately; a computed checklist can't claim something is done when it isn't; AI is never on the path of sign-up or basic profile editing, so registration keeps working with AI off, failing or not yet built.
 - **As built (O5):** `/setup` reuses the Studies, Terms and Courses forms with a `returnTo` field; their actions redirect there only if it is a `/setup?step=…` URL (`safeSetupReturn`), so the field can't send a student elsewhere. The checklist (`src/lib/setup.ts`, `getSetupStatus`) counts institutions, active programs, a term whose dates cover today, and active courses. The card also disappears by itself once all four are done. The draft-rows review table arrives with O7.
+- **As built (O7):** `courseListAction` has two steps in one form: "read" parses and returns draft rows (nothing saved); "save" rebuilds the rows from the submitted form (never from earlier state), validates each with `CourseSchema`, and calls `createCourses`, one transaction for all rows. An AI source (O10) only has to return the same `DraftCourse[]`.
 
 ## ADR-029 Course history is an append-only `CourseChange` log; dropping is not deleting
 - **Date:** 2026-12-11 · **Status:** Accepted (owner decision 4)

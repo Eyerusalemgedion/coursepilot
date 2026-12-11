@@ -1,4 +1,5 @@
 import "server-only";
+import { normalizeCourseCode } from "@/lib/inbox/extract";
 import { Prisma } from "@/generated/prisma/client";
 import { describeCourseEdit, type ChangeDraft, type CourseSnapshot } from "@/lib/course-history";
 import { todayDateOnly } from "@/lib/dates";
@@ -90,6 +91,37 @@ export async function createCourse(
     return row;
   });
   return { ok: true, id: course.id };
+}
+
+/**
+ * Adds several courses at once, from the reviewed "Paste your course list"
+ * table (O7). All or nothing: if one row fails, none is saved. Each gets the
+ * same "Added" history entry as a course added by hand.
+ */
+export async function createCourses(
+  userId: string,
+  inputs: CourseInput[],
+  options: { addedOn?: Date | null; now?: Date } = {},
+): Promise<{ ok: true; ids: string[] } | { ok: false; reason: "term-not-found" }> {
+  const termIds = [...new Set(inputs.map((i) => i.termId))];
+  for (const termId of termIds) if (!(await termBelongsToUser(userId, termId))) return { ok: false, reason: "term-not-found" };
+  const addedOn = options.addedOn ?? (await studentToday(userId, options.now ?? new Date()));
+  const ids = await db.$transaction(async (tx) => {
+    const out: string[] = [];
+    for (const input of inputs) {
+      const row = await tx.course.create({ data: { ...input, userId }, select: { id: true } });
+      await tx.courseChange.create({ data: { userId, courseId: row.id, kind: "ADDED", effectiveOn: addedOn, toStatus: input.status } });
+      out.push(row.id);
+    }
+    return out;
+  });
+  return { ok: true, ids };
+}
+
+/** Normalized codes of the student's courses that aren't dropped, to flag duplicates in a pasted list. */
+export async function existingCourseCodes(userId: string): Promise<Map<string, string>> {
+  const rows = await db.course.findMany({ where: { userId, status: { not: "DROPPED" }, code: { not: null } }, select: { code: true, title: true } });
+  return new Map(rows.map((r) => [normalizeCourseCode(r.code!), r.title]));
 }
 
 export type UpdateCourseResult = { ok: true } | { ok: false; reason: "not-found" | "term-not-found" };

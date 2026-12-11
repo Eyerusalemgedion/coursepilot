@@ -8,6 +8,7 @@ import { toDateOnlyValue, todayDateOnly } from "@/lib/dates";
 import { currentByDates } from "@/lib/terms";
 import { nextSetupStep, parseSetupStep, SETUP_STEP_LABELS, SETUP_STEPS, setupHref, type SetupStep } from "@/lib/setup";
 import { CourseForm } from "@/modules/courses/course-form";
+import { CourseListImport } from "@/modules/courses/course-list-import";
 import { listCourses } from "@/modules/courses/service";
 import { getProfile } from "@/modules/profile/service";
 import { getSetupStatus } from "@/modules/setup/service";
@@ -28,7 +29,7 @@ const STEP_INTRO: Record<SetupStep, string> = {
   institution: "Where do you study? Search the short list, or type the name your university uses. Either way it's your own entry, and CoursePilot doesn't check it with the university.",
   program: "What are you studying? Only the program name is needed. Faculty, department, year and batch help the Inbox tell which announcements are for you.",
   term: "Which semester or term are you in now? Its dates tell CoursePilot what is current.",
-  courses: "Which courses are you taking this term? Add them one at a time. Course codes help the Inbox match announcements.",
+  courses: "Which courses are you taking this term? Paste the list from your registration slip, or add them one at a time. Course codes help the Inbox match announcements.",
 };
 
 export default async function SetupPage({ searchParams }: PageProps<"/setup">) {
@@ -168,6 +169,8 @@ async function Step({ step, userId, now, query }: { step: SetupStep; userId: str
     body = (
       <div className="space-y-4">
         {courses.length > 0 && <SavedList label="Your courses" items={courses.map((c) => (c.code ? `${c.code} · ${c.title}` : c.title))} />}
+        <CourseListImport key={courses.length} returnTo={self} terms={terms.map((t) => ({ id: t.id, name: t.name }))} defaultTermId={current?.id ?? ""} />
+        <h3 className="border-t border-border pt-4 text-sm font-semibold">Or add one course at a time</h3>
         <CourseForm
           // Re-mounts after each save, so the next course starts empty.
           key={courses.length}
