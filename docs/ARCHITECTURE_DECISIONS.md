@@ -118,7 +118,7 @@ Each decision is short: context, the choice, alternatives, and why. New decision
 - **Known limit:** a relative reminder is calculated when it is set. If the item's date changes later, the reminder keeps its old time; the user can remove it and set a new one. Recalculating on date change is a candidate for later.
 
 ## ADR-020 Academic Inbox data is per-user, originals are immutable
-- **Date:** 2026-12-11 · **Status:** Proposed (awaiting owner approval; see `ACADEMIC_INBOX.md`)
+- **Date:** 2026-12-11 · **Status:** Accepted (owner approved the plan 2026-12-11; implemented in I1)
 - **Context:** Several students may receive the same channel post. Storing it once and sharing it would save space and AI cost, but it would be the first table without a single owner.
 - **Decision:** Every Inbox row (`SourceConnection`, `ConnectedSource`, `SourceMessage`, `Announcement`, ...) has a `userId`, like the rest of the app (ADR-007). The received message (`SourceMessage`) is stored as-is and never edited; interpretations live in separate rows with provenance `STATED` / `INFERRED` / `USER`.
 - **Alternatives:** Shared `SourceMessage` per public channel with per-user `Announcement` rows.
@@ -131,7 +131,7 @@ Each decision is short: context, the choice, alternatives, and why. New decision
 - **Why:** No new infrastructure for development and tests, jobs are visible with a SQL query, and failures are stored instead of lost. If hosting is serverless, the same table can be driven by a scheduled function instead of a long-running worker; that choice is made at deployment (6.7).
 
 ## ADR-022 Connectors only fetch; extraction, matching and suggestions are separate layers
-- **Date:** 2026-12-11 · **Status:** Proposed
+- **Date:** 2026-12-11 · **Status:** Accepted (extractor and matcher are separate pure modules in `src/lib/inbox`, I1)
 - **Decision:** Each source is a connector module (`src/modules/inbox/connectors/<kind>`) with one job: turn provider data into a normalized message and hand it to the ingest service. Extraction (rules first, AI behind `AIService` later), relevance matching (plain code against `getAcademicProfile`) and suggestions (`AIAction` proposals, ADR-008) are separate services. Connectors never write to Academic Hub tables.
 - **Why:** Adding a source doesn't touch business rules, AI can be swapped or turned off without breaking ingestion, and relevance reasons stay exact because they are computed, not generated.
 

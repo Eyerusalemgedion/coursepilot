@@ -1,6 +1,6 @@
 # Academic Inbox — Audit, Research and Plan
 
-> **Status: Planned. Nothing in this document is built yet.** This is the proposal for the owner to approve before any code is written. When parts are built, `DEVELOPMENT_ROADMAP.md` (section "Phase 2B") is the place that says so.
+> **Status: Approved 2026-12-11. Increment I1 is built** (see §11); everything else is planned. `DEVELOPMENT_ROADMAP.md` (section "Phase 2B") is the up-to-date status list.
 >
 > _Written 2026-12-11. API facts were checked against the official docs linked in section 4 on that date; platforms change, so re-check a source before building its connector._
 
@@ -187,3 +187,11 @@ Each increment follows the project rules: plan → code → tests (including a c
 1. Is the proposed order OK (paste → Telegram forwarding → suggestions → AI → email forwarding/Moodle calendar → automatic Telegram → OAuth email → Classroom/Moodle API)?
 2. Should Inbox go before Phase 3 (Learning Hub), as proposed, with small Phase 3/5 foundations pulled forward?
 3. Which platforms does your own university actually use? Starting with the ones you use lets us test with real data.
+
+## 11. What I1 actually built (2026-12-11)
+
+- **Tables** (`*_academic_inbox` migration): `SourceMessage` (kind `MANUAL` only so far), `Announcement`, `AnnouncementFact` (named `AnnouncementField` in §5; facts `COURSE_CODE`, `AUDIENCE`, `YEAR_OF_STUDY`, `DATE`, `CATEGORY`), `AnnouncementCourse`. `SourceConnection`, `ConnectedSource`, `AnnouncementAttachment`, `TelegramLink` and `Job` come with the increments that need them. Category corrections are stored on `Announcement.categorySetBy`, relevance corrections on `relevanceSetBy`; extracted facts are not editable yet.
+- **Rules extractor** `src/lib/inbox/extract.ts` (`rules@1`): course codes (`CS401`, `MATH 2010`, `ACC-301A`), audience ("3rd year Accounting students", "all students"), year of study, dates. A date without a year is stored as `--12-15`, never with a guessed year; `03/04/2026` is kept as written because day/month order differs by country. Category is a keyword guess, stored as `INFERRED` with the keyword.
+- **Matcher** `src/lib/inbox/match.ts`: compares facts with `getAcademicProfile` (active programs, year of study, active courses). Course code or clear course-title mention → For me; audience/year mismatch → Not for you; conflicting or missing signals → Needs review. Every decision lists its reasons. Matching runs when the announcement is added; changing your profile later doesn't re-sort old items yet.
+- **Duplicates:** the same text (ignoring case and spacing) pasted twice by the same student is refused. Fuzzy duplicates across sources come with I2.
+- **Not in I1:** attachments, AI, summaries, suggestions to create tasks, connectors.

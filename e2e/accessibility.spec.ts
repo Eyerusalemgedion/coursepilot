@@ -37,7 +37,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByRole("button", { name: "Create account" }).click();
       await expect(page).toHaveURL(/\/dashboard$/);
 
-      for (const path of ["/dashboard", "/settings", "/academic", "/academic/deadlines", "/academic/courses/new", "/tasks", "/tasks/calendar", "/academic/studies", "/reminders"]) {
+      for (const path of ["/dashboard", "/settings", "/academic", "/academic/deadlines", "/academic/courses/new", "/tasks", "/tasks/calendar", "/academic/studies", "/reminders", "/inbox"]) {
         await page.goto(path);
         await expectNoViolations(page);
       }
@@ -78,7 +78,13 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByRole("link", { name: "Add academic year" }).click();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Add academic year");
       await expectNoViolations(page);
-      for (const path of ["/academic/studies", coursePath, `${coursePath}/edit`, examPath, "/academic", "/academic/deadlines", "/tasks", taskPath, "/tasks/calendar", "/tasks/calendar?view=week", "/dashboard"]) {
+      await page.goto("/inbox");
+      await page.getByLabel("Announcement text").fill("Accessible Course midterm exam on 15 December 2026 for all students");
+      await page.getByRole("button", { name: "Add to inbox" }).click();
+      await page.getByRole("link", { name: "Open it" }).click();
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("Accessible Course midterm");
+      const inboxItemPath = new URL(page.url()).pathname;
+      for (const path of ["/inbox", "/inbox?view=all", inboxItemPath, "/academic/studies", coursePath, `${coursePath}/edit`, examPath, "/academic", "/academic/deadlines", "/tasks", taskPath, "/tasks/calendar", "/tasks/calendar?view=week", "/dashboard"]) {
         await page.goto(path);
         await expectNoViolations(page);
       }

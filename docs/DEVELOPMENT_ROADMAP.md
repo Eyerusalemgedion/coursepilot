@@ -2,7 +2,7 @@
 
 Status legend: ✅ Done · 🟡 In progress · ⬜ Planned. Update this file in the same commit as the work.
 
-_Last updated: 2026-12-11 (Phase 2B Academic Inbox proposed)_
+_Last updated: 2026-12-11 (Academic Inbox I1 done)_
 
 ## Phase overview
 
@@ -54,14 +54,14 @@ Phase 3 depends only on Phase 1, so it could run in parallel with Phase 2. Phase
 
 **M2:** a student can model their semester and see real deadlines on the dashboard.
 
-## Phase 2B — Academic Inbox (proposed, awaiting owner approval)
+## Phase 2B — Academic Inbox (approved 2026-12-11, in progress)
 
-Collects announcements from sources the student authorizes (Telegram, email, Moodle, Google Classroom, university sites), shows what is relevant to them with reasons, and suggests tasks/calendar items they confirm. Full audit, API research and design: [`ACADEMIC_INBOX.md`](ACADEMIC_INBOX.md). **Nothing here is built.** Proposed to run after Phase 2 and before Phase 3, pulling small Phase 3/5 foundations (storage, `Resource`, `AIService`, `AIAction`) forward when an increment needs them.
+Collects announcements from sources the student authorizes (Telegram, email, Moodle, Google Classroom, university sites), shows what is relevant to them with reasons, and suggests tasks/calendar items they confirm. Full audit, API research and design: [`ACADEMIC_INBOX.md`](ACADEMIC_INBOX.md). Approved by the owner on 2026-12-11 (order as below; their university uses Telegram, Moodle and Google Classroom). Runs after Phase 2 and before Phase 3, pulling small Phase 3/5 foundations (storage, `Resource`, `AIService`, `AIAction`) forward when an increment needs them.
 
 | # | Item | Depends on | Status |
 |---|---|---|---|
 | I0 | Academic profile for matching (Institution, Program with faculty/department/year of study) | 2.1, 2.2 | ✅ done in Phase 2 (`getAcademicProfile`, ADR-016) |
-| I1 | Inbox data model + `/inbox` UI + "Paste an announcement" + rules extractor + matching with reasons + Needs review | I0 | ⬜ |
+| I1 | Inbox data model + `/inbox` UI + "Paste an announcement" + rules extractor + matching with reasons + Needs review | I0 | ✅ `/inbox` (For me / Needs review / All / Saved, search and filters), detail page with original + stated/guessed facts + reasons, corrections (relevance, category, course links), save, read/unread, duplicate check, dashboard card |
 | I2 | Ingestion foundation: `Job` table + worker, idempotent ingest, duplicate detection, retries (ADR-021) | I1 | ⬜ |
 | I3 | Telegram forward-to-bot (account linking, webhook/polling, original links, attachments ≤ 20 MB) | I2, storage (3.5) | ⬜ |
 | I4 | Suggestions via `AIAction` + approval UI, deadline-change diffs, save attachments to Library | I3, 5.5, 3.4 | ⬜ |

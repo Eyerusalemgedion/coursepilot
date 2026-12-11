@@ -13,6 +13,7 @@ import { courseGradeSummary } from "@/lib/grades";
 import { listCourseProgress, listCourses } from "@/modules/courses/service";
 import { TaskList } from "@/modules/tasks/task-list";
 import { listOpenTasks } from "@/modules/tasks/service";
+import { inboxCounts } from "@/modules/inbox/service";
 import { getProfile } from "@/modules/profile/service";
 import { requireUser } from "@/server/session";
 
@@ -27,13 +28,14 @@ export default async function DashboardPage() {
   const now = new Date();
   const profile = await getProfile(user.id);
   const nextWeek = { from: now, to: new Date(now.getTime() + 7 * 86_400_000) };
-  const [activeCourses, pendingAssignments, upcomingExams, openTasks, weekItems, progress] = await Promise.all([
+  const [activeCourses, pendingAssignments, upcomingExams, openTasks, weekItems, progress, inbox] = await Promise.all([
     listCourses(user.id, { status: "ACTIVE" }),
     listPendingAssignments(user.id, { limit: DASHBOARD_LIST_LIMIT }),
     listUpcomingAssessments(user.id, { now, limit: 3 }),
     listOpenTasks(user.id, { limit: DASHBOARD_LIST_LIMIT }),
     getCalendarItems(user.id, nextWeek, profile.timezone),
     listCourseProgress(user.id),
+    inboxCounts(user.id),
   ]);
   const weekCount = weekItems.filter((i) => !i.done).length;
   const name = firstName(profile.displayName ?? user.name);
@@ -116,6 +118,16 @@ export default async function DashboardPage() {
                 {pendingAssignments.length > 0 && <AssignmentList assignments={pendingAssignments} timeZone={profile.timezone} now={now} />}
               </div>
             )}
+          </Card>
+          <Card title="Inbox">
+            <p className="text-sm">
+              {inbox.total === 0
+                ? "No announcements yet. Paste one from Telegram, email or Moodle to see whether it concerns you."
+                : `${inbox.forMeUnread} new for you · ${inbox.review} to review.`}
+            </p>
+            <Link href="/inbox" className="mt-2 inline-block text-sm font-medium text-primary hover:underline">
+              Open the inbox
+            </Link>
           </Card>
           <Card title="Academic calendar">
             <p className="text-sm">

@@ -31,16 +31,20 @@ model User {
   accounts Account[]
   profile  Profile?
 
-  terms             Term[]
-  courses           Course[]
-  assignments       Assignment[]
-  assessments       Assessment[]
-  assessmentResults AssessmentResult[]
-  tasks             Task[]
-  institutions      Institution[]
-  programs          Program[]
-  academicYears     AcademicYear[]
-  reminders         Reminder[]
+  terms               Term[]
+  courses             Course[]
+  assignments         Assignment[]
+  assessments         Assessment[]
+  assessmentResults   AssessmentResult[]
+  tasks               Task[]
+  institutions        Institution[]
+  programs            Program[]
+  academicYears       AcademicYear[]
+  reminders           Reminder[]
+  sourceMessages      SourceMessage[]
+  announcements       Announcement[]
+  announcementFacts   AnnouncementFact[]
+  announcementCourses AnnouncementCourse[]
 
   @@map("user")
 }
@@ -197,9 +201,10 @@ model Course {
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 
-  assignments Assignment[]
-  assessments Assessment[]
-  tasks       Task[]
+  assignments       Assignment[]
+  assessments       Assessment[]
+  tasks             Task[]
+  announcementLinks AnnouncementCourse[]
 
   @@index([userId, status])
   @@index([termId])
@@ -433,4 +438,149 @@ model Reminder {
   @@index([assessmentId])
   @@index([taskId])
   @@map("reminder")
+}
+
+// ---------------------------------------------------------------------------
+// Academic Inbox (Phase 2B, docs/ACADEMIC_INBOX.md, ADR-020/022).
+// SourceMessage is the original exactly as received and is never edited.
+// Announcement is the student's inbox item. What CoursePilot worked out from
+// the text lives in AnnouncementFact rows, each marked STATED (with the exact
+// quote) or INFERRED, so the original and the interpretation stay apart.
+// ---------------------------------------------------------------------------
+
+// Where a message came from. Only MANUAL (pasted by the student) exists so far;
+// connectors add values with their own migrations.
+enum SourceKind {
+  MANUAL
+}
+
+enum InboxCategory {
+  GENERAL
+  DEPARTMENT
+  COURSE
+  ASSIGNMENT
+  EXAMINATION
+  TIMETABLE
+  MATERIAL
+  ADMINISTRATIVE
+  EVENT
+  DEADLINE
+}
+
+enum Relevance {
+  RELEVANT
+  NOT_RELEVANT
+  NEEDS_REVIEW
+}
+
+// Who made a decision: CoursePilot's rules, or the student.
+enum DecidedBy {
+  SYSTEM
+  USER
+}
+
+enum FactName {
+  COURSE_CODE
+  AUDIENCE
+  YEAR_OF_STUDY
+  DATE
+  // The keyword the category guess was based on (always INFERRED).
+  CATEGORY
+}
+
+enum FactProvenance {
+  STATED
+  INFERRED
+  USER
+}
+
+model SourceMessage {
+  id             String       @id @default(cuid())
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind           SourceKind
+  // Where the student says it came from, e.g. "CS department Telegram channel".
+  sourceLabel    String?
+  originalUrl    String?
+  text           String
+  // When it was published, if known. Pasted messages: entered by the student.
+  postedAt       DateTime?
+  receivedAt     DateTime     @default(now())
+  // sha256 of the normalized text, to spot the same notice added twice.
+  contentHash    String
+  announcementId String
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+
+  @@index([userId, contentHash])
+  @@index([announcementId])
+  @@map("source_message")
+}
+
+model Announcement {
+  id               String        @id @default(cuid())
+  userId           String
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // The first line of the original text, shortened. Not generated.
+  title            String
+  category         InboxCategory @default(GENERAL)
+  categorySetBy    DecidedBy     @default(SYSTEM)
+  relevance        Relevance     @default(NEEDS_REVIEW)
+  relevanceSetBy   DecidedBy     @default(SYSTEM)
+  // Why CoursePilot decided `relevance`: a list of { kind, text } (see lib/inbox/match.ts).
+  relevanceReasons Json          @default("[]")
+  // The date it was posted (or added, if unknown), stored as UTC midnight and shown without a time.
+  publishedAt      DateTime
+  readAt           DateTime?
+  savedAt          DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  messages SourceMessage[]
+  facts    AnnouncementFact[]
+  courses  AnnouncementCourse[]
+
+  @@index([userId, relevance, publishedAt(sort: Desc)])
+  @@index([userId, savedAt])
+  @@index([userId, readAt])
+  @@map("announcement")
+}
+
+model AnnouncementFact {
+  id             String         @id @default(cuid())
+  userId         String
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  announcementId String
+  announcement   Announcement   @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  name           FactName
+  value          String
+  provenance     FactProvenance
+  // The exact words in the original text this fact came from.
+  evidence       String?
+  // What produced it, e.g. "rules@1". AI extractors will add "ai:<model>".
+  extractor      String
+  createdAt      DateTime       @default(now())
+
+  @@index([announcementId])
+  @@index([userId])
+  @@map("announcement_fact")
+}
+
+model AnnouncementCourse {
+  id             String       @id @default(cuid())
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  announcementId String
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  courseId       String
+  course         Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  // Shown to the student, e.g. "Mentions CS401, your course Algorithms".
+  reason         String
+  setBy          DecidedBy
+  createdAt      DateTime     @default(now())
+
+  @@unique([announcementId, courseId])
+  @@index([userId])
+  @@index([courseId])
+  @@map("announcement_course")
 }

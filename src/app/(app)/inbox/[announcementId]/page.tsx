@@ -1,0 +1,244 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Bookmark, BookmarkCheck, ExternalLink, MailOpen, Trash2 } from "lucide-react";
+import { Breadcrumbs } from "@/components/ui/breadcrumbs";
+import { buttonStyles } from "@/components/ui/button-styles";
+import { Badge, Card } from "@/components/ui/card";
+import { ConfirmSubmit } from "@/components/ui/confirm-submit";
+import { inputStyles } from "@/components/ui/form";
+import { formatDateOnly, parseDateOnly } from "@/lib/dates";
+import { listCourses } from "@/modules/courses/service";
+import {
+  deleteAnnouncementAction,
+  linkCourseAction,
+  setCategoryAction,
+  setReadAction,
+  setRelevanceAction,
+  setSavedAction,
+  unlinkCourseAction,
+} from "@/modules/inbox/actions";
+import { ReasonList, RELEVANCE_LABELS, sourceText } from "@/modules/inbox/parts";
+import { CATEGORIES, CATEGORY_LABELS, type InboxCategory } from "@/modules/inbox/schema";
+import { getAnnouncement, markReadOnOpen } from "@/modules/inbox/service";
+import { requireUser } from "@/server/session";
+
+export async function generateMetadata({ params }: PageProps<"/inbox/[announcementId]">): Promise<Metadata> {
+  const user = await requireUser();
+  const a = await getAnnouncement(user.id, (await params).announcementId);
+  return { title: a ? a.title : "Not found" };
+}
+
+const FACT_LABELS = {
+  COURSE_CODE: "Course code",
+  AUDIENCE: "Addressed to",
+  YEAR_OF_STUDY: "Year of study",
+  DATE: "Date mentioned",
+  CATEGORY: "Category guess",
+} as const;
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function factValue(name: keyof typeof FACT_LABELS, value: string) {
+  if (name === "DATE") {
+    const date = parseDateOnly(value);
+    if (date) return formatDateOnly(date);
+    const noYear = /^--(\d{2})-(\d{2})$/.exec(value);
+    if (noYear) return `${MONTHS[Number(noYear[1]) - 1]} ${Number(noYear[2])} (no year given)`;
+    return `${value} (day/month order not certain)`;
+  }
+  if (name === "AUDIENCE" && value === "ALL") return "All students";
+  if (name === "YEAR_OF_STUDY") return `Year ${value}`;
+  if (name === "CATEGORY") return CATEGORY_LABELS[value as InboxCategory] ?? value;
+  return value;
+}
+
+function Hidden({ id, returnTo }: { id: string; returnTo: string }) {
+  return (
+    <>
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="returnTo" value={returnTo} />
+    </>
+  );
+}
+
+export default async function AnnouncementPage({ params }: PageProps<"/inbox/[announcementId]">) {
+  const user = await requireUser();
+  const { announcementId } = await params;
+  const a = await getAnnouncement(user.id, announcementId);
+  if (!a) notFound();
+  // Opening an announcement counts as reading it (first time only).
+  await markReadOnOpen(user.id, a.id);
+
+  const courses = await listCourses(user.id);
+  const linkedIds = new Set(a.courses.map((c) => c.courseId));
+  const linkable = courses.filter((c) => !linkedIds.has(c.id));
+  const self = `/inbox/${a.id}`;
+  const original = a.messages[0];
+
+  return (
+    <div className="space-y-6">
+      <Breadcrumbs items={[{ label: "Inbox", href: "/inbox" }, { label: a.title }]} />
+
+      <header className="space-y-2">
+        <h1 className="text-2xl font-semibold tracking-tight break-words">{a.title}</h1>
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <span>{sourceText(original)}</span>
+          <span aria-hidden="true">·</span>
+          <span>{formatDateOnly(a.publishedAt)}</span>
+          <Badge>{CATEGORY_LABELS[a.category]}</Badge>
+          <Badge>{RELEVANCE_LABELS[a.relevance]}</Badge>
+        </p>
+        <div className="flex flex-wrap gap-2 pt-1">
+          <form action={setSavedAction}>
+            <Hidden id={a.id} returnTo={self} />
+            <input type="hidden" name="on" value={a.savedAt ? "false" : "true"} />
+            <button type="submit" className={buttonStyles.secondary}>
+              {a.savedAt ? <BookmarkCheck className="size-4 text-primary" /> : <Bookmark className="size-4" />}
+              {a.savedAt ? "Saved" : "Save"}
+            </button>
+          </form>
+          <form action={setReadAction}>
+            <Hidden id={a.id} returnTo="/inbox" />
+            <input type="hidden" name="on" value="false" />
+            <button type="submit" className={buttonStyles.ghost}>
+              <MailOpen className="size-4" />
+              Mark as unread
+            </button>
+          </form>
+          {original?.originalUrl && (
+            <a href={original.originalUrl} className={buttonStyles.ghost} rel="noopener noreferrer" target="_blank">
+              <ExternalLink className="size-4" />
+              Open the original<span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          )}
+        </div>
+      </header>
+
+      <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
+        <div className="space-y-6">
+          <Card title="Original message" description="Kept exactly as it was added. CoursePilot never changes it.">
+            {a.messages.map((m) => (
+              <div key={m.id} className="whitespace-pre-wrap break-words rounded-lg bg-surface-muted p-4 text-sm leading-relaxed">
+                {m.text}
+              </div>
+            ))}
+          </Card>
+
+          <Card title="What CoursePilot found" description="Found by simple text rules. “Stated” means the words are in the message; “Guess” means it was inferred.">
+            {a.facts.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No course codes, audience, year or dates were found in the text.</p>
+            ) : (
+              <dl className="divide-y divide-border text-sm">
+                {a.facts.map((f) => (
+                  <div key={f.id} className="grid gap-1 py-2 sm:grid-cols-[10rem_1fr]">
+                    <dt className="text-muted-foreground">{FACT_LABELS[f.name]}</dt>
+                    <dd className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium">{factValue(f.name, f.value)}</span>
+                      <Badge>{f.provenance === "STATED" ? "Stated" : f.provenance === "USER" ? "You" : "Guess"}</Badge>
+                      {f.evidence && <span className="text-muted-foreground">from “{f.evidence}”</span>}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </Card>
+        </div>
+
+        <div className="space-y-6">
+          <Card title="Why it's here">
+            <div className="space-y-4">
+              {a.relevanceSetBy === "USER" && (
+                <p className="text-sm font-medium">You marked this as {RELEVANCE_LABELS[a.relevance].toLowerCase()}.</p>
+              )}
+              <div className="space-y-2">
+                {a.relevanceSetBy === "USER" && <p className="text-xs text-muted-foreground">CoursePilot&rsquo;s reasons:</p>}
+                <ReasonList reasons={a.relevanceReasons} />
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {a.relevance !== "RELEVANT" && (
+                  <form action={setRelevanceAction}>
+                    <Hidden id={a.id} returnTo={self} />
+                    <input type="hidden" name="relevance" value="RELEVANT" />
+                    <button type="submit" className={buttonStyles.secondary}>This is for me</button>
+                  </form>
+                )}
+                {a.relevance !== "NOT_RELEVANT" && (
+                  <form action={setRelevanceAction}>
+                    <Hidden id={a.id} returnTo={self} />
+                    <input type="hidden" name="relevance" value="NOT_RELEVANT" />
+                    <button type="submit" className={buttonStyles.secondary}>Not for me</button>
+                  </form>
+                )}
+              </div>
+            </div>
+          </Card>
+
+          <Card title="Courses">
+            <div className="space-y-3">
+              {a.courses.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Not linked to any of your courses.</p>
+              ) : (
+                <ul className="space-y-2 text-sm">
+                  {a.courses.map((c) => (
+                    <li key={c.id} className="flex items-start justify-between gap-2">
+                      <span>
+                        <span className="font-medium">{c.course.code ? `${c.course.code} · ` : ""}{c.course.title}</span>
+                        <span className="block text-xs text-muted-foreground">{c.reason}</span>
+                      </span>
+                      <form action={unlinkCourseAction}>
+                        <Hidden id={a.id} returnTo={self} />
+                        <input type="hidden" name="courseId" value={c.courseId} />
+                        <button type="submit" className={`${buttonStyles.ghost} px-2`} aria-label={`Unlink course: ${c.course.title}`}>
+                          <Trash2 className="size-4" />
+                        </button>
+                      </form>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {linkable.length > 0 && (
+                <form action={linkCourseAction} className="flex items-end gap-2">
+                  <Hidden id={a.id} returnTo={self} />
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <label htmlFor="link-course" className="block text-sm font-medium">Link a course</label>
+                    <select id="link-course" name="courseId" className={inputStyles} defaultValue={linkable[0].id}>
+                      {linkable.map((c) => (
+                        <option key={c.id} value={c.id}>{c.code ? `${c.code} · ${c.title}` : c.title}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <button type="submit" className={buttonStyles.secondary}>Link</button>
+                </form>
+              )}
+            </div>
+          </Card>
+
+          <Card title="Category" description={a.categorySetBy === "USER" ? "Set by you." : "A guess from keywords. Change it if it's wrong."}>
+            <form action={setCategoryAction} className="flex items-end gap-2">
+              <Hidden id={a.id} returnTo={self} />
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <label htmlFor="category" className="block text-sm font-medium">Category</label>
+                <select id="category" name="category" className={inputStyles} defaultValue={a.category}>
+                  {CATEGORIES.map((c) => (
+                    <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>
+                  ))}
+                </select>
+              </div>
+              <button type="submit" className={buttonStyles.secondary}>Save category</button>
+            </form>
+          </Card>
+
+          <ConfirmSubmit
+            action={deleteAnnouncementAction}
+            fields={{ id: a.id }}
+            confirmMessage="Delete this announcement from your inbox? The original text you pasted will be deleted too."
+            className={`${buttonStyles.ghost} hover:text-danger`}
+          >
+            <Trash2 className="size-4" />
+            Delete from inbox
+          </ConfirmSubmit>
+        </div>
+      </div>
+    </div>
+  );
+}
