@@ -128,11 +128,11 @@ Hierarchy: Institution → Program → Academic Year → Term → Course → top
 
 ### L. Onboarding and introduction (`ONB`) — approved 2026-12-11, see `ONBOARDING_AND_ACADEMIC_RECORDS.md`
 - ONB-1 (Done, O1) Before sign-up, the landing page explains what CoursePilot does, its features (marked Available / Coming soon from the same list the app uses), how the AI works, and what data is collected and why; a plain-language `/privacy` page.
-- ONB-2 No forced onboarding: sign-up lands on the dashboard; a dismissible "Set up your studies" card links to a guided setup.
-- ONB-3 Guided setup (institution, program, current term, courses): every step optional, saved as you go, resumable, editable later.
+- ONB-2 (Done, O5) No forced onboarding: sign-up lands on the dashboard; a dismissible "Set up your studies" card links to a guided setup.
+- ONB-3 (Done, O5) Guided setup (institution, program, current term, courses): every step optional, saved as you go, resumable, editable later.
 - ONB-4 "Paste your course list": codes and titles found by rules, shown with their source line, confirmed before saving.
 - ONB-5 (Later) AI-assisted setup from text, PDF or photo; every value must quote its source and the server rejects values whose quote isn't in the input. AI never fills a missing field.
-- ONB-6 Registration and basic academic profile management never depend on the AI service; manual setup is complete on its own (ADR-028).
+- ONB-6 (Done for manual setup, O5) Registration and basic academic profile management never depend on the AI service; manual setup is complete on its own (ADR-028).
 
 ### M. Fees (`FEE`) — approved 2026-12-11, personal record-keeping only, no payment gateway
 - FEE-1 Record tuition and other academic fees (kind, amount, currency, term, due date).

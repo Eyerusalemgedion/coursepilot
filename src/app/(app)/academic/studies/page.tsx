@@ -29,6 +29,10 @@ export default async function StudiesPage() {
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           Where you study, your program and its academic years. All of this is optional, and only what you type here is used.
         </p>
+        <p className="mt-2 text-sm">
+          <Link href="/setup" className="font-medium text-primary hover:underline">Use the guided setup</Link>
+          <span className="text-muted-foreground"> to add your institution, program, term and courses step by step.</span>
+        </p>
       </div>
 
       {institutions.length === 0 ? (
