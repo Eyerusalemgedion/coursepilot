@@ -93,10 +93,10 @@ describe("forwarding", () => {
     expect(await db.sourceMessage.count()).toBe(2);
   });
 
-  it("records a file's name without downloading it, and matches the course from the file name", async () => {
+  it("records a file's name and matches the course from the file name", async () => {
     const user = await linkedStudent();
     const reply = await handle(privateChannelFile());
-    expect(reply?.text).toMatch(/Files aren't saved in CoursePilot yet/);
+    expect(reply?.text).toMatch(/^Added to your inbox/);
     const msg = await db.sourceMessage.findFirstOrThrow({ where: { userId: user.id }, include: { announcement: { include: { courses: true } } } });
     expect(msg.attachments).toEqual([{ kind: "document", fileName: "CS401_Lecture3.pdf", mimeType: "application/pdf", sizeBytes: 1_234_567 }]);
     expect(msg.announcement.relevance).toBe("RELEVANT");

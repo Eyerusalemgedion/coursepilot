@@ -24,6 +24,21 @@ import { getAnnouncement, markReadOnOpen, type AttachmentInfo } from "@/modules/
 import { SuggestionForm } from "@/modules/inbox/suggestion-form";
 import { requireUser } from "@/server/session";
 
+const FILE_STATUS_TEXT = {
+  PENDING: "Saving…",
+  TOO_LARGE: "Not saved: larger than 20 MB",
+  UNSUPPORTED: "Not saved: only PDFs, Word files and photos are kept",
+  FAILED: "Couldn’t be saved",
+} as const;
+
+// Shown next to a saved file whose text wasn't read (O8c: no AI).
+const TEXT_STATUS_TEXT = {
+  PHOTO: "Reading text in photos needs AI, which isn’t set up yet",
+  NOT_READ: "Text not read",
+  NO_TEXT: "No text found, maybe a scan. Reading scans needs AI.",
+  FAILED: "Couldn’t read the text",
+  READ: "",
+} as const;
 export async function generateMetadata({ params }: PageProps<"/inbox/[announcementId]">): Promise<Metadata> {
   const user = await requireUser();
   const a = await getAnnouncement(user.id, (await params).announcementId);
@@ -196,17 +211,47 @@ export default async function AnnouncementPage({ params }: PageProps<"/inbox/[an
                     {files.length > 0 && (
                       <div className="text-sm">
                         <ul className="space-y-1">
-                          {files.map((f, i) => (
-                            <li key={i} className="flex items-center gap-2">
-                              <Paperclip className="size-4 text-muted-foreground" />
-                              <span>{f.fileName ?? (f.kind === "photo" ? "Photo" : "File")}</span>
-                              {f.sizeBytes ? <span className="text-xs text-muted-foreground">{formatSize(f.sizeBytes)}</span> : null}
-                            </li>
-                          ))}
+                          {files.map((f, i) => {
+                            const saved = m.files.find((x) => x.position === i);
+                            const name = saved?.file?.originalName ?? f.fileName ?? (f.kind === "photo" ? "Photo" : "File");
+                            const size = saved?.file?.sizeBytes ?? f.sizeBytes;
+                            const isImage = saved?.file?.mimeType.startsWith("image/");
+                            return (
+                              <li key={i} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                <Paperclip className="size-4 text-muted-foreground" />
+                                {saved?.status === "SAVED" && saved.file ? (
+                                  <a
+                                    href={`/api/files/${saved.file.id}`}
+                                    className="font-medium text-primary underline-offset-2 hover:underline"
+                                    {...(isImage ? { target: "_blank", rel: "noopener" } : { download: name })}
+                                  >
+                                    {name}
+                                    <span className="sr-only">{isImage ? " (opens in a new tab)" : " (download)"}</span>
+                                  </a>
+                                ) : (
+                                  <span>{name}</span>
+                                )}
+                                {size ? <span className="text-xs text-muted-foreground">{formatSize(size)}</span> : null}
+                                {saved && saved.status !== "SAVED" && <span className="text-xs text-muted-foreground">{FILE_STATUS_TEXT[saved.status]}</span>}
+                                {saved?.status === "SAVED" && saved.textStatus !== "READ" && (
+                                  <span className="text-xs text-muted-foreground">{TEXT_STATUS_TEXT[isImage ? "PHOTO" : saved.textStatus]}</span>
+                                )}
+                                {saved?.textStatus === "READ" && saved.extractedText && (
+                                  <details className="basis-full pl-6">
+                                    <summary className="inline-flex min-h-6 cursor-pointer items-center text-xs font-medium text-primary">Text read from this file</summary>
+                                    <div className="mt-1 max-h-80 overflow-y-auto whitespace-pre-wrap break-words rounded-lg bg-surface-muted p-3 text-xs leading-relaxed">{saved.extractedText}</div>
+                                  </details>
+                                )}
+                              </li>
+                            );
+                          })}
                         </ul>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          Files aren&rsquo;t saved in CoursePilot yet{m.originalUrl ? ", so open the original to get them." : "."}
-                        </p>
+                        {files.some((_, i) => m.files.find((x) => x.position === i)?.status !== "SAVED") && (
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {m.files.length === 0 ? "This file wasn’t saved in CoursePilot" : "Some files aren’t saved in CoursePilot"}
+                            {m.originalUrl ? ", so open the original to get them." : "."}
+                          </p>
+                        )}
                       </div>
                     )}
                   </div>
@@ -215,7 +260,7 @@ export default async function AnnouncementPage({ params }: PageProps<"/inbox/[an
             </div>
           </Card>
 
-          <Card title="What CoursePilot found" description="Found by simple text rules. “Stated” means the words are in the message; “Guess” means it was inferred.">
+          <Card title="What CoursePilot found" description="Found by simple text rules. “Stated” means the words are in the message or its files; “Guess” means it was inferred.">
             {a.facts.length === 0 ? (
               <p className="text-sm text-muted-foreground">No course codes, audience, year or dates were found in the text.</p>
             ) : (

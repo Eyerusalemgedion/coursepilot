@@ -57,6 +57,7 @@ model User {
   feeItems            FeeItem[]
   feePayments         FeePayment[]
   storedFiles         StoredFile[]
+  sourceFiles         SourceFile[]
   feeReceipts         FeeReceipt[]
 
   @@map("user")
@@ -614,6 +615,7 @@ model StoredFile {
   sha256       String       @db.Char(64)
   createdAt    DateTime     @default(now())
   feeReceipt   FeeReceipt?
+  sourceFile   SourceFile?
 
   @@index([userId])
   @@map("stored_file")
@@ -714,9 +716,10 @@ model SourceMessage {
   // The message's ID at its source, e.g. "channel:-100123:42" for a Telegram
   // channel post. With the unique index below, receiving it again is a no-op.
   externalId     String?
-  // Attachments seen at the source (name, type, size). Files are not
-  // downloaded yet; see docs/ACADEMIC_INBOX.md.
+  // Attachments seen at the source (name, type, size), as received. Telegram
+  // files are also saved privately: see SourceFile.
   attachments    Json?
+  files          SourceFile[]
   // sha256 of the normalized text, to spot the same notice added twice.
   contentHash    String
   announcementId String
@@ -727,6 +730,50 @@ model SourceMessage {
   @@index([userId, contentHash])
   @@index([announcementId])
   @@map("source_message")
+}
+
+enum SourceFileStatus {
+  // Download queued right after the bot answered.
+  PENDING
+  SAVED
+  // Over 20 MB: Telegram doesn't let bots download bigger files.
+  TOO_LARGE
+  // Not a PDF, Word file or image (for example video or audio).
+  UNSUPPORTED
+  FAILED
+}
+
+enum FileTextStatus {
+  // Not a PDF or Word file (photos need AI to read).
+  NOT_READ
+  READ
+  // A PDF with no text layer, usually a scan.
+  NO_TEXT
+  FAILED
+}
+
+// A file that came with a source message, saved privately (O8c, ADR-033).
+// `position` is the attachment's index in SourceMessage.attachments.
+model SourceFile {
+  id              String           @id @default(cuid())
+  userId          String
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sourceMessageId String
+  sourceMessage   SourceMessage    @relation(fields: [sourceMessageId], references: [id], onDelete: Cascade)
+  position        Int
+  status          SourceFileStatus @default(PENDING)
+  fileId          String?          @unique
+  file            StoredFile?      @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  // Text read from a PDF or Word file without AI, at most 20,000 characters.
+  // Used for sorting (with the message text) and shown on the announcement.
+  textStatus      FileTextStatus   @default(NOT_READ)
+  extractedText   String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@unique([sourceMessageId, position])
+  @@index([userId])
+  @@map("source_file")
 }
 
 model Announcement {
@@ -771,6 +818,8 @@ enum RelevanceTrigger {
   COURSES_CHANGED
   STUDIES_CHANGED
   TERMS_CHANGED
+  // The text of an attached file was read (O8c).
+  FILE_READ
 }
 
 // Every automatic change of an announcement's relevance after the student's

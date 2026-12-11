@@ -5,6 +5,7 @@ import { defineConfig, devices } from "@playwright/test";
 // Playwright's bundled Chromium (npx playwright install chromium).
 const PORT = 3100;
 const FAKE_GOOGLE = process.env.GOOGLE_API_BASE_FOR_TESTS?.replace(/\/$/, "");
+const FAKE_TELEGRAM = process.env.TELEGRAM_API_BASE_FOR_TESTS?.replace(/\/$/, "");
 
 export default defineConfig({
   testDir: "e2e",
@@ -29,6 +30,10 @@ export default defineConfig({
     // A fake Google for e2e/google-classroom.spec.ts, only when configured.
     ...(FAKE_GOOGLE
       ? [{ command: `node e2e/fake-google.mjs ${new URL(FAKE_GOOGLE).port}`, url: `${FAKE_GOOGLE}/`, reuseExistingServer: !process.env.CI }]
+      : []),
+    // A fake Telegram file server for e2e/telegram.spec.ts, only when configured.
+    ...(FAKE_TELEGRAM
+      ? [{ command: `node e2e/fake-telegram.mjs ${new URL(FAKE_TELEGRAM).port}`, url: `${FAKE_TELEGRAM}/`, reuseExistingServer: !process.env.CI }]
       : []),
   ],
 });

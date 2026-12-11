@@ -144,7 +144,7 @@ export default async function FeePage({ params }: PageProps<"/fees/[feeId]">) {
                       )}
                       {p.receipts.length < MAX_RECEIPTS_PER_PAYMENT && (
                         <details className="text-sm">
-                          <summary className="cursor-pointer text-xs font-medium text-primary">Attach a receipt</summary>
+                          <summary className="inline-flex min-h-6 cursor-pointer items-center text-xs font-medium text-primary">Attach a receipt</summary>
                           <div className="mt-2">
                             <ReceiptForm paymentId={p.id} label={`Receipt for ${what}`} />
                           </div>

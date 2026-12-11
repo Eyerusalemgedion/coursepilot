@@ -45,6 +45,8 @@ const EnvSchema = z.object({
   // folder on this server, outside public/. Default: .data/files in the project.
   FILE_STORAGE_DRIVER: z.enum(["local"]).default("local"),
   FILE_STORAGE_DIR: z.string().min(1).optional(),
+  // Tests only: send Telegram file downloads to a fake server at this address.
+  TELEGRAM_API_BASE_FOR_TESTS: z.url().optional(),
   // Tests only: send all Google requests to a fake server at this address.
   GOOGLE_API_BASE_FOR_TESTS: z.url().optional(),
 }).superRefine((e, ctx) => {
@@ -80,7 +82,12 @@ let cached: Env | undefined;
 export function telegramConfig() {
   const e = env();
   if (!e.TELEGRAM_BOT_TOKEN || !e.TELEGRAM_BOT_USERNAME || !e.TELEGRAM_WEBHOOK_SECRET) return null;
-  return { token: e.TELEGRAM_BOT_TOKEN, username: e.TELEGRAM_BOT_USERNAME, webhookSecret: e.TELEGRAM_WEBHOOK_SECRET };
+  return {
+    token: e.TELEGRAM_BOT_TOKEN,
+    username: e.TELEGRAM_BOT_USERNAME,
+    webhookSecret: e.TELEGRAM_WEBHOOK_SECRET,
+    apiBase: e.TELEGRAM_API_BASE_FOR_TESTS?.replace(/\/$/, "") ?? "https://api.telegram.org",
+  };
 }
 
 /** Google OAuth client and endpoints when configured, otherwise null. */
