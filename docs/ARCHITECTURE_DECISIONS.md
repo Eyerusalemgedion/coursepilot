@@ -67,3 +67,10 @@ Each decision is short: context, the choice, alternatives, and why. New decision
 - **Date:** 2026-12-10 · **Status:** Accepted
 - **Decision:** `docker-compose.yml` provides Postgres for development and tests; production uses a managed Postgres chosen at deployment (Phase 6).
 - **Why:** Free, offline, identical for every developer; production choice can wait.
+
+## ADR-012 shadcn/ui + Lucide for UI components, shadcn token names
+- **Date:** 2026-12-11 · **Status:** Accepted
+- **Decision:** Use [shadcn/ui](https://ui.shadcn.com) (style `base-nova`, built on Base UI) for interactive components and [Lucide](https://lucide.dev) (`lucide-react`) for icons. Design tokens in `globals.css` are renamed to shadcn's convention (`primary`, `muted-foreground`, `accent`, `card`, `destructive`, ...); CoursePilot extras (`surface`, `danger-soft`, `success`) stay. Tailwind's `dark:` variant is redefined to follow `data-theme` as well as the OS setting.
+- **Alternatives:** Keep hand-written components only; a packaged library such as MUI or Chakra.
+- **Why:** shadcn copies component source into `src/components/ui`, so we own and can read every line (good for learning) and there is no runtime library to fight. Its components are built on an accessible primitives layer (keyboard, focus, ARIA). Using its token names means `npx shadcn add <component>` output matches our palette with no edits. Lucide is shadcn's default icon set, tree-shakes to only the icons used, and marks icons `aria-hidden` by default.
+- **Note:** `components.json` was written by hand because the shadcn registry host is blocked in the cloud dev container; it was validated against the CLI's own schema. On a normal machine `npx shadcn add button` works as usual. The old `components/ui/button.ts` was renamed to `button-styles.ts` so it doesn't clash with shadcn's `button.tsx`.
