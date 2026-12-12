@@ -1,6 +1,6 @@
 # Learning Hub (Phase 3) — Audit and Plan
 
-> **Status: Proposed 2026-12-12, waiting for the owner's answers in §6.** Nothing is built yet. `DEVELOPMENT_ROADMAP.md` (section "Phase 3") stays the status list; items ship one small PR at a time, in the order below.
+> **Status: Approved 2026-12-12 with the owner's decisions in §7.** Built one increment at a time; the owner reviews each PR before the next starts. `DEVELOPMENT_ROADMAP.md` (section "Phase 3") stays the status list; items ship one small PR at a time, in the order below.
 >
 > _Audited against `develop` @ `2ede9aa` (after PR #29)._
 
@@ -53,7 +53,7 @@ Icons and colours are stored as names from a list in code, not as free text, so 
 - **ADR-037 Link previews** (Q2).
 - **ADR-038 Library processing** (Q4): keep `after()` like ADR-035, or build the ADR-021 `Job` table now.
 
-## 6. Questions for the owner
+## 6. Questions for the owner (answered in §7)
 
 1. **Order.** L1 → L6 as above? (Recommended: yes. Spaces first because Library entries link to them.)
 2. **Link previews.** Options:
@@ -64,3 +64,13 @@ Icons and colours are stored as names from a list in code, not as free text, so 
 3. **Upload limits.** Proposed: PDF, Word (.docx), PNG/JPEG/WebP, plain text and Markdown; max **20 MB** per file (receipts stay 5 MB). PowerPoint and other types later?
 4. **Background processing.** Recommended: keep `after()` for L5 (works now, no new process), and build the `Job` table when Phase 5 AI summaries need retries. Downside: if the server restarts mid-read, that file shows "Couldn't read" with a **Try again** button rather than retrying by itself.
 5. **Topics depth.** One level of subtopics to start (Topic → Subtopic), or unlimited nesting? Recommended: one level now; the table already allows more later.
+
+## 7. Owner's decisions (2026-12-12)
+
+1. **Order:** L1 → L6. Each increment waits for the owner's review before the next starts.
+2. **Previews:** option **a**, plain tiles: resource type, website domain and information already stored. No outside requests for previews for now.
+3. **Uploads:** PDF, DOCX, PNG, JPEG, WebP, TXT, Markdown; max 20 MB per file. PowerPoint and other formats later. Images are stored and previewable even though their text is not read yet.
+4. **Processing:** reuse the existing reader and the `after()` approach (ADR-035). Clear states and a **Try again** button when reading fails. **The original file is never deleted or lost when reading fails.** Keep the processing code behind a small function so it can move to a job queue (ADR-021) later.
+5. **Topics:** Topic → Subtopic only for now; the table (`parentId`) stays able to hold deeper nesting.
+
+Also required for every increment: spaces, resources, files and notes are private to their owner; ownership is checked on the server (not only hidden in the UI); existing features keep working; pages follow the approved design (Slate & Cobalt, light and dark); docs and tests are updated with each increment.
