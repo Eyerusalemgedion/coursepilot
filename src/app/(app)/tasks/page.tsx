@@ -45,7 +45,7 @@ export default async function TasksPage() {
       <section aria-labelledby="open-heading" className="space-y-3">
         <h2 id="open-heading" className="text-lg font-semibold">To do</h2>
         {open.length === 0 ? (
-          <EmptyState message="Nothing to do. Add a to-do or plan a study session above." />
+          <EmptyState illustration="tasks" message="Nothing to do. Add a to-do or plan a study session above." />
         ) : (
           <TaskList tasks={open} timeZone={profile.timezone} now={now} returnTo="/tasks" />
         )}

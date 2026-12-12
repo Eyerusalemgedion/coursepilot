@@ -92,7 +92,7 @@ export default async function AcademicPage() {
           )}
         </div>
         {courses.length === 0 ? (
-          <EmptyState message="No courses yet. Add the courses you are taking this term." actionLabel="Add your first course" actionHref="/academic/courses/new" />
+          <EmptyState illustration="courses" message="No courses yet. Add the courses you are taking this term." actionLabel="Add your first course" actionHref="/academic/courses/new" />
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {courses.map((course) => (

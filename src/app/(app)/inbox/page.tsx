@@ -226,7 +226,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
           {VIEW_LABELS[filter.view]}: {items.length} {items.length === 1 ? "announcement" : "announcements"}
         </h2>
         {items.length === 0 ? (
-          <EmptyState message={filtered ? "No announcements match these filters." : EMPTY_MESSAGES[filter.view]} />
+          <EmptyState illustration={filtered ? undefined : "inbox"} message={filtered ? "No announcements match these filters." : EMPTY_MESSAGES[filter.view]} />
         ) : (
           <ul className="divide-y divide-border rounded-xl border border-border bg-surface shadow-sm">
             {items.map((a) => (

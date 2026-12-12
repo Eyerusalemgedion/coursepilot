@@ -57,7 +57,7 @@ export default async function FeesPage() {
       <section aria-labelledby="fees-heading" className="space-y-3">
         <h2 id="fees-heading" className="text-lg font-semibold">Your fees</h2>
         {fees.length === 0 ? (
-          <EmptyState message="No fees yet. Add tuition or any other fee below, then record what you pay." />
+          <EmptyState illustration="fees" message="No fees yet. Add tuition or any other fee below, then record what you pay." />
         ) : (
           <ul className="divide-y divide-border rounded-xl border border-border bg-surface shadow-sm">
             {fees.map((f) => (
