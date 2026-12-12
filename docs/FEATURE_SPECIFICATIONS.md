@@ -60,7 +60,7 @@ Common rules for every feature:
 - **Acceptance (shared):** another user's announcement, attachment or suggestion ID returns Not found (tested); ingesting the same message twice creates one row (tested); no suggestion changes a record before approval (tested); a deadline change keeps the previous value; uncertain items land in Needs review, never deleted.
 
 ## Phase 3 — Learning Hub (outline)
-- **Learning Spaces, Goals, Topics:** CRUD (spaces + goals built in L1: `/learn`, `/learn/new`, `/learn/[id]`, archive/restore, goals open/done/dropped with optional target date; a second space with the same name, in any case, is refused); topic names unique per parent; understanding status changes only by user or approved AI action.
+- **Learning Spaces, Goals, Topics:** CRUD (spaces + goals built in L1: `/learn`, `/learn/new`, `/learn/[id]`, archive/restore, goals open/done/dropped with optional target date; a second space with the same name, in any case, is refused; topics built in L2: Topic → Subtopic on the space page, rename, delete with subtopics, understanding set with an explicit Set button); topic names unique per parent; understanding status changes only by user or approved AI action.
 - **Library:** file upload (max size configurable, allowed MIME list), URL capture with validation, manual entries; processing status visible; metadata editable.
 - **Errors:** oversized/unsupported file → clear message before upload; storage failure → resource not created.
 

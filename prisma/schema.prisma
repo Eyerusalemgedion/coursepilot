@@ -61,6 +61,7 @@ model User {
   feeReceipts         FeeReceipt[]
   learningSpaces      LearningSpace[]
   learningGoals       LearningGoal[]
+  topics              Topic[]
 
   @@map("user")
 }
@@ -1056,7 +1057,8 @@ model LearningSpace {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  goals LearningGoal[]
+  goals  LearningGoal[]
+  topics Topic[]
 
   // One space per name per student (the service also checks case-insensitively).
   @@unique([userId, title])
@@ -1087,4 +1089,41 @@ model LearningGoal {
   @@index([learningSpaceId, status])
   @@index([userId, status, targetDate])
   @@map("learning_goal")
+}
+
+// How well the student understands a topic, set only by the student (or, from
+// Phase 5, by an AI proposal they approve). Saving a resource never changes it.
+enum Understanding {
+  ENCOUNTERED
+  STUDYING
+  PRACTICED
+  DEMONSTRATED
+  NEEDS_REVIEW
+}
+
+// A topic in a Learning Space's outline (L2). `parentId` makes a subtopic.
+// The app allows one level (Topic -> Subtopic); the column itself allows deeper
+// trees later. `learningSpaceId` is nullable so course topics (L3) can reuse the
+// table. Names are unique per parent, ignoring case: a unique index on
+// lower(name) is created in the migration (Prisma can't express it).
+model Topic {
+  id                     String         @id @default(cuid())
+  userId                 String
+  user                   User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  learningSpaceId        String?
+  learningSpace          LearningSpace? @relation(fields: [learningSpaceId], references: [id], onDelete: Cascade)
+  parentId               String?
+  parent                 Topic?         @relation("TopicTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children               Topic[]        @relation("TopicTree")
+  name                   String
+  understanding          Understanding  @default(ENCOUNTERED)
+  understandingUpdatedAt DateTime       @default(now())
+  origin                 Origin         @default(USER)
+  createdAt              DateTime       @default(now())
+  updatedAt              DateTime       @updatedAt
+
+  @@index([learningSpaceId, parentId])
+  @@index([parentId])
+  @@index([userId, understanding])
+  @@map("topic")
 }

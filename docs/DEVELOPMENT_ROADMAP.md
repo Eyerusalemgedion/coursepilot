@@ -104,7 +104,7 @@ Plan and open questions: [`LEARNING_HUB.md`](LEARNING_HUB.md) (approved 2026-12-
 | # | Item | Status |
 |---|---|---|
 | 3.1 | Learning Spaces + goals | ✅ L1: spaces with subject icon + colour (ADR-036), goals (open/done/dropped, target date), archive, dashboard card |
-| 3.2 | Topics/subtopics with understanding status | ⬜ |
+| 3.2 | Topics/subtopics with understanding status | ✅ L2: one level of subtopics, five understanding levels set only by the student, counts on space cards |
 | 3.3 | Link spaces ↔ courses | ⬜ |
 | 3.4 | Library: URL, YouTube, book, course, note entries | ⬜ |
 | 3.5 | Object storage + file upload | ⬜ (storage layer comes earlier with O8b, ADR-033; Library uploads reuse it) |
