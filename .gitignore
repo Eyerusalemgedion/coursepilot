@@ -49,3 +49,6 @@ next-env.d.ts
 # playwright
 /test-results/
 /playwright-report/
+
+# private uploaded files (local file storage, ADR-033)
+/.data/

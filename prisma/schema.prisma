@@ -56,6 +56,8 @@ model User {
   relevanceChanges    AnnouncementRelevanceChange[]
   feeItems            FeeItem[]
   feePayments         FeePayment[]
+  storedFiles         StoredFile[]
+  feeReceipts         FeeReceipt[]
 
   @@map("user")
 }
@@ -586,12 +588,51 @@ model FeePayment {
   method    String?
   reference String?
   note      String?
+  receipts  FeeReceipt[]
   createdAt DateTime       @default(now())
   updatedAt DateTime       @updatedAt
 
   @@index([feeItemId])
   @@index([userId])
   @@map("fee_payment")
+}
+
+// One private file (ADR-033). The bytes live in file storage (local folder in
+// development, S3-compatible later), never in a public URL. Served only by
+// /api/files/[fileId] after checking userId.
+model StoredFile {
+  id           String       @id @default(cuid())
+  userId       String
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Random, unguessable; never derived from the file name.
+  storageKey   String       @unique
+  // The name the student's file had, shown only as a label.
+  originalName String
+  // Detected from the bytes, never taken from the browser.
+  mimeType     String
+  sizeBytes    Int
+  sha256       String       @db.Char(64)
+  createdAt    DateTime     @default(now())
+  feeReceipt   FeeReceipt?
+
+  @@index([userId])
+  @@map("stored_file")
+}
+
+// A receipt file attached to a payment. Deleting the file row removes the link.
+model FeeReceipt {
+  id           String     @id @default(cuid())
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  feePaymentId String
+  feePayment   FeePayment @relation(fields: [feePaymentId], references: [id], onDelete: Cascade)
+  fileId       String     @unique
+  file         StoredFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+
+  @@index([feePaymentId])
+  @@index([userId])
+  @@map("fee_receipt")
 }
 
 // ---------------------------------------------------------------------------
