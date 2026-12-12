@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signUp } from "./helpers";
+import { expectNoViolations, signUp } from "./helpers";
 
 // The bot is tested through its webhook with the fake Telegram settings from
 // .env / CI. Nothing here talks to Telegram itself.
@@ -44,9 +44,37 @@ test("a student links Telegram, forwards a channel post and finds it in the inbo
   await expect(page.getByText("Telegram: AAU Registrar")).toBeVisible();
   await expect(page.getByRole("link", { name: /Open the original/ })).toHaveAttribute("href", `https://t.me/aau_registrar/${postId}`);
 
+  // A forwarded PDF is saved in CoursePilot (from the fake Telegram file server).
+  if (process.env.TELEGRAM_API_BASE_FOR_TESTS) {
+    const withFile = await send({
+      caption: "Lab schedule",
+      document: { file_id: "e2e-pdf", file_unique_id: "u1", file_name: "CS401 lab schedule.pdf", mime_type: "application/pdf", file_size: 40 },
+      forward_origin: { type: "channel", date: Math.floor(Date.now() / 1000), chat: { id: -1001234567890, type: "channel", title: "AAU Registrar", username: "aau_registrar" }, message_id: postId + 1 },
+    });
+    expect((await withFile.json()).text).toMatch(/Saving the file in CoursePilot too/);
+    // No course or audience in it, so it lands in "Needs review".
+    await page.goto("/inbox?view=all");
+    await page.getByRole("link", { name: /Lab schedule/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Lab schedule" })).toBeVisible();
+    const link = page.getByRole("link", { name: /CS401 lab schedule\.pdf/ });
+    await expect(async () => {
+      await page.reload();
+      await expect(link).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 15_000 });
+    // Its text was read (no AI) and is shown under the file.
+    await page.getByText("Text read from this file").click();
+    await expect(page.getByText("CS401 lab schedule for 3rd year students")).toBeVisible();
+    await expectNoViolations(page);
+    const file = await page.request.get((await link.getAttribute("href"))!);
+    expect(file.status()).toBe(200);
+    expect((await file.body()).toString()).toContain("CS401 lab schedule");
+  }
+
   // Unlink from Settings.
   await page.goto("/settings");
   await page.getByRole("button", { name: "Unlink Telegram" }).click();
+  await expect(page.getByRole("button", { name: "Link Telegram" })).toBeVisible();
+  await page.reload();
   await expect(page.getByRole("button", { name: "Link Telegram" })).toBeVisible();
   expect((await (await send({ text: "hello" })).json()).text).toMatch(/link your CoursePilot account first/);
 });

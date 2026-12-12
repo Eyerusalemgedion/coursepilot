@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanFileName, detectFileType, formatBytes } from "./file-types";
+import { cleanFileName, detectFileType, DOCX, formatBytes } from "./file-types";
 
 const bytes = (...b: number[]) => new Uint8Array(b);
 
@@ -9,6 +9,7 @@ describe("detectFileType", () => {
     expect(detectFileType(bytes(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0))).toBe("image/png");
     expect(detectFileType(bytes(0xff, 0xd8, 0xff, 0xe0))).toBe("image/jpeg");
     expect(detectFileType(new TextEncoder().encode("RIFF\0\0\0\0WEBPVP8 "))).toBe("image/webp");
+    expect(detectFileType(new TextEncoder().encode("PK\x03\x04....[Content_Types].xml....word/document.xml"))).toBe(DOCX);
   });
 
   it("refuses anything else, whatever it is called", () => {
@@ -17,6 +18,8 @@ describe("detectFileType", () => {
     expect(detectFileType(bytes(0x4d, 0x5a, 0x90))).toBeNull(); // Windows .exe
     expect(detectFileType(new TextEncoder().encode("RIFF\0\0\0\0WAVEfmt "))).toBeNull();
     expect(detectFileType(bytes())).toBeNull();
+    // Any other ZIP (PowerPoint, a zipped folder) is not a Word file.
+    expect(detectFileType(new TextEncoder().encode("PK\x03\x04....ppt/presentation.xml"))).toBeNull();
   });
 });
 

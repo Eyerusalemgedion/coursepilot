@@ -45,6 +45,7 @@ export const TRIGGER_LABELS = {
   COURSES_CHANGED: "your courses changed",
   STUDIES_CHANGED: "your studies changed",
   TERMS_CHANGED: "your terms changed",
+  FILE_READ: "CoursePilot read the attached file",
 } as const;
 
 /** "Moved from Needs review to Not for you". */

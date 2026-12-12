@@ -12,8 +12,8 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/files/[file
   if (!file) return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
 
   const type = file.mimeType as DetectedType;
-  // Images open in the browser; PDFs download, so nothing in a PDF runs on our site.
-  const disposition = type === "application/pdf" ? "attachment" : "inline";
+  // Images open in the browser; PDFs and Word files download, so nothing in them runs on our site.
+  const disposition = type.startsWith("image/") ? "inline" : "attachment";
   const asciiName = file.originalName.replace(/[^\x20-\x7e]/g, "_").replace(/[\\"]/g, "_") || `file.${EXTENSIONS[type]}`;
   return new Response(new Uint8Array(file.bytes), {
     headers: {

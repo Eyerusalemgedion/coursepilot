@@ -14,6 +14,7 @@ describe("normalizeMessage", () => {
       text: "CS401 exam on Friday",
       postedAt: new Date(1_796_900_000 * 1000),
       attachments: [],
+      telegramFileIds: [],
     });
     // Forwarding the same post again gives the same ID.
     expect(normalizeMessage(message(channelForward("CS401 exam on Friday", 42))).externalId).toBe(m.externalId);

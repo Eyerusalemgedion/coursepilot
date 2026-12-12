@@ -33,7 +33,7 @@ export const DATA_WE_COLLECT: DataEntry[] = [
     what: "Sources you connect, if you choose to",
     why: "To collect announcements for your Inbox.",
     detail:
-      "Telegram: your Telegram user ID and username, and the messages you forward to the bot. Moodle or other calendar links: the link, stored encrypted. Google Classroom: your Google email and an access token, stored encrypted, with read-only permission. Disconnecting removes the stored credentials.",
+      "Telegram: your Telegram user ID and username, and the messages you forward to the bot, with their files (PDFs, Word files and photos up to 20 MB, stored privately) and the text CoursePilot reads from PDFs and Word files. Moodle or other calendar links: the link, stored encrypted. Google Classroom: your Google email and an access token, stored encrypted, with read-only permission. Disconnecting removes the stored credentials.",
   },
 ];
 

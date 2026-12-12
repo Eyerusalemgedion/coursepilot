@@ -1,4 +1,5 @@
 import "server-only";
+import { removeStoredBytes } from "@/modules/files/service";
 import { createHash } from "node:crypto";
 import type { Prisma, RelevanceTrigger } from "@/generated/prisma/client";
 import { parseDateOnly } from "@/lib/dates";
@@ -45,6 +46,8 @@ export type IngestResult = {
   id: string;
   title: string;
   relevance: "RELEVANT" | "NOT_RELEVANT" | "NEEDS_REVIEW";
+  /** The stored source message, when this call stored one (not for "already-received"). */
+  sourceMessageId?: string;
 };
 
 const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
@@ -97,8 +100,8 @@ export async function ingestMessage(userId: string, msg: IncomingMessage, today:
     select: { announcement: { select: summary } },
   });
   if (same) {
-    await db.sourceMessage.create({ data: { ...message, announcementId: same.announcement.id } });
-    return { status: "merged", ...same.announcement };
+    const stored = await db.sourceMessage.create({ data: { ...message, announcementId: same.announcement.id }, select: { id: true } });
+    return { status: "merged", ...same.announcement, sourceMessageId: stored.id };
   }
 
   const extraction = extract(msg.text);
@@ -150,19 +153,21 @@ export async function ingestMessage(userId: string, msg: IncomingMessage, today:
         }).map((sg) => ({ userId, kind: sg.kind, payload: sg.payload as unknown as Prisma.InputJsonValue, proposedBy: SUGGESTION_RULES })),
       },
     },
-    select: summary,
+    select: { ...summary, messages: { select: { id: true } } },
   });
-  return { status: "added", ...row };
+  const { messages, ...rest } = row;
+  return { status: "added", ...rest, sourceMessageId: messages[0].id };
 }
 
 /**
  * The text the matcher reads: the message plus its file names. File names often
  * carry the course code ("CS401_Lecture3.pdf"), so they are read too, with _ and
- * . as spaces so "CS401_Lecture3" still contains the word "CS401".
+ * . as spaces so "CS401_Lecture3" still contains the word "CS401". Text read
+ * from attached PDFs and Word files (O8c) comes last.
  */
-function matchInput(text: string, attachments: AttachmentInfo[] | null | undefined) {
+function matchInput(text: string, attachments: AttachmentInfo[] | null | undefined, fileTexts: string[] = []) {
   const fileNames = (attachments ?? []).map((a) => (a.fileName ?? "").replace(/[_.]+/g, " ")).filter(Boolean);
-  const matchText = [text, ...fileNames].join("\n");
+  const matchText = [text, ...fileNames, ...fileTexts].join("\n");
   return { matchText, matchExtraction: extract(matchText) };
 }
 
@@ -242,7 +247,10 @@ export async function getAnnouncement(userId: string, id: string) {
   const row = await db.announcement.findFirst({
     where: { id, userId },
     include: {
-      messages: { orderBy: { receivedAt: "asc" } },
+      messages: {
+        orderBy: { receivedAt: "asc" },
+        include: { files: { orderBy: { position: "asc" }, select: { position: true, status: true, textStatus: true, extractedText: true, file: { select: { id: true, originalName: true, mimeType: true, sizeBytes: true } } } } },
+      },
       facts: { orderBy: [{ name: "asc" }, { createdAt: "asc" }] },
       courses: { orderBy: { createdAt: "asc" }, include: { course: { select: { id: true, title: true, code: true } } } },
       suggestions: { where: { status: { not: "DISMISSED" } }, orderBy: { createdAt: "asc" } },
@@ -318,9 +326,16 @@ export async function unlinkCourse(userId: string, id: string, courseId: string)
   return count === 1;
 }
 
-/** Only ever called from the student's own delete button; CoursePilot never deletes announcements. */
+/** Only ever called from the student's own delete button; CoursePilot never deletes announcements. Saved files go with it. */
 export async function deleteAnnouncement(userId: string, id: string) {
-  const { count } = await db.announcement.deleteMany({ where: { id, userId } });
+  const { count, keys } = await db.$transaction(async (tx) => {
+    const files = await tx.storedFile.findMany({ where: { userId, sourceFile: { sourceMessage: { announcementId: id, userId } } }, select: { id: true, storageKey: true } });
+    const { count } = await tx.announcement.deleteMany({ where: { id, userId } });
+    if (count === 0) return { count, keys: [] };
+    await tx.storedFile.deleteMany({ where: { userId, id: { in: files.map((f) => f.id) } } });
+    return { count, keys: files.map((f) => f.storageKey) };
+  });
+  await removeStoredBytes(keys);
   return count === 1;
 }
 
@@ -345,17 +360,21 @@ export async function recalculateRelevance(
   userId: string,
   trigger: RelevanceTrigger,
   now: Date = new Date(),
+  only?: { announcementId: string },
 ): Promise<RecalculationSummary> {
   const profile = await getAcademicProfile(userId, now);
   const announcements = await db.announcement.findMany({
-    where: { userId },
+    where: { userId, ...(only ? { id: only.announcementId } : {}) },
     select: {
       id: true,
       relevance: true,
       relevanceSetBy: true,
       sourceRelevance: true,
       unlinkedCourseIds: true,
-      messages: { orderBy: { receivedAt: "asc" }, select: { kind: true, text: true, attachments: true } },
+      messages: {
+        orderBy: { receivedAt: "asc" },
+        select: { kind: true, text: true, attachments: true, files: { where: { textStatus: "READ" }, orderBy: { position: "asc" }, select: { extractedText: true } } },
+      },
       courses: { select: { courseId: true } },
       facts: { where: { extractor: RULES_EXTRACTOR, name: { not: "CATEGORY" } }, select: { name: true, value: true, evidence: true } },
     },
@@ -365,7 +384,8 @@ export async function recalculateRelevance(
   for (const a of announcements) {
     const first = a.messages[0];
     if (!first) continue;
-    const { matchText, matchExtraction } = matchInput(first.text, first.attachments as unknown as AttachmentInfo[] | null);
+    const fileTexts = first.files.map((f) => f.extractedText ?? "").filter(Boolean);
+    const { matchText, matchExtraction } = matchInput(first.text, first.attachments as unknown as AttachmentInfo[] | null, fileTexts);
     const result = matchAnnouncement(matchText, matchExtraction.facts, profile);
     const source = a.sourceRelevance as unknown as IncomingMessage["sourceRelevance"] | null;
     // A Classroom item stored before its source reason was kept: its answer
