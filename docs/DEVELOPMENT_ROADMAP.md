@@ -99,6 +99,8 @@ Helps a student understand CoursePilot before signing up, set up their studies q
 **M2C:** a new student understands the product before signing up, can describe their term and courses in a few minutes without being forced to, records fees and receipts privately, and the Inbox explains its sorting using their batch, term and course changes.
 
 ## Phase 3 — Learning Hub
+Plan and open questions: [`LEARNING_HUB.md`](LEARNING_HUB.md) (proposed 2026-12-12, waiting for the owner's answers; increments L1–L6 map to the items below).
+
 | # | Item | Status |
 |---|---|---|
 | 3.1 | Learning Spaces + goals | ⬜ |
