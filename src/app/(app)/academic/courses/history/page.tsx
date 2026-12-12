@@ -24,7 +24,7 @@ export default async function CourseHistoryPage() {
       </div>
 
       {groups.length === 0 ? (
-        <EmptyState message="No courses yet. Courses you add will be listed here with their history." actionLabel="Add a course" actionHref="/academic/courses/new" />
+        <EmptyState illustration="courses" message="No courses yet. Courses you add will be listed here with their history." actionLabel="Add a course" actionHref="/academic/courses/new" />
       ) : (
         groups.map((g) => (
           <section key={g.termId ?? "none"} aria-labelledby={`term-${g.termId ?? "none"}`} className="space-y-3">

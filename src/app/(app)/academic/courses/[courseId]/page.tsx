@@ -125,7 +125,7 @@ export default async function CoursePage({ params }: PageProps<"/academic/course
       <section aria-labelledby="assignments-heading" className="space-y-3">
         <h2 id="assignments-heading" className="text-lg font-semibold">Assignments</h2>
         {pending.length === 0 ? (
-          <EmptyState message={submitted.length ? "Everything is submitted. Nice work." : "No assignments yet. Add one below."} />
+          <EmptyState illustration={submitted.length ? "done" : undefined} message={submitted.length ? "Everything is submitted. Nice work." : "No assignments yet. Add one below."} />
         ) : (
           <AssignmentList assignments={pending} timeZone={profile.timezone} now={now} returnTo={returnTo} />
         )}

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Check } from "lucide-react";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/card";
+import { AllDoneIllustration, SetupHero } from "@/components/illustrations/illustrations";
 import { toDateOnlyValue, todayDateOnly } from "@/lib/dates";
 import { currentByDates } from "@/lib/terms";
 import { nextSetupStep, parseSetupStep, SETUP_STEP_LABELS, SETUP_STEPS, setupHref, type SetupStep } from "@/lib/setup";
@@ -46,11 +47,15 @@ export default async function SetupPage({ searchParams }: PageProps<"/setup">) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Set up your studies</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          A few minutes, and every step is optional. You can stop at any point: what you save is kept, and you can change it later in Academic.
-        </p>
+      <header className="flex items-center gap-6">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl font-semibold tracking-tight">Set up your studies</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            A few minutes, and every step is optional. You can stop at any point: what you save is kept, and you can change it later in Academic.
+          </p>
+        </div>
+        {/* Hidden on phones so the steps stay above the fold. */}
+        <SetupHero className="hidden h-auto w-48 shrink-0 sm:block md:w-56" />
       </header>
 
       <nav aria-label="Setup steps">
@@ -92,6 +97,7 @@ function Finished({ complete, next }: { complete: boolean; next: SetupStep | nul
   return (
     <Card title={complete ? "You're set up" : "That's the end of setup"}>
       <div className="space-y-4 text-sm">
+        {complete && <AllDoneIllustration />}
         <p>
           {complete
             ? "CoursePilot now knows your institution, program, current term and courses. The Inbox uses them to sort announcements, and the dashboard shows your deadlines."

@@ -45,7 +45,7 @@ export default async function DeadlinesPage() {
       <section aria-labelledby="assignments-heading" className="space-y-3">
       <h2 id="assignments-heading" className="text-lg font-semibold">Assignments not yet submitted</h2>
       {assignments.length === 0 ? (
-        <EmptyState message="No pending assignments. Assignments you add to a course will be listed here until you submit them." actionLabel="Go to your courses" actionHref="/academic" />
+        <EmptyState illustration="done" message="No pending assignments. Assignments you add to a course will be listed here until you submit them." actionLabel="Go to your courses" actionHref="/academic" />
       ) : (
         <AssignmentList assignments={assignments} timeZone={profile.timezone} now={now} returnTo="/academic/deadlines" />
       )}

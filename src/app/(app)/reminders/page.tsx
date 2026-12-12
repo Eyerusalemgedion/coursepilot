@@ -107,7 +107,7 @@ export default async function RemindersPage() {
       <section aria-labelledby="upcoming-heading" className="space-y-3">
         <h2 id="upcoming-heading" className="text-lg font-semibold">Coming up</h2>
         {upcoming.length === 0 ? (
-          <EmptyState message="No reminders set. Open an assignment, exam or task and use Set reminder." />
+          <EmptyState illustration="reminders" message="No reminders set. Open an assignment, exam or task and use Set reminder." />
         ) : (
           <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
             {upcoming.map((r) => <ReminderRow key={r.id} r={r} tz={tz} now={now} due={false} />)}

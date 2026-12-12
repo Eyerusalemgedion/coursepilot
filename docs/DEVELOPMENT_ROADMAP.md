@@ -38,7 +38,7 @@ Phase 3 depends only on Phase 1, so it could run in parallel with Phase 2. Phase
 | 1.14 | UI toolkit: shadcn/ui setup, Lucide icons, shadcn token names, design skills (`.claude/skills`) | 1.6 | ✅ |
 | 1.15 | Automated accessibility checks (axe in Playwright) + WCAG 2.2 AA checklist (`ACCESSIBILITY.md`) | 1.6 | ✅ |
 | 1.16 | Visual identity: Slate & Cobalt palette (no purple), designed light + dark themes, Light/Dark/System quick toggle with no flash (`DESIGN.md`, ADR-034) | 1.14 | ✅ |
-| 1.17 | Imagery: onboarding hero, empty-state illustrations, subject tiles, resource previews (rules in `DESIGN.md`) | 1.16 | ⬜ |
+| 1.17 | Imagery: onboarding hero, empty-state illustrations, institution initials badge (rules in `DESIGN.md`). Subject tiles and resource previews come with Learning Spaces / Library in Phase 3 | 1.16 | ✅ |
 
 **Milestone M1:** a new user can register, sign in, see an honest empty dashboard and edit their profile; CI green.
 
