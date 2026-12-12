@@ -77,8 +77,8 @@ test("planned sections say so instead of showing fake data", async ({ page }) =>
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
-  await page.goto("/library");
-  await expect(page.getByText("Coming in Phase 3")).toBeVisible();
+  await page.goto("/journal");
+  await expect(page.getByText("Coming in Phase 4")).toBeVisible();
 });
 
 test("unknown pages show the custom 404", async ({ page }) => {
@@ -97,8 +97,8 @@ test("visitors can learn what CoursePilot does and what it stores before signing
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "What you can use" })).toBeVisible();
   // Planned sections are labelled as such, never as available.
-  const library = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Library" }) });
-  await expect(library).toContainText("Coming soon");
+  const journal = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Journal" }) });
+  await expect(journal).toContainText("Coming soon");
   const inbox = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Inbox" }) });
   await expect(inbox).toContainText("Available");
   await expect(page.getByRole("heading", { name: "How the AI works" })).toBeVisible();

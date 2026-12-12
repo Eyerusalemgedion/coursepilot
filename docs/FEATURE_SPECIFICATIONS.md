@@ -61,7 +61,7 @@ Common rules for every feature:
 
 ## Phase 3 — Learning Hub (outline)
 - **Learning Spaces, Goals, Topics:** CRUD (spaces + goals built in L1: `/learn`, `/learn/new`, `/learn/[id]`, archive/restore, goals open/done/dropped with optional target date; a second space with the same name, in any case, is refused; topics built in L2: Topic → Subtopic on the space page, rename, delete with subtopics, understanding set with an explicit Set button; L3: spaces link to courses, course pages show linked spaces and their own topic outline); topic names unique per parent; understanding status changes only by user or approved AI action.
-- **Library:** file upload (max size configurable, allowed MIME list), URL capture with validation, manual entries; processing status visible; metadata editable.
+- **Library:** (L4 built: `/library` with type filter and title/author/site search, `/library/new` (pre-ticks a space or course when opened from its page), entry page with links to spaces, courses and topics; uploads are L5) file upload (max size configurable, allowed MIME list), URL capture with validation, manual entries; processing status visible; metadata editable.
 - **Errors:** oversized/unsupported file → clear message before upload; storage failure → resource not created.
 
 ## Phase 4 — Learning History (outline)

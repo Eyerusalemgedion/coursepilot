@@ -1,0 +1,207 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState, useState } from "react";
+import { ResourceTile } from "@/components/library/resource-tile";
+import { buttonStyles } from "@/components/ui/button-styles";
+import { FieldMessage, FormAlert, inputStyles, TextAreaField, TextField } from "@/components/ui/form";
+import { formKey } from "@/lib/action-result";
+import { RESOURCE_TYPE_LABELS, RESOURCE_TYPES, type ResourceTypeName } from "@/lib/resources";
+import { cn } from "@/lib/utils";
+import { linkResourceAction, saveResourceAction, type LibraryFormState } from "./actions";
+
+export type ResourceValues = { type: string; title: string; url: string; author: string; description: string };
+export type TargetGroup = { label: string; options: { value: string; label: string }[] };
+
+const URL_HINT: Record<ResourceTypeName, string> = {
+  LINK: "The page's web address.",
+  YOUTUBE: "A link to one video, for example https://youtu.be/…",
+  BOOK: "Optional, for example where to buy or read it.",
+  COURSE: "The course's web address.",
+  NOTE: "",
+  OTHER: "Optional.",
+};
+
+const choice =
+  "relative flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm hover:bg-surface-muted has-[:checked]:border-primary has-[:checked]:ring-2 has-[:checked]:ring-primary has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring";
+
+/**
+ * Add or edit a Library entry. The fields shown follow the chosen type; the
+ * server applies the same rules again (ResourceFormSchema), so hiding a field
+ * here is only a convenience. Links to spaces/courses are chosen when adding.
+ */
+export function ResourceForm({
+  id,
+  initial,
+  linkGroups,
+  preselected = [],
+  returnTo,
+  cancelHref,
+}: {
+  id?: string;
+  initial: ResourceValues;
+  linkGroups?: TargetGroup[];
+  preselected?: string[];
+  returnTo?: string;
+  cancelHref: string;
+}) {
+  const [state, action, pending] = useActionState<LibraryFormState, FormData>(saveResourceAction, undefined);
+  const errors = state && !state.ok ? state.fieldErrors : undefined;
+  const v = { ...initial, links: preselected.join(","), ...(state && !state.ok ? state.values : {}) };
+  return <Fields key={formKey(state)} {...{ id, v, action, pending, state, errors, linkGroups, returnTo, cancelHref }} />;
+}
+
+function Fields({
+  id,
+  v,
+  action,
+  pending,
+  state,
+  errors,
+  linkGroups,
+  returnTo,
+  cancelHref,
+}: {
+  id?: string;
+  v: ResourceValues & { links: string };
+  action: (fd: FormData) => void;
+  pending: boolean;
+  state: LibraryFormState;
+  errors?: Record<string, string[] | undefined>;
+  linkGroups?: TargetGroup[];
+  returnTo?: string;
+  cancelHref: string;
+}) {
+  const [type, setType] = useState<ResourceTypeName>((RESOURCE_TYPES as readonly string[]).includes(v.type) ? (v.type as ResourceTypeName) : "LINK");
+  const checked = new Set(v.links ? v.links.split(",") : []);
+  const showUrl = type !== "NOTE";
+  const showAuthor = type === "BOOK" || type === "COURSE";
+  return (
+    <form action={action} className="space-y-5" noValidate>
+      {id && <input type="hidden" name="id" value={id} />}
+      {returnTo && <input type="hidden" name="returnTo" value={returnTo} />}
+      {state && !state.ok && <FormAlert tone="error">{state.error}</FormAlert>}
+
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">What are you saving?</legend>
+        <div className="flex flex-wrap gap-2">
+          {RESOURCE_TYPES.map((t) => (
+            <label key={t} className={choice}>
+              <input type="radio" name="type" value={t} defaultChecked={type === t} onChange={() => setType(t)} className="sr-only" />
+              <ResourceTile type={t} size="sm" />
+              {RESOURCE_TYPE_LABELS[t]}
+            </label>
+          ))}
+        </div>
+        <FieldMessage id="resource-type" errors={errors?.type} />
+      </fieldset>
+
+      {showUrl && (
+        <TextField
+          label="Web address"
+          name="url"
+          id="resource-url"
+          type="url"
+          inputMode="url"
+          defaultValue={v.url}
+          maxLength={2000}
+          required={type === "LINK" || type === "COURSE" || type === "YOUTUBE"}
+          errors={errors?.url}
+          hint={URL_HINT[type]}
+        />
+      )}
+      <TextField
+        label="Title"
+        name="title"
+        id="resource-title"
+        defaultValue={v.title}
+        maxLength={200}
+        required={!showUrl || type === "BOOK" || type === "OTHER"}
+        errors={errors?.title}
+        hint={showUrl ? "Leave it empty to use the web address. CoursePilot doesn't open the page to look up its title." : undefined}
+      />
+      {showAuthor && (
+        <TextField label={type === "BOOK" ? "Author" : "Provider"} name="author" id="resource-author" defaultValue={v.author} maxLength={150} errors={errors?.author} hint="Optional." />
+      )}
+      <TextAreaField
+        label={type === "NOTE" ? "Note" : "Description"}
+        name="description"
+        id="resource-description"
+        defaultValue={v.description}
+        rows={type === "NOTE" ? 8 : 3}
+        maxLength={5000}
+        errors={errors?.description}
+        hint={type === "NOTE" ? "Plain text for now." : "Optional. Why it's useful, or what to read first."}
+      />
+
+      {linkGroups && linkGroups.some((g) => g.options.length > 0) && (
+        <fieldset className="space-y-3">
+          <legend className="text-sm font-medium">Link it to</legend>
+          <p className="text-xs text-muted-foreground">Optional. You can add or remove links later on the entry&apos;s page, including links to topics.</p>
+          {linkGroups
+            .filter((g) => g.options.length > 0)
+            .map((g) => (
+              <div key={g.label} className="space-y-1.5">
+                <p className="text-xs font-medium text-muted-foreground">{g.label}</p>
+                <div className="flex flex-wrap gap-2">
+                  {g.options.map((o) => (
+                    <label key={o.value} className={choice}>
+                      <input type="checkbox" name="link" value={o.value} defaultChecked={checked.has(o.value)} className="size-4 accent-[var(--primary)]" />
+                      {o.label}
+                    </label>
+                  ))}
+                </div>
+              </div>
+            ))}
+        </fieldset>
+      )}
+
+      <div className="flex gap-2">
+        <button type="submit" disabled={pending} className={buttonStyles.primary}>
+          {pending ? "Saving…" : id ? "Save changes" : "Save to Library"}
+        </button>
+        <Link href={cancelHref} className={buttonStyles.secondary}>
+          Cancel
+        </Link>
+      </div>
+    </form>
+  );
+}
+
+export function LinkTargetForm({ resourceId, groups }: { resourceId: string; groups: TargetGroup[] }) {
+  const [state, action, pending] = useActionState<LibraryFormState, FormData>(linkResourceAction, undefined);
+  const errors = state && !state.ok ? (state.fieldErrors?.target ?? [state.error]) : undefined;
+  return (
+    <form key={formKey(state)} action={action} className="flex flex-col gap-2 sm:flex-row sm:items-start" noValidate>
+      <input type="hidden" name="resourceId" value={resourceId} />
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <label htmlFor="link-target" className="block text-sm font-medium">
+          Link to
+        </label>
+        <select id="link-target" name="target" defaultValue="" className={inputStyles} aria-invalid={errors ? true : undefined} aria-describedby={errors ? "link-target-error" : undefined}>
+          <option value="">Choose a space, course or topic</option>
+          {groups
+            .filter((g) => g.options.length > 0)
+            .map((g) => (
+              <optgroup key={g.label} label={g.label}>
+                {g.options.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+        </select>
+        <FieldMessage id="link-target" errors={errors} />
+      </div>
+      <button type="submit" disabled={pending} className={cn(buttonStyles.secondary, "sm:mt-7")}>
+        {pending ? "Linking…" : "Link"}
+      </button>
+      {state?.ok && (
+        <p role="status" className="text-xs text-success sm:mt-9">
+          Linked.
+        </p>
+      )}
+    </form>
+  );
+}

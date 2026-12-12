@@ -63,6 +63,8 @@ model User {
   learningGoals       LearningGoal[]
   topics              Topic[]
   spaceCourses        SpaceCourse[]
+  resources           Resource[]
+  resourceLinks       ResourceLink[]
 
   @@map("user")
 }
@@ -228,6 +230,7 @@ model Course {
   changes           CourseChange[]
   topics            Topic[]
   spaceLinks        SpaceCourse[]
+  resourceLinks     ResourceLink[]
 
   @@index([userId, status])
   @@index([termId])
@@ -1063,6 +1066,7 @@ model LearningSpace {
   goals       LearningGoal[]
   topics      Topic[]
   courseLinks SpaceCourse[]
+  resourceLinks ResourceLink[]
 
   // One space per name per student (the service also checks case-insensitively).
   @@unique([userId, title])
@@ -1122,6 +1126,7 @@ model Topic {
   parentId               String?
   parent                 Topic?         @relation("TopicTree", fields: [parentId], references: [id], onDelete: Cascade)
   children               Topic[]        @relation("TopicTree")
+  resourceLinks          ResourceLink[]
   name                   String
   understanding          Understanding  @default(ENCOUNTERED)
   understandingUpdatedAt DateTime       @default(now())
@@ -1154,4 +1159,68 @@ model SpaceCourse {
   @@index([courseId])
   @@index([userId])
   @@map("space_course")
+}
+
+// Library (Phase 3, L4). FILE arrives with uploads in L5.
+enum ResourceType {
+  LINK
+  YOUTUBE
+  BOOK
+  COURSE
+  NOTE
+  OTHER
+}
+
+// Something the student learns from. Previews are plain tiles built from what
+// is stored here (type, domain, author): CoursePilot never fetches the page
+// (ADR-037). `domain` is derived from `url` on save, for display and filtering.
+model Resource {
+  id          String       @id @default(cuid())
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        ResourceType
+  title       String
+  url         String?
+  domain      String?
+  // Only for YOUTUBE: the 11-character video ID parsed from the URL.
+  youtubeId   String?
+  // Author of a book, or provider of an online course.
+  author      String?
+  // A short description, or the note itself for NOTE.
+  description String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  links ResourceLink[]
+
+  @@index([userId, type])
+  @@index([userId, updatedAt])
+  @@map("resource")
+}
+
+// Links a resource to exactly one space, course or topic (CHECK in the
+// migration). A resource exists once and is linked many times, never copied.
+model ResourceLink {
+  id              String         @id @default(cuid())
+  userId          String
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resourceId      String
+  resource        Resource       @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  learningSpaceId String?
+  learningSpace   LearningSpace? @relation(fields: [learningSpaceId], references: [id], onDelete: Cascade)
+  courseId        String?
+  course          Course?        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  topicId         String?
+  topic           Topic?         @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  createdAt       DateTime       @default(now())
+
+  // NULLs never clash in Postgres unique indexes, so each of these only
+  // applies when that target is set: no resource is linked twice to one thing.
+  @@unique([resourceId, learningSpaceId])
+  @@unique([resourceId, courseId])
+  @@unique([resourceId, topicId])
+  @@index([learningSpaceId])
+  @@index([courseId])
+  @@index([topicId])
+  @@map("resource_link")
 }
