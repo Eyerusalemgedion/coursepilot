@@ -107,9 +107,9 @@ Full table list, fields and reasons are in [`ACADEMIC_INBOX.md` §5](ACADEMIC_IN
 | Entity | Key fields | Notes |
 |---|---|---|
 | **LearningSpace** | `userId`, `title`, `description?`, `icon`, `color`, `archivedAt?` | **Implemented** (`*_learning_spaces_goals`, L1). `icon`/`color` are names from fixed lists in `src/lib/learning-spaces.ts` (ADR-036). Unique `(userId, title)`, also checked case-insensitively in the service. Archived = `archivedAt` set (no separate status). CHECK: title not blank. |
-| **SpaceCourse** | `learningSpaceId`, `courseId` | Optional link between independent and formal learning. |
+| **SpaceCourse** | `userId`, `learningSpaceId`, `courseId` | **Implemented** (`*_learning_course_links`, L3). Unique `(learningSpaceId, courseId)`; both sides checked to belong to the user in one transaction; deleting either side removes the link. |
 | **LearningGoal** | `userId`, `learningSpaceId`, `title`, `targetDate?` (date), `status` (`OPEN`/`DONE`/`DROPPED`), `completedAt?` | **Implemented** (L1). Belongs to one space for now (deleted with it); course goals can come with L3. CHECK: `completedAt` is set exactly when `status = DONE`; title not blank. |
-| **Topic** | `userId`, `name`, `parentId?`, `learningSpaceId?`, `understanding` (`ENCOUNTERED`/`STUDYING`/`PRACTICED`/`DEMONSTRATED`/`NEEDS_REVIEW`), `understandingUpdatedAt`, `origin` | **Implemented** (`*_learning_topics`, L2). `courseId?` comes with L3. Unique per space and parent, ignoring case and outer spaces: expression index `(learningSpaceId, COALESCE(parentId,''), lower(btrim(name)))` written by hand in the migration (Prisma ignores it, checked with an empty `migrate dev` diff). The app allows one level of subtopics; the column allows more. CHECKs: name not blank, not its own parent. Deleting a topic deletes its subtopics. |
+| **Topic** | `userId`, `name`, `parentId?`, `learningSpaceId?`, `courseId?`, `understanding` (`ENCOUNTERED`/`STUDYING`/`PRACTICED`/`DEMONSTRATED`/`NEEDS_REVIEW`), `understandingUpdatedAt`, `origin` | **Implemented** (`*_learning_topics`, L2). `courseId?` added in L3: a topic belongs to exactly one space or course (CHECK `num_nonnulls(learningSpaceId, courseId) = 1`); deleting the course deletes its topics. Unique per owner and parent, ignoring case and outer spaces: expression index `(COALESCE(learningSpaceId,''), COALESCE(courseId,''), COALESCE(parentId,''), lower(btrim(name)))` written by hand in the migration (Prisma ignores it, checked with an empty `migrate dev` diff). The app allows one level of subtopics; the column allows more. CHECKs: name not blank, not its own parent. Deleting a topic deletes its subtopics. |
 | **TopicRelation** | `fromTopicId`, `toTopicId`, `kind` (`RELATED`/`PREREQUISITE`), `origin` | |
 | **Resource** | `userId`, `type` (`FILE`/`URL`/`YOUTUBE`/`BOOK`/`COURSE`/`NOTE`/`OTHER`), `title`, `url?`, `storageKey?`, `mimeType?`, `sizeBytes?`, `author?`, `description?`, `processingStatus` (`NONE`/`PENDING`/`PROCESSING`/`READY`/`FAILED`/`UNSUPPORTED`), `extractedText?`, `aiSummary?`, `aiSummaryAt?` | |
 | **ResourceLink** | `resourceId`, one of `courseId?` / `learningSpaceId?` / `topicId?` | Check constraint: exactly one target set. |
@@ -146,7 +146,7 @@ Full table list, fields and reasons are in [`ACADEMIC_INBOX.md` §5](ACADEMIC_IN
 | ActivityTopic | `(topicId)` | Topic-based history. |
 | Task | `(userId, dueAt)` | Upcoming tasks. |
 | Assignment / Assessment | `(userId, dueAt)` / `(userId, scheduledAt)` | Dashboard deadlines. |
-| Topic | unique `(learningSpaceId, COALESCE(parentId,''), lower(btrim(name)))` | Prevents duplicates, case-insensitive. |
+| Topic | unique `(COALESCE(learningSpaceId,''), COALESCE(courseId,''), COALESCE(parentId,''), lower(btrim(name)))` | Prevents duplicates, case-insensitive. |
 | Resource, Note, LearningActivity | GIN full-text index on a generated `tsvector` (via SQL migration) | Search (HIST-3). |
 | AIAction | `(userId, status)` | Pending approvals list. |
 

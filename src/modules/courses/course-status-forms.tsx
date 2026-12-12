@@ -72,7 +72,7 @@ export function DeleteCourseForm({ courseId, title }: { courseId: string; title:
     <form key={formKey(state)} action={action} className="space-y-4" noValidate>
       <input type="hidden" name="id" value={courseId} />
       <p className="text-sm text-muted-foreground">
-        This permanently removes the course with its assignments, exams, results, reminders and history. It can&apos;t be undone. To keep
+        This permanently removes the course with its assignments, exams, results, reminders, topics and history. Linked Learning Spaces are kept and just unlinked. It can&apos;t be undone. To keep
         the record, drop the course instead.
       </p>
       {state && !state.ok && <FormAlert tone="error">{state.error}</FormAlert>}

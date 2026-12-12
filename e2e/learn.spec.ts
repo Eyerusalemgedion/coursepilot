@@ -116,3 +116,48 @@ test("a student builds a topic outline and sets how well they understand each to
   await page.goto("/learn");
   await expect(page.getByText("2 topics · 1 needs review")).toBeVisible();
 });
+
+test("a student links a Learning Space to a course and keeps a topic outline on the course", async ({ page }) => {
+  await signUp(page, "Link Tester");
+  // The space page explains how to link before any course exists.
+  await page.goto("/learn/new");
+  await page.getByLabel("Name").fill("Algorithms practice");
+  await page.getByRole("button", { name: "Create space" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Algorithms practice" })).toBeVisible();
+  await expect(page.getByText("You have no courses yet.")).toBeVisible();
+  const spacePath = new URL(page.url()).pathname;
+
+  await page.goto("/academic/courses/new");
+  await page.getByLabel("Course title").fill("Data Structures");
+  await page.getByRole("button", { name: "Add course" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Data Structures");
+  const coursePath = new URL(page.url()).pathname;
+  await expect(page.getByText("No linked spaces.")).toBeVisible();
+
+  // Course topics use the same outline as spaces.
+  const topics = page.getByRole("region", { name: "Topics" });
+  await topics.getByLabel("Topic", { exact: true }).fill("Sorting");
+  await topics.getByRole("button", { name: "Add topic" }).click();
+  await expect(page.getByText("Topic added.")).toBeVisible();
+  await page.getByLabel("Understanding of Sorting").selectOption("STUDYING");
+  await page.getByRole("button", { name: "Set understanding of Sorting" }).click();
+  await expect(page.getByLabel("Understanding of Sorting")).toHaveValue("STUDYING");
+
+  // Link from the space; the course page then shows the space.
+  await page.goto(spacePath);
+  await page.getByLabel("Course", { exact: true }).selectOption({ label: "Data Structures" });
+  await page.getByRole("button", { name: "Link course" }).click();
+  await expect(page.getByRole("region", { name: "Linked courses" }).getByRole("link", { name: "Data Structures" })).toBeVisible();
+  await expect(page.getByText("All your courses are linked.")).toBeVisible();
+  await expectNoViolations(page);
+
+  await page.goto(coursePath);
+  await expect(page.getByRole("region", { name: "Linked Learning Spaces" }).getByRole("link", { name: "Algorithms practice" })).toBeVisible();
+  await expectNoViolations(page);
+
+  // Unlink from the course side; both still exist.
+  await page.getByRole("button", { name: "Unlink Algorithms practice" }).click();
+  await expect(page.getByText("No linked spaces.")).toBeVisible();
+  await page.goto(spacePath);
+  await expect(page.getByRole("heading", { level: 1, name: "Algorithms practice" })).toBeVisible();
+});

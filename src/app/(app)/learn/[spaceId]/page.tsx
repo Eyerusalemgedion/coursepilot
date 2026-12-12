@@ -9,12 +9,15 @@ import { Card } from "@/components/ui/card";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatDateOnly, toDateOnlyValue } from "@/lib/dates";
-import { UNDERSTANDING_LEVELS, type UnderstandingLevel } from "@/lib/learning-spaces";
-import { archiveSpaceAction, deleteGoalAction, deleteSpaceAction, deleteTopicAction, setGoalStatusAction } from "@/modules/learning/actions";
-import { AddGoalForm, AddTopicForm, EditGoalForm, RenameTopicForm, UnderstandingForm } from "@/modules/learning/forms";
-import { GoalProgress, GoalStatusBadge, UnderstandingBadge } from "@/modules/learning/parts";
+import { archiveSpaceAction, deleteGoalAction, deleteSpaceAction, setGoalStatusAction, unlinkCourseAction } from "@/modules/learning/actions";
+import { AddGoalForm, EditGoalForm, LinkCourseForm } from "@/modules/learning/forms";
+import { listSpaceCourses } from "@/modules/learning/links";
+import { listCourses } from "@/modules/courses/service";
+import { COURSE_STATUS_LABELS } from "@/modules/courses/schema";
+import { GoalProgress, GoalStatusBadge } from "@/modules/learning/parts";
 import { getSpace } from "@/modules/learning/service";
-import { listTopics, understandingCounts } from "@/modules/learning/topics";
+import { TopicOutline } from "@/modules/learning/topic-outline";
+import { listTopics } from "@/modules/learning/topics";
 import { requireUser } from "@/server/session";
 
 export async function generateMetadata({ params }: PageProps<"/learn/[spaceId]">): Promise<Metadata> {
@@ -24,41 +27,6 @@ export async function generateMetadata({ params }: PageProps<"/learn/[spaceId]">
 }
 
 const small = "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-surface-muted hover:text-foreground";
-
-type TopicRow = { id: string; name: string; understanding: UnderstandingLevel };
-
-function TopicItem({ topic, isSub }: { topic: TopicRow; isSub?: boolean }) {
-  return (
-    <div className="space-y-2 py-2.5">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <p className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className={isSub ? "text-sm" : "font-medium"}>{topic.name}</span>
-          <UnderstandingBadge level={topic.understanding} />
-        </p>
-        <div className="flex flex-wrap items-center gap-1">
-          <UnderstandingForm key={`${topic.id}-${topic.understanding}`} id={topic.id} name={topic.name} value={topic.understanding} />
-          <ConfirmSubmit
-            action={deleteTopicAction}
-            fields={{ id: topic.id }}
-            confirmMessage={isSub ? `Delete the subtopic "${topic.name}"?` : `Delete "${topic.name}" and its subtopics?`}
-            className={`${small} hover:text-danger`}
-          >
-            <Trash2 className="size-3.5" />
-            <span className="sr-only">Delete topic: {topic.name}</span>
-          </ConfirmSubmit>
-        </div>
-      </div>
-      <details>
-        <summary className="cursor-pointer text-xs font-medium text-primary hover:underline">
-          Rename<span className="sr-only"> topic: {topic.name}</span>
-        </summary>
-        <div className="mt-2 max-w-lg">
-          <RenameTopicForm id={topic.id} name={topic.name} />
-        </div>
-      </details>
-    </div>
-  );
-}
 
 function StatusButton({ id, status, label, icon }: { id: string; status: "OPEN" | "DONE" | "DROPPED"; label: string; icon: React.ReactNode }) {
   return (
@@ -76,10 +44,18 @@ function StatusButton({ id, status, label, icon }: { id: string; status: "OPEN" 
 export default async function SpacePage({ params }: PageProps<"/learn/[spaceId]">) {
   const user = await requireUser();
   const spaceId = (await params).spaceId;
-  const [space, topics] = await Promise.all([getSpace(user.id, spaceId), listTopics(user.id, spaceId)]);
+  const [space, topics, linked, courses] = await Promise.all([
+    getSpace(user.id, spaceId),
+    listTopics(user.id, { kind: "space", id: spaceId }),
+    listSpaceCourses(user.id, spaceId),
+    listCourses(user.id),
+  ]);
   if (!space) notFound();
   const allTopics = topics.flatMap((t) => [t, ...t.children]);
-  const counts = understandingCounts(allTopics);
+  const linkedIds = new Set(linked.map((c) => c.id));
+  const linkable = courses
+    .filter((c) => !linkedIds.has(c.id))
+    .map((c) => ({ id: c.id, label: [c.code ? `${c.code} ${c.title}` : c.title, c.status !== "ACTIVE" ? COURSE_STATUS_LABELS[c.status] : null].filter(Boolean).join(" · ") }));
   const archived = space.archivedAt !== null;
 
   return (
@@ -186,53 +162,45 @@ export default async function SpacePage({ params }: PageProps<"/learn/[spaceId]"
         <AddGoalForm spaceId={space.id} />
       </Card>
 
-      <Card title="Topics" description="Your outline for this space. Set how well you understand each topic; CoursePilot never changes it for you.">
-        {allTopics.length > 0 && (
-          <p className="mb-3 text-xs text-muted-foreground tabular-nums">
-            {allTopics.length} {allTopics.length === 1 ? "topic" : "topics"}
-            {UNDERSTANDING_LEVELS.filter(([v]) => counts[v] > 0).map(([v, label]) => ` · ${counts[v]} ${label.toLowerCase()}`).join("")}
-          </p>
-        )}
-        {topics.length === 0 ? (
-          <EmptyState message='No topics yet. Add the main things to learn, like "HTML", "CSS" and "JavaScript", then subtopics under them.' />
-        ) : (
-          <ul className="divide-y divide-border rounded-lg border border-border px-3">
-            {topics.map((t) => (
-              <li key={t.id}>
-                <TopicItem topic={t} />
-                {t.children.length > 0 && (
-                  <ul aria-label={`Subtopics of ${t.name}`} className="mb-2 ml-2 border-l-2 border-border pl-4">
-                    {t.children.map((c) => (
-                      <li key={c.id}>
-                        <TopicItem topic={c} isSub />
-                      </li>
-                    ))}
-                  </ul>
-                )}
+      <TopicOutline
+        scope={{ kind: "space", id: space.id }}
+        topics={topics}
+        description="Your outline for this space. Set how well you understand each topic; CoursePilot never changes it for you."
+        emptyMessage='No topics yet. Add the main things to learn, like "HTML", "CSS" and "JavaScript", then subtopics under them.'
+      />
+
+      <Card title="Linked courses" description="Courses this space relates to. Linking changes nothing in either; it lets you move between them.">
+        {linked.length > 0 && (
+          <ul className="mb-4 divide-y divide-border rounded-lg border border-border">
+            {linked.map((c) => (
+              <li key={c.id} className="flex items-center justify-between gap-3 px-3 py-2">
+                <Link href={`/academic/courses/${c.id}`} className="min-w-0 truncate text-sm font-medium hover:underline">
+                  {c.code ? `${c.code} ${c.title}` : c.title}
+                  {c.status !== "ACTIVE" && <span className="font-normal text-muted-foreground"> · {COURSE_STATUS_LABELS[c.status]}</span>}
+                </Link>
+                <form action={unlinkCourseAction}>
+                  <input type="hidden" name="spaceId" value={space.id} />
+                  <input type="hidden" name="courseId" value={c.id} />
+                  <button type="submit" className={small}>
+                    Unlink<span className="sr-only"> {c.title}</span>
+                  </button>
+                </form>
               </li>
             ))}
           </ul>
         )}
-        <details className="mt-3">
-          <summary className="cursor-pointer text-xs font-medium text-primary hover:underline">What the levels mean</summary>
-          <dl className="mt-2 grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[auto_1fr]">
-            {UNDERSTANDING_LEVELS.map(([v, , description]) => (
-              <div key={v} className="contents">
-                <dt><UnderstandingBadge level={v} /></dt>
-                <dd className="text-muted-foreground">{description}</dd>
-              </div>
-            ))}
-          </dl>
-        </details>
-        <div className="mt-5 border-t border-border pt-4">
-          <h4 className="mb-3 text-sm font-semibold">Add a topic</h4>
-          <AddTopicForm spaceId={space.id} parents={topics.map((t) => ({ id: t.id, name: t.name }))} />
-        </div>
+        {courses.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            You have no courses yet. <Link href="/academic/courses/new" className="font-medium text-primary hover:underline">Add a course</Link> to link it here.
+          </p>
+        ) : linkable.length === 0 ? (
+          <p className="text-sm text-muted-foreground">All your courses are linked.</p>
+        ) : (
+          <LinkCourseForm spaceId={space.id} courses={linkable} />
+        )}
       </Card>
 
-      <p className="text-sm text-muted-foreground">
-        Coming next: links to your courses, and Library resources for this space.
-      </p>
+      <p className="text-sm text-muted-foreground">Coming next: Library resources for this space.</p>
     </div>
   );
 }

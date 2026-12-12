@@ -17,6 +17,11 @@ import { DeleteCourseForm, DropCourseForm, ReaddCourseForm } from "@/modules/cou
 import { COURSE_STATUS_LABELS } from "@/modules/courses/schema";
 import { getCourse, getDropImpact } from "@/modules/courses/service";
 import { getProfile } from "@/modules/profile/service";
+import { SpaceTile } from "@/components/learning/space-icon";
+import { unlinkCourseAction } from "@/modules/learning/actions";
+import { listCourseSpaces } from "@/modules/learning/links";
+import { TopicOutline } from "@/modules/learning/topic-outline";
+import { listTopics } from "@/modules/learning/topics";
 import { requireUser } from "@/server/session";
 
 export async function generateMetadata({ params }: PageProps<"/academic/courses/[courseId]">): Promise<Metadata> {
@@ -28,7 +33,13 @@ export async function generateMetadata({ params }: PageProps<"/academic/courses/
 export default async function CoursePage({ params }: PageProps<"/academic/courses/[courseId]">) {
   const user = await requireUser();
   const { courseId } = await params;
-  const [course, profile, impact] = await Promise.all([getCourse(user.id, courseId), getProfile(user.id), getDropImpact(user.id, courseId)]);
+  const [course, profile, impact, topics, spaces] = await Promise.all([
+    getCourse(user.id, courseId),
+    getProfile(user.id),
+    getDropImpact(user.id, courseId),
+    listTopics(user.id, { kind: "course", id: courseId }),
+    listCourseSpaces(user.id, courseId),
+  ]);
   // Another user's course looks exactly like one that doesn't exist.
   if (!course || !impact) notFound();
 
@@ -142,6 +153,43 @@ export default async function CoursePage({ params }: PageProps<"/academic/course
             timeZone={profile.timezone}
             initial={{ courseId: course.id, title: "", description: "", dueAt: "", status: "NOT_STARTED", weight: "" }}
           />
+        </Card>
+      </section>
+
+      <section aria-labelledby="learning-heading" className="space-y-3">
+        <h2 id="learning-heading" className="text-lg font-semibold">Topics and Learning Spaces</h2>
+        <TopicOutline
+          scope={{ kind: "course", id: course.id }}
+          topics={topics}
+          description="What this course covers. Set how well you understand each topic; CoursePilot never changes it for you."
+          emptyMessage='No topics yet. Add the course&apos;s main units, like "Sorting" or "Linked lists", then subtopics under them.'
+        />
+        <Card title="Linked Learning Spaces" description="Your own learning that relates to this course. Link a space from its page.">
+          {spaces.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No linked spaces. Open a <Link href="/learn" className="font-medium text-primary hover:underline">Learning Space</Link> and link this course there.
+            </p>
+          ) : (
+            <ul className="divide-y divide-border rounded-lg border border-border">
+              {spaces.map((s) => (
+                <li key={s.id} className="flex items-center gap-3 px-3 py-2">
+                  <SpaceTile icon={s.icon} color={s.color} size="sm" />
+                  <Link href={`/learn/${s.id}`} className="min-w-0 flex-1 truncate text-sm font-medium hover:underline">
+                    {s.title}
+                    {s.archivedAt && <span className="font-normal text-muted-foreground"> · Archived</span>}
+                  </Link>
+                  <form action={unlinkCourseAction}>
+                    <input type="hidden" name="spaceId" value={s.id} />
+                    <input type="hidden" name="courseId" value={course.id} />
+                    <input type="hidden" name="returnTo" value="course" />
+                    <button type="submit" className="rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-surface-muted hover:text-foreground">
+                      Unlink<span className="sr-only"> {s.title}</span>
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
       </section>
 
