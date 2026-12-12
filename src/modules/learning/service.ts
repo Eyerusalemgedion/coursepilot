@@ -48,11 +48,17 @@ export async function listSpaces(userId: string, { archived = false }: { archive
   const rows = await db.learningSpace.findMany({
     where: { userId, archivedAt: archived ? { not: null } : null },
     orderBy: archived ? { archivedAt: "desc" } : [{ updatedAt: "desc" }],
-    include: { goals: { select: goalSelect } },
+    include: { goals: { select: goalSelect }, topics: { where: { userId }, select: { understanding: true } } },
   });
-  return rows.map(({ goals, ...space }) => {
+  return rows.map(({ goals, topics, ...space }) => {
     const sorted = sortGoals(goals);
-    return { ...space, progress: goalProgress(goals), nextGoal: sorted.find((g) => g.status === "OPEN" && g.targetDate) ?? null };
+    return {
+      ...space,
+      progress: goalProgress(goals),
+      nextGoal: sorted.find((g) => g.status === "OPEN" && g.targetDate) ?? null,
+      topicCount: topics.length,
+      needsReview: topics.filter((t) => t.understanding === "NEEDS_REVIEW").length,
+    };
   });
 }
 
@@ -107,7 +113,7 @@ export async function setSpaceArchived(userId: string, id: string, archived: boo
   return count === 1;
 }
 
-/** Deletes the space and its goals (database cascade). Returns false if it isn't the user's. */
+/** Deletes the space with its goals and topics (database cascade). Returns false if it isn't the user's. */
 export async function deleteSpace(userId: string, id: string) {
   const { count } = await db.learningSpace.deleteMany({ where: { id, userId } });
   return count === 1;
