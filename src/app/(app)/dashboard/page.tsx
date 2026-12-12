@@ -18,6 +18,9 @@ import { inboxCounts } from "@/modules/inbox/service";
 import { getProfile } from "@/modules/profile/service";
 import { hideSetupCardAction } from "@/modules/setup/actions";
 import { getSetupStatus } from "@/modules/setup/service";
+import { SpaceTile } from "@/components/learning/space-icon";
+import { GoalProgress } from "@/modules/learning/parts";
+import { dashboardSpaces } from "@/modules/learning/service";
 import { requireUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -31,7 +34,7 @@ export default async function DashboardPage() {
   const now = new Date();
   const profile = await getProfile(user.id);
   const nextWeek = { from: now, to: new Date(now.getTime() + 7 * 86_400_000) };
-  const [activeCourses, pendingAssignments, upcomingExams, openTasks, weekItems, progress, inbox] = await Promise.all([
+  const [activeCourses, pendingAssignments, upcomingExams, openTasks, weekItems, progress, inbox, learning] = await Promise.all([
     listCourses(user.id, { status: "ACTIVE" }),
     listPendingAssignments(user.id, { limit: DASHBOARD_LIST_LIMIT }),
     listUpcomingAssessments(user.id, { now, limit: 3 }),
@@ -39,6 +42,7 @@ export default async function DashboardPage() {
     getCalendarItems(user.id, nextWeek, profile.timezone),
     listCourseProgress(user.id),
     inboxCounts(user.id),
+    dashboardSpaces(user.id),
   ]);
   const setup = await getSetupStatus(user.id, now);
   const showSetup = !setup.hidden && !setup.complete;
@@ -224,8 +228,33 @@ export default async function DashboardPage() {
           <h2 id="personal-heading" className="text-lg font-semibold">
             Personal learning overview
           </h2>
-          <Card title="Learning Spaces and goals" badge="Phase 3">
-            <EmptyState message="Create a Learning Space for anything you learn on your own, like Web Development or English." actionLabel="Explore Learning Spaces" actionHref="/learn" />
+          <Card
+            title="Learning Spaces and goals"
+            action={
+              learning.total > 0 ? (
+                <Link href="/learn" className="text-xs font-medium text-primary hover:underline">
+                  {learning.total > learning.spaces.length ? `All ${learning.total} spaces` : "Open"}
+                </Link>
+              ) : undefined
+            }
+          >
+            {learning.spaces.length === 0 ? (
+              <EmptyState message="Create a Learning Space for anything you learn on your own, like Web Development or English." actionLabel="Create a Learning Space" actionHref="/learn/new" />
+            ) : (
+              <ul className="space-y-3">
+                {learning.spaces.map((s) => (
+                  <li key={s.id} className="flex items-center gap-3">
+                    <SpaceTile icon={s.icon} color={s.color} size="sm" />
+                    <div className="min-w-0 flex-1">
+                      <Link href={`/learn/${s.id}`} className="block truncate text-sm font-medium hover:underline">
+                        {s.title}
+                      </Link>
+                      <GoalProgress done={s.progress.done} total={s.progress.total} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Card>
           <Card title="Recent activity" badge="Phase 4">
             <EmptyState message="What you study, watch, read and practice will be recorded here." actionLabel="Open the Journal" actionHref="/journal" />

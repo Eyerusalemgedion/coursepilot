@@ -106,9 +106,9 @@ Full table list, fields and reasons are in [`ACADEMIC_INBOX.md` §5](ACADEMIC_IN
 ### Learning (Phase 3–4)
 | Entity | Key fields | Notes |
 |---|---|---|
-| **LearningSpace** | `userId`, `title`, `description?`, `color?`, `status`, `archivedAt?` | |
+| **LearningSpace** | `userId`, `title`, `description?`, `icon`, `color`, `archivedAt?` | **Implemented** (`*_learning_spaces_goals`, L1). `icon`/`color` are names from fixed lists in `src/lib/learning-spaces.ts` (ADR-036). Unique `(userId, title)`, also checked case-insensitively in the service. Archived = `archivedAt` set (no separate status). CHECK: title not blank. |
 | **SpaceCourse** | `learningSpaceId`, `courseId` | Optional link between independent and formal learning. |
-| **LearningGoal** | `userId`, `learningSpaceId?`, `courseId?`, `title`, `targetDate?`, `status` | |
+| **LearningGoal** | `userId`, `learningSpaceId`, `title`, `targetDate?` (date), `status` (`OPEN`/`DONE`/`DROPPED`), `completedAt?` | **Implemented** (L1). Belongs to one space for now (deleted with it); course goals can come with L3. CHECK: `completedAt` is set exactly when `status = DONE`; title not blank. |
 | **Topic** | `userId`, `name`, `parentId?`, `learningSpaceId?`, `courseId?`, `understanding` (`ENCOUNTERED`/`STUDYING`/`PRACTICED`/`DEMONSTRATED`/`NEEDS_REVIEW`), `origin` | Unique `(userId, parentId, name)` to avoid duplicates. |
 | **TopicRelation** | `fromTopicId`, `toTopicId`, `kind` (`RELATED`/`PREREQUISITE`), `origin` | |
 | **Resource** | `userId`, `type` (`FILE`/`URL`/`YOUTUBE`/`BOOK`/`COURSE`/`NOTE`/`OTHER`), `title`, `url?`, `storageKey?`, `mimeType?`, `sizeBytes?`, `author?`, `description?`, `processingStatus` (`NONE`/`PENDING`/`PROCESSING`/`READY`/`FAILED`/`UNSUPPORTED`), `extractedText?`, `aiSummary?`, `aiSummaryAt?` | |

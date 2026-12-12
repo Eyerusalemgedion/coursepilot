@@ -77,7 +77,7 @@ test("planned sections say so instead of showing fake data", async ({ page }) =>
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
-  await page.goto("/learn");
+  await page.goto("/library");
   await expect(page.getByText("Coming in Phase 3")).toBeVisible();
 });
 
