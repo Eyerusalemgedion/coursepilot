@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { SpaceGlyph, SpaceTile } from "@/components/learning/space-icon";
 import { buttonStyles } from "@/components/ui/button-styles";
-import { FieldMessage, FormAlert, TextAreaField, TextField } from "@/components/ui/form";
+import { FieldMessage, FormAlert, inputStyles, SelectField, TextAreaField, TextField } from "@/components/ui/form";
 import { formKey } from "@/lib/action-result";
-import { SPACE_COLORS, SPACE_ICONS } from "@/lib/learning-spaces";
+import { SPACE_COLORS, SPACE_ICONS, UNDERSTANDING_LEVELS } from "@/lib/learning-spaces";
 import { cn } from "@/lib/utils";
-import { addGoalAction, saveSpaceAction, updateGoalAction, type LearningFormState } from "./actions";
+import { addGoalAction, addTopicAction, renameTopicAction, saveSpaceAction, setUnderstandingAction, updateGoalAction, type LearningFormState } from "./actions";
 
 export type SpaceValues = { title: string; description: string; icon: string; color: string };
 
@@ -147,6 +147,77 @@ export function EditGoalForm({ id, title, targetDate }: { id: string; title: str
       </div>
       <button type="submit" disabled={pending} className={buttonStyles.secondary}>
         {pending ? "Saving…" : "Save goal"}
+      </button>
+    </form>
+  );
+}
+
+export function AddTopicForm({ spaceId, parents }: { spaceId: string; parents: { id: string; name: string }[] }) {
+  const [state, action, pending] = useActionState<LearningFormState, FormData>(addTopicAction, undefined);
+  const errors = state && !state.ok ? state.fieldErrors : undefined;
+  const v = { name: "", parentId: "", ...(state?.values ?? {}) };
+  return (
+    <form key={formKey(state)} action={action} className="space-y-3" noValidate>
+      <input type="hidden" name="spaceId" value={spaceId} />
+      {state && !state.ok && <FormAlert tone="error">{state.error}</FormAlert>}
+      {state?.ok && <FormAlert tone="success">Topic added.</FormAlert>}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <TextField label="Topic" name="name" id="topic-name" defaultValue={v.name} maxLength={120} required errors={errors?.name} hint='For example "CSS Grid" or "Past tense".' />
+        <SelectField
+          label="Goes under"
+          name="parentId"
+          id="topic-parent"
+          defaultValue={v.parentId}
+          options={[["", "Nothing (a main topic)"] as const, ...parents.map((p) => [p.id, p.name] as const)]}
+          errors={errors?.parentId}
+          hint="Pick a main topic to add a subtopic."
+        />
+      </div>
+      <button type="submit" disabled={pending} className={buttonStyles.primary}>
+        {pending ? "Adding…" : "Add topic"}
+      </button>
+    </form>
+  );
+}
+
+export function RenameTopicForm({ id, name }: { id: string; name: string }) {
+  const [state, action, pending] = useActionState<LearningFormState, FormData>(renameTopicAction, undefined);
+  const errors = state && !state.ok ? state.fieldErrors : undefined;
+  const v = { name, ...(state && !state.ok ? state.values : {}) };
+  return (
+    <form key={formKey(state)} action={action} className="flex flex-col gap-2 sm:flex-row sm:items-start" noValidate>
+      <input type="hidden" name="id" value={id} />
+      <div className="min-w-0 flex-1">
+        <TextField label="Topic name" name="name" id={`topic-name-${id}`} defaultValue={v.name} maxLength={120} required errors={errors?.name ?? (state && !state.ok ? [state.error] : undefined)} />
+      </div>
+      <button type="submit" disabled={pending} className={`${buttonStyles.secondary} sm:mt-7`}>
+        {pending ? "Saving…" : "Rename"}
+      </button>
+      {state?.ok && <p role="status" className="text-xs text-success sm:mt-9">Renamed.</p>}
+    </form>
+  );
+}
+
+// An explicit "Set" button rather than saving on change: changing a select
+// should not submit by itself (WCAG 3.2.2), and it works without JavaScript.
+export function UnderstandingForm({ id, name, value }: { id: string; name: string; value: string }) {
+  const [pending, setPending] = useState(false);
+  return (
+    <form action={async (fd) => { setPending(true); try { await setUnderstandingAction(fd); } finally { setPending(false); } }} className="flex items-center gap-1.5">
+      <input type="hidden" name="id" value={id} />
+      <label htmlFor={`understanding-${id}`} className="sr-only">
+        Understanding of {name}
+      </label>
+      <select id={`understanding-${id}`} name="understanding" defaultValue={value} className={cn(inputStyles, "w-auto py-1 text-xs")}>
+        {UNDERSTANDING_LEVELS.map(([v, label]) => (
+          <option key={v} value={v}>
+            {label}
+          </option>
+        ))}
+      </select>
+      <button type="submit" disabled={pending} className="rounded-md px-2 py-1 text-xs font-medium text-primary hover:bg-surface-muted disabled:opacity-60">
+        {pending ? "Saving…" : "Set"}
+        <span className="sr-only"> understanding of {name}</span>
       </button>
     </form>
   );

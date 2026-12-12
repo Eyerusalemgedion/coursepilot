@@ -21,7 +21,7 @@ export default async function LearnPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Learning Spaces</h1>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            A space for each thing you learn on your own, with your goals for it. Topics and saved resources join them in the next updates.
+            A space for each thing you learn on your own, with your goals and a topic outline. Saved resources join them in a later update.
           </p>
         </div>
         {spaces.length > 0 && (
@@ -60,6 +60,12 @@ export default async function LearnPage() {
                 </div>
                 <div className="mt-auto space-y-2">
                   <GoalProgress done={s.progress.done} total={s.progress.total} />
+                  {s.topicCount > 0 && (
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      {s.topicCount} {s.topicCount === 1 ? "topic" : "topics"}
+                      {s.needsReview > 0 && <span className="text-warning"> · {s.needsReview} need{s.needsReview === 1 ? "s" : ""} review</span>}
+                    </p>
+                  )}
                   {s.nextGoal?.targetDate && (
                     <p className="truncate text-xs text-muted-foreground">
                       Next: {s.nextGoal.title} · <span className="tabular-nums">{formatDateOnly(s.nextGoal.targetDate)}</span>

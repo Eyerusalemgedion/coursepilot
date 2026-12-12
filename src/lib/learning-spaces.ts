@@ -75,3 +75,17 @@ export function spaceColor(name: string): { name: SpaceColorName; label: string;
 }
 
 export const GOAL_STATUS_LABELS = { OPEN: "Open", DONE: "Done", DROPPED: "Dropped" } as const;
+
+// Understanding levels for topics (L2). The student sets these; nothing in
+// CoursePilot raises them automatically (PRD principle 5: evidence over scores).
+export const UNDERSTANDING_LEVELS = [
+  ["ENCOUNTERED", "Encountered", "I've come across it."],
+  ["STUDYING", "Studying", "I'm learning it now."],
+  ["PRACTICED", "Practiced", "I've used it in exercises."],
+  ["DEMONSTRATED", "Demonstrated", "I've shown I can do it, for example in a project or exam."],
+  ["NEEDS_REVIEW", "Needs review", "I'm unsure or have forgotten some of it."],
+] as const;
+
+export type UnderstandingLevel = (typeof UNDERSTANDING_LEVELS)[number][0];
+export const UNDERSTANDING_VALUES = UNDERSTANDING_LEVELS.map(([v]) => v) as unknown as readonly [UnderstandingLevel, ...UnderstandingLevel[]];
+export const UNDERSTANDING_LABELS = Object.fromEntries(UNDERSTANDING_LEVELS.map(([v, l]) => [v, l])) as Record<UnderstandingLevel, string>;

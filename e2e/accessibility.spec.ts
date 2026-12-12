@@ -83,6 +83,13 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByRole("region", { name: "Add a goal" }).getByLabel("Goal", { exact: true }).fill("Read one chapter");
       await page.getByRole("button", { name: "Add goal" }).click();
       await expect(page.getByText("Goal added.")).toBeVisible();
+      await page.getByRole("region", { name: "Topics" }).getByLabel("Topic", { exact: true }).fill("Chapter one");
+      await page.getByRole("button", { name: "Add topic" }).click();
+      await expect(page.getByText("Topic added.")).toBeVisible();
+      await page.getByRole("region", { name: "Topics" }).getByLabel("Topic", { exact: true }).fill("Key terms");
+      await page.getByLabel("Goes under").selectOption({ label: "Chapter one" });
+      await page.getByRole("button", { name: "Add topic" }).click();
+      await expect(page.getByRole("list", { name: "Subtopics of Chapter one" })).toBeVisible();
       const spacePath = new URL(page.url()).pathname;
       for (const path of ["/inbox", "/inbox?view=all", spacePath, `${spacePath}/edit`, "/learn", inboxItemPath, "/academic/studies", "/academic/courses/history", coursePath, `${coursePath}/edit`, examPath, "/academic", "/academic/deadlines", "/tasks", taskPath, "/tasks/calendar", "/tasks/calendar?view=week", "/dashboard"]) {
         await page.goto(path);

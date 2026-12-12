@@ -6,7 +6,8 @@ import * as z from "zod";
 import { fail, type FormState } from "@/lib/action-result";
 import { formText, formValues } from "@/lib/form-data";
 import { requireUser } from "@/server/session";
-import { GOAL_FIELDS, GoalSchema, GoalStatusSchema, SPACE_FIELDS, SpaceSchema } from "./schema";
+import { GOAL_FIELDS, GoalSchema, GoalStatusSchema, SPACE_FIELDS, SpaceSchema, TOPIC_FIELDS, TopicSchema, UnderstandingSchema } from "./schema";
+import { addTopic, deleteTopic, renameTopic, setUnderstanding } from "./topics";
 import { addGoal, deleteGoal, deleteSpace, setGoalStatus, setSpaceArchived, updateGoal, updateSpace, createSpace } from "./service";
 
 export type LearningFormState = FormState;
@@ -102,6 +103,66 @@ export async function setGoalStatusAction(formData: FormData) {
 export async function deleteGoalAction(formData: FormData) {
   const user = await requireUser();
   const result = await deleteGoal(user.id, formText(formData, "id"));
+  revalidatePath("/", "layout");
+  redirect(result.ok ? `/learn/${result.spaceId}` : "/learn");
+}
+
+const TOPIC_REASONS = {
+  "not-found": "That topic or Learning Space was not found.",
+  "parent-not-found": "That parent topic was not found. Subtopics can only go under a main topic in this space.",
+  "duplicate-name": "There is already a topic with this name here.",
+} as const;
+
+export async function addTopicAction(_prev: LearningFormState, formData: FormData): Promise<LearningFormState> {
+  const user = await requireUser();
+  const values = formValues(formData, TOPIC_FIELDS);
+  const parsed = TopicSchema.safeParse(values);
+  if (!parsed.success) return { ...fail("Please fix the highlighted fields.", z.flattenError(parsed.error).fieldErrors), values };
+  try {
+    const result = await addTopic(user.id, formText(formData, "spaceId"), parsed.data);
+    if (!result.ok) {
+      const message = TOPIC_REASONS[result.reason];
+      return { ...fail(message, result.reason === "duplicate-name" ? { name: [message] } : undefined), values };
+    }
+  } catch (error) {
+    console.error("addTopic failed", error);
+    return { ...fail("Could not add the topic. Please try again."), values };
+  }
+  revalidatePath("/", "layout");
+  // Keep the chosen parent so several subtopics can be added in a row.
+  return { ok: true, data: undefined, values: { name: "", parentId: values.parentId } };
+}
+
+export async function renameTopicAction(_prev: LearningFormState, formData: FormData): Promise<LearningFormState> {
+  const user = await requireUser();
+  const values = { name: formText(formData, "name") };
+  const parsed = TopicSchema.pick({ name: true }).safeParse(values);
+  if (!parsed.success) return { ...fail("Please fix the highlighted fields.", z.flattenError(parsed.error).fieldErrors), values };
+  try {
+    const result = await renameTopic(user.id, formText(formData, "id"), parsed.data.name);
+    if (!result.ok) {
+      const message = TOPIC_REASONS[result.reason];
+      return { ...fail(message, result.reason === "duplicate-name" ? { name: [message] } : undefined), values };
+    }
+  } catch (error) {
+    console.error("renameTopic failed", error);
+    return { ...fail("Could not rename the topic. Please try again."), values };
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, data: undefined };
+}
+
+export async function setUnderstandingAction(formData: FormData) {
+  const user = await requireUser();
+  const level = UnderstandingSchema.safeParse(formText(formData, "understanding"));
+  if (!level.success) return;
+  await setUnderstanding(user.id, formText(formData, "id"), level.data);
+  revalidatePath("/", "layout");
+}
+
+export async function deleteTopicAction(formData: FormData) {
+  const user = await requireUser();
+  const result = await deleteTopic(user.id, formText(formData, "id"));
   revalidatePath("/", "layout");
   redirect(result.ok ? `/learn/${result.spaceId}` : "/learn");
 }

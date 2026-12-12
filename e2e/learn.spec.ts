@@ -78,3 +78,41 @@ test("another student's space is not found", async ({ page, browser }) => {
   expect((await intruder.goto(`${spaceUrl}/edit`))?.status()).toBe(404);
   await other.close();
 });
+
+test("a student builds a topic outline and sets how well they understand each topic", async ({ page }) => {
+  await signUp(page, "Topic Tester");
+  await page.goto("/learn/new");
+  await page.getByLabel("Name").fill("Web Development");
+  await page.getByRole("button", { name: "Create space" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Web Development" })).toBeVisible();
+  await expect(page.getByText("No topics yet.")).toBeVisible();
+
+  const add = page.getByRole("region", { name: "Topics" });
+  await add.getByLabel("Topic", { exact: true }).fill("CSS");
+  await add.getByRole("button", { name: "Add topic" }).click();
+  await expect(page.getByText("Topic added.")).toBeVisible();
+
+  // A subtopic under CSS; the parent stays selected for the next one.
+  await add.getByLabel("Topic", { exact: true }).fill("Grid");
+  await add.getByLabel("Goes under").selectOption({ label: "CSS" });
+  await add.getByRole("button", { name: "Add topic" }).click();
+  await expect(page.getByRole("list", { name: "Subtopics of CSS" }).getByText("Grid", { exact: true })).toBeVisible();
+  await expect(add.getByLabel("Goes under")).toHaveValue(/.+/);
+
+  // Duplicate names under the same parent are refused.
+  await add.getByLabel("Topic", { exact: true }).fill("grid");
+  await add.getByRole("button", { name: "Add topic" }).click();
+  await expect(page.getByText("There is already a topic with this name here.").first()).toBeVisible();
+
+  // New topics start at Encountered; the student moves them.
+  await expect(page.getByLabel("Understanding of Grid")).toHaveValue("ENCOUNTERED");
+  await page.getByLabel("Understanding of Grid").selectOption("NEEDS_REVIEW");
+  await page.getByRole("button", { name: "Set understanding of Grid" }).click();
+  await expect(page.getByLabel("Understanding of Grid")).toHaveValue("NEEDS_REVIEW");
+  await expect(page.getByText("2 topics · 1 encountered · 1 needs review")).toBeVisible();
+  await expectNoViolations(page);
+
+  // The space card shows the count and what needs review.
+  await page.goto("/learn");
+  await expect(page.getByText("2 topics · 1 needs review")).toBeVisible();
+});
