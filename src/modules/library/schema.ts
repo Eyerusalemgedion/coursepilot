@@ -1,0 +1,71 @@
+import * as z from "zod";
+import { displayDomain, MAX_URL_LENGTH, parseWebUrl, RESOURCE_TYPES, titleFromUrl, youtubeVideoId } from "@/lib/resources";
+
+// One form for every Library entry type. Rules per type:
+// - LINK and COURSE need a web address; BOOK and OTHER may have one; NOTE has none.
+// - YOUTUBE needs a link to one video. A LINK that points to a YouTube video is
+//   saved as YOUTUBE, so the tile says what it is.
+// - The title may be left empty when there is a web address: it then becomes
+//   "domain/path". Nothing is fetched from the web (ADR-037).
+
+export const ResourceFormSchema = z
+  .object({
+    type: z.enum(RESOURCE_TYPES, { error: "Please choose what you are saving." }),
+    title: z.string().trim().max(200, { error: "Title must be 200 characters or fewer." }),
+    url: z.string().trim().max(MAX_URL_LENGTH, { error: `Web address must be ${MAX_URL_LENGTH} characters or fewer.` }),
+    author: z.string().trim().max(150, { error: "Must be 150 characters or fewer." }),
+    description: z.string().trim().max(5000, { error: "Must be 5,000 characters or fewer." }),
+  })
+  .transform((v, ctx) => {
+    const needsUrl = v.type === "LINK" || v.type === "COURSE" || v.type === "YOUTUBE";
+    const url = v.type === "NOTE" || v.url === "" ? null : parseWebUrl(v.url);
+    if (v.type !== "NOTE" && v.url !== "" && !url) {
+      ctx.addIssue({ code: "custom", path: ["url"], message: "Use a full web address starting with http:// or https://." });
+      return z.NEVER;
+    }
+    if (needsUrl && !url) {
+      ctx.addIssue({ code: "custom", path: ["url"], message: "Add the web address." });
+      return z.NEVER;
+    }
+    const videoId = url ? youtubeVideoId(url) : null;
+    if (v.type === "YOUTUBE" && !videoId) {
+      ctx.addIssue({ code: "custom", path: ["url"], message: "That isn't a link to one YouTube video. Save playlists and channels as a link." });
+      return z.NEVER;
+    }
+    const type = v.type === "LINK" && videoId ? "YOUTUBE" : v.type;
+    const title = v.title || (url ? titleFromUrl(url) : "");
+    if (!title) {
+      ctx.addIssue({ code: "custom", path: ["title"], message: v.type === "NOTE" ? "Give the note a title." : "Title is required." });
+      return z.NEVER;
+    }
+    if (v.type === "NOTE" && !v.description) {
+      ctx.addIssue({ code: "custom", path: ["description"], message: "Write the note." });
+      return z.NEVER;
+    }
+    return {
+      type,
+      title,
+      url: url ? url.toString() : null,
+      domain: url ? displayDomain(url) : null,
+      youtubeId: type === "YOUTUBE" ? videoId : null,
+      author: type === "BOOK" || type === "COURSE" ? v.author || null : null,
+      description: v.description || null,
+    };
+  });
+export type ResourceInput = z.output<typeof ResourceFormSchema>;
+export const RESOURCE_FIELDS = ["type", "title", "url", "author", "description"] as const;
+
+/** A link target picked from a list: "space:<id>", "course:<id>" or "topic:<id>". */
+export const LinkTargetSchema = z
+  .string()
+  .regex(/^(space|course|topic):[A-Za-z0-9]{1,64}$/, { error: "Choose where to link it." })
+  .transform((v) => {
+    const [kind, id] = v.split(":") as ["space" | "course" | "topic", string];
+    return { kind, id };
+  });
+export type LinkTarget = z.output<typeof LinkTargetSchema>;
+
+export const LibraryFilterSchema = z.object({
+  type: z.enum(RESOURCE_TYPES).optional().catch(undefined),
+  q: z.string().trim().max(100).optional().catch(undefined),
+});

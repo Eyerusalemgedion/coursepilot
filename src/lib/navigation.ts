@@ -17,7 +17,7 @@ export const SECTIONS: Section[] = [
   { slug: "inbox", label: "Inbox", href: "/inbox", status: "available", phase: 2, summary: "Announcements from your courses and university, sorted by what concerns you." },
   { slug: "fees", label: "Fees", href: "/fees", status: "available", phase: 2, summary: "Your own record of tuition and other fees, payments and what is left to pay." },
   { slug: "learn", label: "Learning Spaces", href: "/learn", status: "available", phase: 3, summary: "Independent learning areas with goals and topics." },
-  { slug: "library", label: "Library", href: "/library", status: "planned", phase: 3, summary: "Save files, links, videos, books and notes in one place." },
+  { slug: "library", label: "Library", href: "/library", status: "available", phase: 3, summary: "Save files, links, videos, books and notes in one place." },
   { slug: "journal", label: "Journal", href: "/journal", status: "planned", phase: 4, summary: "Record what you studied, practiced and what confused you." },
   { slug: "history", label: "History", href: "/history", status: "planned", phase: 4, summary: "Timeline and topic-based views of everything you have learned." },
   { slug: "settings", label: "Settings", href: "/settings", status: "available", summary: "Profile and preferences." },

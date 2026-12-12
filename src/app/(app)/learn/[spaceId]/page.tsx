@@ -18,6 +18,8 @@ import { GoalProgress, GoalStatusBadge } from "@/modules/learning/parts";
 import { getSpace } from "@/modules/learning/service";
 import { TopicOutline } from "@/modules/learning/topic-outline";
 import { listTopics } from "@/modules/learning/topics";
+import { ResourcesCard } from "@/modules/library/resources-card";
+import { listResourcesFor } from "@/modules/library/service";
 import { requireUser } from "@/server/session";
 
 export async function generateMetadata({ params }: PageProps<"/learn/[spaceId]">): Promise<Metadata> {
@@ -44,11 +46,12 @@ function StatusButton({ id, status, label, icon }: { id: string; status: "OPEN" 
 export default async function SpacePage({ params }: PageProps<"/learn/[spaceId]">) {
   const user = await requireUser();
   const spaceId = (await params).spaceId;
-  const [space, topics, linked, courses] = await Promise.all([
+  const [space, topics, linked, courses, resources] = await Promise.all([
     getSpace(user.id, spaceId),
     listTopics(user.id, { kind: "space", id: spaceId }),
     listSpaceCourses(user.id, spaceId),
     listCourses(user.id),
+    listResourcesFor(user.id, { kind: "space", id: spaceId }),
   ]);
   if (!space) notFound();
   const allTopics = topics.flatMap((t) => [t, ...t.children]);
@@ -87,7 +90,7 @@ export default async function SpacePage({ params }: PageProps<"/learn/[spaceId]"
             <ConfirmSubmit
               action={deleteSpaceAction}
               fields={{ id: space.id }}
-              confirmMessage={`Delete "${space.title}" with its ${space.goals.length} ${space.goals.length === 1 ? "goal" : "goals"} and ${allTopics.length} ${allTopics.length === 1 ? "topic" : "topics"}? This can't be undone. Archive it instead to keep it.`}
+              confirmMessage={`Delete "${space.title}" with its ${space.goals.length} ${space.goals.length === 1 ? "goal" : "goals"} and ${allTopics.length} ${allTopics.length === 1 ? "topic" : "topics"}? Library entries stay in your Library. This can't be undone. Archive it instead to keep it.`}
               className={`${buttonStyles.ghost} hover:text-danger`}
             >
               <Trash2 className="size-4" />
@@ -200,7 +203,7 @@ export default async function SpacePage({ params }: PageProps<"/learn/[spaceId]"
         )}
       </Card>
 
-      <p className="text-sm text-muted-foreground">Coming next: Library resources for this space.</p>
+      <ResourcesCard items={resources} addHref={`/library/new?space=${space.id}`} what="space" />
     </div>
   );
 }

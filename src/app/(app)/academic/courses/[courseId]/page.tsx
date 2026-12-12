@@ -22,6 +22,8 @@ import { unlinkCourseAction } from "@/modules/learning/actions";
 import { listCourseSpaces } from "@/modules/learning/links";
 import { TopicOutline } from "@/modules/learning/topic-outline";
 import { listTopics } from "@/modules/learning/topics";
+import { ResourcesCard } from "@/modules/library/resources-card";
+import { listResourcesFor } from "@/modules/library/service";
 import { requireUser } from "@/server/session";
 
 export async function generateMetadata({ params }: PageProps<"/academic/courses/[courseId]">): Promise<Metadata> {
@@ -33,12 +35,13 @@ export async function generateMetadata({ params }: PageProps<"/academic/courses/
 export default async function CoursePage({ params }: PageProps<"/academic/courses/[courseId]">) {
   const user = await requireUser();
   const { courseId } = await params;
-  const [course, profile, impact, topics, spaces] = await Promise.all([
+  const [course, profile, impact, topics, spaces, resources] = await Promise.all([
     getCourse(user.id, courseId),
     getProfile(user.id),
     getDropImpact(user.id, courseId),
     listTopics(user.id, { kind: "course", id: courseId }),
     listCourseSpaces(user.id, courseId),
+    listResourcesFor(user.id, { kind: "course", id: courseId }),
   ]);
   // Another user's course looks exactly like one that doesn't exist.
   if (!course || !impact) notFound();
@@ -157,13 +160,14 @@ export default async function CoursePage({ params }: PageProps<"/academic/course
       </section>
 
       <section aria-labelledby="learning-heading" className="space-y-3">
-        <h2 id="learning-heading" className="text-lg font-semibold">Topics and Learning Spaces</h2>
+        <h2 id="learning-heading" className="text-lg font-semibold">Topics, resources and Learning Spaces</h2>
         <TopicOutline
           scope={{ kind: "course", id: course.id }}
           topics={topics}
           description="What this course covers. Set how well you understand each topic; CoursePilot never changes it for you."
           emptyMessage='No topics yet. Add the course&apos;s main units, like "Sorting" or "Linked lists", then subtopics under them.'
         />
+        <ResourcesCard items={resources} addHref={`/library/new?course=${course.id}`} what="course" />
         <Card title="Linked Learning Spaces" description="Your own learning that relates to this course. Link a space from its page.">
           {spaces.length === 0 ? (
             <p className="text-sm text-muted-foreground">
