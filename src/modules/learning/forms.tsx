@@ -8,7 +8,7 @@ import { FieldMessage, FormAlert, inputStyles, SelectField, TextAreaField, TextF
 import { formKey } from "@/lib/action-result";
 import { SPACE_COLORS, SPACE_ICONS, UNDERSTANDING_LEVELS } from "@/lib/learning-spaces";
 import { cn } from "@/lib/utils";
-import { addGoalAction, addTopicAction, renameTopicAction, saveSpaceAction, setUnderstandingAction, updateGoalAction, type LearningFormState } from "./actions";
+import { addGoalAction, addTopicAction, linkCourseAction, renameTopicAction, saveSpaceAction, setUnderstandingAction, updateGoalAction, type LearningFormState } from "./actions";
 
 export type SpaceValues = { title: string; description: string; icon: string; color: string };
 
@@ -152,13 +152,14 @@ export function EditGoalForm({ id, title, targetDate }: { id: string; title: str
   );
 }
 
-export function AddTopicForm({ spaceId, parents }: { spaceId: string; parents: { id: string; name: string }[] }) {
+export function AddTopicForm({ scope, parents }: { scope: { kind: "space" | "course"; id: string }; parents: { id: string; name: string }[] }) {
   const [state, action, pending] = useActionState<LearningFormState, FormData>(addTopicAction, undefined);
   const errors = state && !state.ok ? state.fieldErrors : undefined;
   const v = { name: "", parentId: "", ...(state?.values ?? {}) };
   return (
     <form key={formKey(state)} action={action} className="space-y-3" noValidate>
-      <input type="hidden" name="spaceId" value={spaceId} />
+      <input type="hidden" name="scopeKind" value={scope.kind} />
+      <input type="hidden" name="scopeId" value={scope.id} />
       {state && !state.ok && <FormAlert tone="error">{state.error}</FormAlert>}
       {state?.ok && <FormAlert tone="success">Topic added.</FormAlert>}
       <div className="grid gap-3 sm:grid-cols-2">
@@ -219,6 +220,30 @@ export function UnderstandingForm({ id, name, value }: { id: string; name: strin
         {pending ? "Saving…" : "Set"}
         <span className="sr-only"> understanding of {name}</span>
       </button>
+    </form>
+  );
+}
+
+export function LinkCourseForm({ spaceId, courses }: { spaceId: string; courses: { id: string; label: string }[] }) {
+  const [state, action, pending] = useActionState<LearningFormState, FormData>(linkCourseAction, undefined);
+  const errors = state && !state.ok ? state.fieldErrors : undefined;
+  return (
+    <form key={formKey(state)} action={action} className="flex flex-col gap-2 sm:flex-row sm:items-start" noValidate>
+      <input type="hidden" name="spaceId" value={spaceId} />
+      <div className="min-w-0 flex-1">
+        <SelectField
+          label="Course"
+          name="courseId"
+          id="link-course"
+          defaultValue=""
+          options={[["", "Choose a course"] as const, ...courses.map((c) => [c.id, c.label] as const)]}
+          errors={errors?.courseId ?? (state && !state.ok && !errors ? [state.error] : undefined)}
+        />
+      </div>
+      <button type="submit" disabled={pending} className={`${buttonStyles.secondary} sm:mt-7`}>
+        {pending ? "Linking…" : "Link course"}
+      </button>
+      {state?.ok && <p role="status" className="text-xs text-success sm:mt-9">Linked.</p>}
     </form>
   );
 }

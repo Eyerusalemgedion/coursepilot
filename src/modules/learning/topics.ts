@@ -4,21 +4,50 @@ import type { Understanding } from "@/generated/prisma/client";
 import { db } from "@/server/db";
 import type { TopicInput } from "./schema";
 
-// Topics inside a Learning Space (Phase 3, L2). Ownership: every query filters
-// by `userId`; a topic is only created in a space the user owns, and a parent
-// must be the same user's top-level topic in the same space. Only the student
-// changes `understanding`; nothing else in the app writes it.
+// Topic outlines (Phase 3). A topic belongs to one Learning Space (L2) or one
+// course (L3). Ownership: every query filters by `userId`; a topic is only
+// created in a space or course the user owns, and a parent must be the same
+// user's top-level topic in the same place. Only the student changes
+// `understanding`; nothing else in the app writes it.
+
+/** Where an outline lives. */
+export type TopicScope = { kind: "space"; id: string } | { kind: "course"; id: string };
 
 export type TopicWriteResult =
-  | { ok: true; id: string; spaceId: string }
+  | { ok: true; id: string; scope: TopicScope }
   | { ok: false; reason: "not-found" | "parent-not-found" | "duplicate-name" };
+
+/** The page that shows a scope's outline. */
+export function scopePath(scope: TopicScope) {
+  return scope.kind === "space" ? `/learn/${scope.id}` : `/academic/courses/${scope.id}`;
+}
+
+function scopeWhere(scope: TopicScope) {
+  return scope.kind === "space" ? { learningSpaceId: scope.id, courseId: null } : { courseId: scope.id, learningSpaceId: null };
+}
+
+function scopeOf(topic: { learningSpaceId: string | null; courseId: string | null }): TopicScope | null {
+  if (topic.learningSpaceId) return { kind: "space", id: topic.learningSpaceId };
+  if (topic.courseId) return { kind: "course", id: topic.courseId };
+  return null;
+}
+
+/** Confirms the space or course is the user's; returns the scope from the database, not the input. */
+async function ownScope(tx: Prisma.TransactionClient, userId: string, scope: TopicScope): Promise<TopicScope | null> {
+  if (scope.kind === "space") {
+    const space = await tx.learningSpace.findFirst({ where: { id: scope.id, userId }, select: { id: true } });
+    return space ? { kind: "space", id: space.id } : null;
+  }
+  const course = await tx.course.findFirst({ where: { id: scope.id, userId }, select: { id: true } });
+  return course ? { kind: "course", id: course.id } : null;
+}
 
 const topicSelect = { id: true, name: true, understanding: true, understandingUpdatedAt: true, createdAt: true } satisfies Prisma.TopicSelect;
 
-/** The space's outline: top-level topics (oldest first), each with its subtopics. */
-export async function listTopics(userId: string, spaceId: string) {
+/** An outline: top-level topics (oldest first), each with its subtopics. */
+export async function listTopics(userId: string, scope: TopicScope) {
   return db.topic.findMany({
-    where: { userId, learningSpaceId: spaceId, parentId: null },
+    where: { userId, ...scopeWhere(scope), parentId: null },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     select: { ...topicSelect, children: { where: { userId }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], select: topicSelect } },
   });
@@ -35,28 +64,29 @@ function isUniqueViolation(error: unknown) {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 }
 
-async function siblingNameTaken(tx: Prisma.TransactionClient, userId: string, spaceId: string, parentId: string | null, name: string, exceptId?: string) {
+async function siblingNameTaken(tx: Prisma.TransactionClient, userId: string, scope: TopicScope, parentId: string | null, name: string, exceptId?: string) {
   const clash = await tx.topic.findFirst({
-    where: { userId, learningSpaceId: spaceId, parentId, name: { equals: name, mode: "insensitive" }, ...(exceptId ? { id: { not: exceptId } } : {}) },
+    where: { userId, ...scopeWhere(scope), parentId, name: { equals: name, mode: "insensitive" }, ...(exceptId ? { id: { not: exceptId } } : {}) },
     select: { id: true },
   });
   return clash !== null;
 }
 
-export async function addTopic(userId: string, spaceId: string, input: TopicInput): Promise<TopicWriteResult> {
+export async function addTopic(userId: string, requested: TopicScope, input: TopicInput): Promise<TopicWriteResult> {
   try {
     return await db.$transaction(async (tx) => {
-      const space = await tx.learningSpace.findFirst({ where: { id: spaceId, userId }, select: { id: true } });
-      if (!space) return { ok: false as const, reason: "not-found" as const };
+      const scope = await ownScope(tx, userId, requested);
+      if (!scope) return { ok: false as const, reason: "not-found" as const };
       if (input.parentId) {
-        // One level of subtopics: the parent must itself be top-level.
-        const parent = await tx.topic.findFirst({ where: { id: input.parentId, userId, learningSpaceId: space.id, parentId: null }, select: { id: true } });
+        // One level of subtopics: the parent must itself be top-level, in the same place.
+        const parent = await tx.topic.findFirst({ where: { id: input.parentId, userId, ...scopeWhere(scope), parentId: null }, select: { id: true } });
         if (!parent) return { ok: false as const, reason: "parent-not-found" as const };
       }
-      if (await siblingNameTaken(tx, userId, space.id, input.parentId, input.name)) return { ok: false as const, reason: "duplicate-name" as const };
-      const topic = await tx.topic.create({ data: { userId, learningSpaceId: space.id, parentId: input.parentId, name: input.name }, select: { id: true } });
-      await tx.learningSpace.update({ where: { id: space.id }, data: { updatedAt: new Date() } });
-      return { ok: true as const, id: topic.id, spaceId: space.id };
+      if (await siblingNameTaken(tx, userId, scope, input.parentId, input.name)) return { ok: false as const, reason: "duplicate-name" as const };
+      const owner = scope.kind === "space" ? { learningSpaceId: scope.id } : { courseId: scope.id };
+      const topic = await tx.topic.create({ data: { userId, ...owner, parentId: input.parentId, name: input.name }, select: { id: true } });
+      if (scope.kind === "space") await tx.learningSpace.update({ where: { id: scope.id }, data: { updatedAt: new Date() } });
+      return { ok: true as const, id: topic.id, scope };
     });
   } catch (error) {
     // Two saves at once: the unique index on lower(name) is the backstop.
@@ -66,17 +96,19 @@ export async function addTopic(userId: string, spaceId: string, input: TopicInpu
 }
 
 async function ownTopic(tx: Prisma.TransactionClient, userId: string, topicId: string) {
-  return tx.topic.findFirst({ where: { id: topicId, userId }, select: { id: true, learningSpaceId: true, parentId: true, understanding: true } });
+  const topic = await tx.topic.findFirst({ where: { id: topicId, userId }, select: { id: true, learningSpaceId: true, courseId: true, parentId: true, understanding: true } });
+  const scope = topic ? scopeOf(topic) : null;
+  return topic && scope ? { ...topic, scope } : null;
 }
 
 export async function renameTopic(userId: string, topicId: string, name: string): Promise<TopicWriteResult> {
   try {
     return await db.$transaction(async (tx) => {
       const topic = await ownTopic(tx, userId, topicId);
-      if (!topic?.learningSpaceId) return { ok: false as const, reason: "not-found" as const };
-      if (await siblingNameTaken(tx, userId, topic.learningSpaceId, topic.parentId, name, topic.id)) return { ok: false as const, reason: "duplicate-name" as const };
+      if (!topic) return { ok: false as const, reason: "not-found" as const };
+      if (await siblingNameTaken(tx, userId, topic.scope, topic.parentId, name, topic.id)) return { ok: false as const, reason: "duplicate-name" as const };
       await tx.topic.updateMany({ where: { id: topic.id, userId }, data: { name } });
-      return { ok: true as const, id: topic.id, spaceId: topic.learningSpaceId };
+      return { ok: true as const, id: topic.id, scope: topic.scope };
     });
   } catch (error) {
     if (isUniqueViolation(error)) return { ok: false, reason: "duplicate-name" };
@@ -87,17 +119,17 @@ export async function renameTopic(userId: string, topicId: string, name: string)
 /** The student's own judgement. `understandingUpdatedAt` moves only when the level actually changes. */
 export async function setUnderstanding(userId: string, topicId: string, level: Understanding, now: Date = new Date()): Promise<TopicWriteResult> {
   const topic = await ownTopic(db, userId, topicId);
-  if (!topic?.learningSpaceId) return { ok: false, reason: "not-found" };
+  if (!topic) return { ok: false, reason: "not-found" };
   if (topic.understanding !== level) {
     await db.topic.updateMany({ where: { id: topic.id, userId }, data: { understanding: level, understandingUpdatedAt: now } });
   }
-  return { ok: true, id: topic.id, spaceId: topic.learningSpaceId };
+  return { ok: true, id: topic.id, scope: topic.scope };
 }
 
 /** Deletes the topic and its subtopics (database cascade). */
 export async function deleteTopic(userId: string, topicId: string): Promise<TopicWriteResult> {
   const topic = await ownTopic(db, userId, topicId);
-  if (!topic?.learningSpaceId) return { ok: false, reason: "not-found" };
+  if (!topic) return { ok: false, reason: "not-found" };
   const { count } = await db.topic.deleteMany({ where: { id: topic.id, userId } });
-  return count === 1 ? { ok: true, id: topic.id, spaceId: topic.learningSpaceId } : { ok: false, reason: "not-found" };
+  return count === 1 ? { ok: true, id: topic.id, scope: topic.scope } : { ok: false, reason: "not-found" };
 }

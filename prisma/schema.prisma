@@ -62,6 +62,7 @@ model User {
   learningSpaces      LearningSpace[]
   learningGoals       LearningGoal[]
   topics              Topic[]
+  spaceCourses        SpaceCourse[]
 
   @@map("user")
 }
@@ -225,6 +226,8 @@ model Course {
   announcementLinks AnnouncementCourse[]
   classroomCourses  ClassroomCourse[]
   changes           CourseChange[]
+  topics            Topic[]
+  spaceLinks        SpaceCourse[]
 
   @@index([userId, status])
   @@index([termId])
@@ -1057,8 +1060,9 @@ model LearningSpace {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  goals  LearningGoal[]
-  topics Topic[]
+  goals       LearningGoal[]
+  topics      Topic[]
+  courseLinks SpaceCourse[]
 
   // One space per name per student (the service also checks case-insensitively).
   @@unique([userId, title])
@@ -1106,12 +1110,15 @@ enum Understanding {
 // trees later. `learningSpaceId` is nullable so course topics (L3) can reuse the
 // table. Names are unique per parent, ignoring case: a unique index on
 // lower(name) is created in the migration (Prisma can't express it).
+// A topic belongs to exactly one space or one course (CHECK in the migration, L3).
 model Topic {
   id                     String         @id @default(cuid())
   userId                 String
   user                   User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   learningSpaceId        String?
   learningSpace          LearningSpace? @relation(fields: [learningSpaceId], references: [id], onDelete: Cascade)
+  courseId               String?
+  course                 Course?        @relation(fields: [courseId], references: [id], onDelete: Cascade)
   parentId               String?
   parent                 Topic?         @relation("TopicTree", fields: [parentId], references: [id], onDelete: Cascade)
   children               Topic[]        @relation("TopicTree")
@@ -1123,7 +1130,28 @@ model Topic {
   updatedAt              DateTime       @updatedAt
 
   @@index([learningSpaceId, parentId])
+  @@index([courseId, parentId])
   @@index([parentId])
   @@index([userId, understanding])
   @@map("topic")
+}
+
+// Links independent learning to formal study (L3): "Web Development" can link
+// to the course "Web Programming". Both sides must belong to the same user
+// (checked in the service, in one transaction). Removing a link deletes only
+// the link; deleting either side removes it too.
+model SpaceCourse {
+  id              String        @id @default(cuid())
+  userId          String
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  learningSpaceId String
+  learningSpace   LearningSpace @relation(fields: [learningSpaceId], references: [id], onDelete: Cascade)
+  courseId        String
+  course          Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdAt       DateTime      @default(now())
+
+  @@unique([learningSpaceId, courseId])
+  @@index([courseId])
+  @@index([userId])
+  @@map("space_course")
 }
