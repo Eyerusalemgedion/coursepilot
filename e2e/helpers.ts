@@ -22,6 +22,10 @@ export async function signUp(page: Page, name = "Test Student") {
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 export async function expectNoViolations(page: Page) {
+  // Next.js streams page metadata: for browsers the <title> can arrive after
+  // the load event. Wait for it so axe doesn't report "document-title" on a
+  // page that is still streaming (this caused intermittent CI failures).
+  await expect(page).toHaveTitle(/\S/);
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   // Map to a short summary so a failure message says what and where.
   const summary = results.violations.map((v) => ({

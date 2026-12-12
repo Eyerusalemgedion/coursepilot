@@ -25,7 +25,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByRole("button", { name: "Create account" }).click();
       await expect(page).toHaveURL(/\/dashboard$/);
 
-      for (const path of ["/dashboard", "/settings", "/academic", "/academic/deadlines", "/academic/courses/new", "/tasks", "/tasks/calendar", "/academic/studies", "/reminders", "/inbox", "/setup", "/fees"]) {
+      for (const path of ["/dashboard", "/settings", "/academic", "/academic/deadlines", "/academic/courses/new", "/tasks", "/tasks/calendar", "/academic/studies", "/reminders", "/inbox", "/setup", "/fees", "/learn", "/learn/new"]) {
         await page.goto(path);
         await expectNoViolations(page);
       }
@@ -76,7 +76,15 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByRole("button", { name: "Link Telegram" }).click();
       await expect(page.locator("code")).toBeVisible();
       await expectNoViolations(page);
-      for (const path of ["/inbox", "/inbox?view=all", inboxItemPath, "/academic/studies", "/academic/courses/history", coursePath, `${coursePath}/edit`, examPath, "/academic", "/academic/deadlines", "/tasks", taskPath, "/tasks/calendar", "/tasks/calendar?view=week", "/dashboard"]) {
+      await page.goto("/learn/new");
+      await page.getByLabel("Name").fill("Accessible Space");
+      await page.getByRole("button", { name: "Create space" }).click();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Accessible Space");
+      await page.getByRole("region", { name: "Add a goal" }).getByLabel("Goal", { exact: true }).fill("Read one chapter");
+      await page.getByRole("button", { name: "Add goal" }).click();
+      await expect(page.getByText("Goal added.")).toBeVisible();
+      const spacePath = new URL(page.url()).pathname;
+      for (const path of ["/inbox", "/inbox?view=all", spacePath, `${spacePath}/edit`, "/learn", inboxItemPath, "/academic/studies", "/academic/courses/history", coursePath, `${coursePath}/edit`, examPath, "/academic", "/academic/deadlines", "/tasks", taskPath, "/tasks/calendar", "/tasks/calendar?view=week", "/dashboard"]) {
         await page.goto(path);
         await expectNoViolations(page);
       }

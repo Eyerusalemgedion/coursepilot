@@ -59,6 +59,8 @@ model User {
   storedFiles         StoredFile[]
   sourceFiles         SourceFile[]
   feeReceipts         FeeReceipt[]
+  learningSpaces      LearningSpace[]
+  learningGoals       LearningGoal[]
 
   @@map("user")
 }
@@ -1029,4 +1031,60 @@ model ClassroomCourse {
   @@unique([userId, googleCourseId])
   @@index([courseId])
   @@map("classroom_course")
+}
+
+// ---------------------------------------------------------------------------
+// Learning Hub (Phase 3). Independent learning: spaces, goals (L1); topics,
+// course links and the Library follow in later increments.
+// ---------------------------------------------------------------------------
+
+// A Learning Space is something the student learns on their own, e.g.
+// "Web Development". `icon` and `color` are names from fixed lists in
+// src/lib/learning-spaces.ts (ADR-036), never class names or raw colours, so
+// the UI can't be made to render arbitrary styles. Unknown names fall back to
+// the default when shown.
+model LearningSpace {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  icon        String
+  color       String
+  // Archived spaces keep everything but leave the main list and dashboard.
+  archivedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  goals LearningGoal[]
+
+  // One space per name per student (the service also checks case-insensitively).
+  @@unique([userId, title])
+  @@index([userId, archivedAt])
+  @@map("learning_space")
+}
+
+enum GoalStatus {
+  OPEN
+  DONE
+  DROPPED
+}
+
+model LearningGoal {
+  id              String        @id @default(cuid())
+  userId          String
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  learningSpaceId String
+  learningSpace   LearningSpace @relation(fields: [learningSpaceId], references: [id], onDelete: Cascade)
+  title           String
+  targetDate      DateTime?     @db.Date
+  status          GoalStatus    @default(OPEN)
+  // Set when the goal is marked done, cleared when reopened.
+  completedAt     DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([learningSpaceId, status])
+  @@index([userId, status, targetDate])
+  @@map("learning_goal")
 }

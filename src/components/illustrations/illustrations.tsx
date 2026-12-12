@@ -143,6 +143,23 @@ export function StudiesIllustration(props: Props) {
   );
 }
 
+/** Three subject tiles on a board, with a dashed slot for a new one. */
+export function SpacesIllustration(props: Props) {
+  return (
+    <Spot {...props}>
+      <rect x="18" y="14" width="84" height="64" rx="6" fill={c.surface} {...stroke} />
+      <rect x="28" y="24" width="28" height="20" rx="4" fill={c.primary} />
+      <path d="m37 31-4 3 4 3m10-6 4 3-4 3" fill="none" stroke={c.surface} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="64" y="24" width="28" height="20" rx="4" fill={c.soft} stroke={c.accent} strokeWidth="2" />
+      <circle cx="78" cy="34" r="5" fill="none" stroke={c.accent} strokeWidth="2" />
+      <rect x="28" y="50" width="28" height="20" rx="4" fill={c.base} />
+      <rect x="34" y="58" width="16" height="3.5" rx="1.75" fill={c.surface} />
+      <rect x="64" y="50" width="28" height="20" rx="4" fill="none" stroke={c.line} strokeWidth="2" strokeDasharray="4 3" />
+      <path d="M78 55v10m-5-5h10" fill="none" stroke={c.line} strokeWidth="2" strokeLinecap="round" />
+    </Spot>
+  );
+}
+
 export const EMPTY_ILLUSTRATIONS = {
   inbox: InboxIllustration,
   tasks: TasksIllustration,
@@ -152,6 +169,7 @@ export const EMPTY_ILLUSTRATIONS = {
   fees: FeesIllustration,
   done: AllDoneIllustration,
   studies: StudiesIllustration,
+  spaces: SpacesIllustration,
 } as const;
 
 export type EmptyIllustration = keyof typeof EMPTY_ILLUSTRATIONS;

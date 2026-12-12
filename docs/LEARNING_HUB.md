@@ -25,7 +25,7 @@ Phases 1–2 cover **formal** study: courses, deadlines, exams, the Inbox, fees.
 
 | # | Item | Roadmap | Depends on | Size |
 |---|---|---|---|---|
-| L1 | **Learning Spaces + goals.** Create/edit/archive a space with title, description, subject icon and colour; goals with optional target date and status (open/done/dropped). `/learn` list, `/learn/[id]` page. Nav item goes live. | 3.1 | — | M |
+| L1 ✅ | **Learning Spaces + goals.** Create/edit/archive a space with title, description, subject icon and colour; goals with optional target date and status (open/done/dropped). `/learn` list, `/learn/[id]` page. Nav item goes live. | 3.1 | — | M |
 | L2 | **Topics + understanding.** Topic outline inside a space (subtopics one level deep at first), understanding status `ENCOUNTERED → STUDYING → PRACTICED → DEMONSTRATED`, plus `NEEDS_REVIEW`. Only the student changes it (no AI yet). | 3.2 | L1 | M |
 | L3 | **Link spaces ↔ courses.** A space can link to any of the student's courses; the course page shows linked spaces. Topics can belong to a course too. | 3.3 | L1, L2 | S |
 | L4 | **Library: saved links and manual entries.** Types: link, YouTube, book, online course, note, other. URL validated on the server; YouTube ID parsed from the URL. Each entry links to spaces, courses and topics (`ResourceLink`, exactly one target per row). `/library` with type filter and search by title. Previews: see Q2. "Updated" date shown. | 3.4 | L1–L3 | M |
@@ -49,7 +49,7 @@ Icons and colours are stored as names from a list in code, not as free text, so 
 
 ## 5. Decisions to make (ADRs written when answered)
 
-- **ADR-036 Subject icons:** a curated list of ~30 lucide icons (code, calculator, flask, globe, languages, music, palette, book, …) and the theme's chart colours, picked by the student; no uploads, no AI-generated art (DESIGN.md imagery rules).
+- **ADR-036 Subject icons** (accepted, built in L1): a curated list of ~30 lucide icons (code, calculator, flask, globe, languages, music, palette, book, …) and the theme's chart colours, picked by the student; no uploads, no AI-generated art (DESIGN.md imagery rules).
 - **ADR-037 Link previews** (Q2).
 - **ADR-038 Library processing** (Q4): keep `after()` like ADR-035, or build the ADR-021 `Job` table now.
 
