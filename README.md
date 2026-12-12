@@ -41,6 +41,7 @@ cp .env.example .env          # then set BETTER_AUTH_SECRET (see below)
 docker compose up -d          # starts Postgres with `coursepilot` and `coursepilot_test` databases
 npm install                   # also generates the Prisma client
 npm run db:migrate            # creates the tables
+npm run db:seed               # loads the institution directory (safe to run again)
 npm run dev
 ```
 
@@ -75,6 +76,7 @@ Open http://localhost:3000 and create an account.
 | `npm run test:e2e` | Browser tests (Playwright); builds and starts the app on port 3100 |
 | `npm run db:migrate` | Create/apply migrations in development |
 | `npm run db:deploy` | Apply migrations in production/CI |
+| `npm run db:seed` | Load or update the institution directory from `prisma/data/institutions.ts` (run after migrations; safe to repeat) |
 | `npm run db:studio` | Browse the database in Prisma Studio |
 
 ## Testing

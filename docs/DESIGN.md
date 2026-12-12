@@ -144,8 +144,32 @@ Text needs 4.5:1 (WCAG 1.4.3). Focus rings, input borders and chart marks need
   below the fold, and with alt text that says what it shows (or empty alt if it
   is purely decorative).
 
-The illustration examples are in the palette proposal page (project files,
-`coursepilot-palettes/palette-proposals.html`). They are not in the app yet.
+### What is built (roadmap 1.17)
+
+- `src/components/illustrations/illustrations.tsx`: the illustration set, as
+  inline SVG components that use only CSS variables (a unit test enforces
+  this). Spot illustrations: `inbox`, `tasks`, `courses`, `calendar`,
+  `reminders`, `fees`, `done`, `studies`. Hero: `SetupHero`.
+- `<EmptyState illustration="tasks" ... />` adds a spot illustration (96 x 72,
+  `aria-hidden`, because the message says the same thing). It is used once per
+  page, on the page's main list: Academic courses, course history, Your
+  studies, Tasks, Calendar, Deadlines (all submitted), a course's assignments
+  (all submitted), Reminders, Fees and the Inbox (not when filters hide
+  everything). Dashboard cards stay text-only.
+- Guided setup shows `SetupHero` beside the title from the `sm` breakpoint up.
+  It is hidden on phones so the steps stay above the fold, and the finished
+  screen shows `done`.
+- `InstitutionBadge` (`institution-badge.tsx`) shows initials, from the short
+  name when it is 5 characters or fewer, or else from the first letters of the
+  name, skipping "of", "the" and similar. It is decorative because the name is
+  always next to it.
+- Not yet, because the features don't exist: subject tiles for Learning Spaces
+  and previews for Library resources. They follow the same rules when Phase 3
+  builds them.
+
+To add an illustration: draw it on the 120 x 90 grid with the `Spot` wrapper,
+use only the colours in the `c` map, add it to `EMPTY_ILLUSTRATIONS`, and
+check it in both themes.
 
 ## Checklist for a new screen
 

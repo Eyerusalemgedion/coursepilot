@@ -2,7 +2,7 @@ import * as z from "zod";
 import { zonedDateTimeToUtc } from "@/lib/dates";
 import { requiredId } from "@/lib/zod-helpers";
 
-export const REMINDER_TARGETS = ["assignment", "assessment", "task"] as const;
+export const REMINDER_TARGETS = ["assignment", "assessment", "task", "fee"] as const;
 export type ReminderTarget = (typeof REMINDER_TARGETS)[number];
 
 // "When" options; numbers are minutes before the item's date.

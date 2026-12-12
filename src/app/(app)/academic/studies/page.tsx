@@ -5,21 +5,25 @@ import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { Badge, Card } from "@/components/ui/card";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
+import { InstitutionBadge } from "@/components/illustrations/institution-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatDateOnly } from "@/lib/dates";
 import { deleteAcademicYearAction, deleteInstitutionAction, deleteProgramAction } from "@/modules/studies/actions";
 import { InstitutionForm } from "@/modules/studies/forms";
 import { PROGRAM_STATUS_LABELS } from "@/modules/studies/schema";
-import { listInstitutions } from "@/modules/studies/service";
+import { InstitutionSearch } from "@/modules/studies/institution-search";
+import { listInstitutions, searchInstitutions } from "@/modules/studies/service";
 import { requireUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Your studies" };
 
 const iconButton = `${buttonStyles.ghost} px-2`;
 
-export default async function StudiesPage() {
+export default async function StudiesPage({ searchParams }: PageProps<"/academic/studies">) {
   const user = await requireUser();
-  const institutions = await listInstitutions(user.id);
+  const q = (await searchParams).q;
+  const query = typeof q === "string" ? q.slice(0, 100) : "";
+  const [institutions, results] = await Promise.all([listInstitutions(user.id), searchInstitutions(user.id, query)]);
 
   return (
     <div className="space-y-8">
@@ -29,30 +33,37 @@ export default async function StudiesPage() {
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           Where you study, your program and its academic years. All of this is optional, and only what you type here is used.
         </p>
+        <p className="mt-2 text-sm">
+          <Link href="/setup" className="font-medium text-primary hover:underline">Use the guided setup</Link>
+          <span className="text-muted-foreground"> to add your institution, program, term and courses step by step.</span>
+        </p>
       </div>
 
       {institutions.length === 0 ? (
-        <EmptyState message="No institution yet. Add your university or school below, then your program." />
+        <EmptyState illustration="studies" message="No institution yet. Add your university or school below, then your program." />
       ) : (
         <ul className="space-y-4">
           {institutions.map((inst) => (
             <li key={inst.id} className="rounded-xl border border-border bg-surface p-5 shadow-sm">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                  <h2 className="text-lg font-semibold">
-                    {inst.name}
-                    {inst.shortName && <span className="ml-2 text-sm font-normal text-muted-foreground">({inst.shortName})</span>}
-                  </h2>
-                  <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                    {inst.country && <span>{inst.country}</span>}
-                    {inst.website && (
-                      <a href={inst.website} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-foreground hover:underline">
-                        Website <ExternalLink className="size-3" />
-                        <span className="sr-only">(opens in a new tab)</span>
-                      </a>
-                    )}
-                    <span>Entered by you</span>
-                  </p>
+                <div className="flex items-start gap-3">
+                  <InstitutionBadge name={inst.name} shortName={inst.shortName} />
+                  <div>
+                    <h2 className="text-lg font-semibold">
+                      {inst.name}
+                      {inst.shortName && <span className="ml-2 text-sm font-normal text-muted-foreground">({inst.shortName})</span>}
+                    </h2>
+                    <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                      {inst.country && <span>{inst.country}</span>}
+                      {inst.website && (
+                        <a href={inst.website} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-foreground hover:underline">
+                          Website <ExternalLink className="size-3" />
+                          <span className="sr-only">(opens in a new tab)</span>
+                        </a>
+                      )}
+                      <span>{inst.directoryId ? "From directory" : "Added by you"}</span>
+                    </p>
+                  </div>
                 </div>
                 <div className="flex gap-1">
                   <Link href={`/academic/studies/programs/new?institutionId=${inst.id}`} className={buttonStyles.secondary}>
@@ -152,7 +163,13 @@ export default async function StudiesPage() {
       )}
 
       <Card title="Add an institution" description="Your university, college or school. CoursePilot does not check or verify it.">
-        <InstitutionForm />
+        <div className="space-y-6">
+          <InstitutionSearch action="/academic/studies" query={query} results={results} />
+          <div className="space-y-3 border-t border-border pt-4">
+            <h3 className="text-sm font-semibold">Not in the list? Add it yourself</h3>
+            <InstitutionForm key={query} initial={{ name: query, shortName: "", country: "", website: "" }} />
+          </div>
+        </div>
       </Card>
     </div>
   );

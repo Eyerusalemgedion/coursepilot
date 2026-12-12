@@ -1,11 +1,12 @@
 import "server-only";
 import { toDateOnlyValue, toDateTimeLocalValue } from "@/lib/dates";
+import { feeSummary } from "@/lib/fees";
 import { db } from "@/server/db";
 
 // The calendar has no table of its own: it reads the user's assignments,
 // exams, tasks and term dates for a time range and merges them.
 
-export type CalendarItemType = "assignment" | "assessment" | "task" | "term";
+export type CalendarItemType = "assignment" | "assessment" | "task" | "term" | "fee";
 
 export type CalendarItem = {
   key: string;
@@ -31,12 +32,14 @@ export async function getCalendarItems(userId: string, range: { from: Date; to: 
   const course = { select: { title: true, code: true } } as const;
   const notDropped = { status: { not: "DROPPED" as const } };
 
-  const [assignments, assessments, tasks, terms] = await Promise.all([
+  const [assignments, assessments, tasks, terms, fees] = await Promise.all([
     // Items of dropped courses stay on the course page but leave the calendar (ADR-029).
     db.assignment.findMany({ where: { userId, dueAt: inRange, course: notDropped }, include: { course } }),
     db.assessment.findMany({ where: { userId, scheduledAt: inRange, course: notDropped }, include: { course, result: { select: { id: true } } } }),
     db.task.findMany({ where: { userId, dueAt: inRange, OR: [{ courseId: null }, { course: notDropped }] }, include: { course } }),
     db.term.findMany({ where: { userId, OR: [{ startDate: termWindow }, { endDate: termWindow }] } }),
+    // Fee due dates (O8a, ADR-031): all-day, "done" once the student's records show it settled.
+    db.feeItem.findMany({ where: { userId, dueDate: termWindow }, include: { payments: { select: { kind: true, amount: true } } } }),
   ]);
 
   const day = (d: Date) => toDateTimeLocalValue(d, timeZone).slice(0, 10);
@@ -88,6 +91,16 @@ export async function getCalendarItems(userId: string, range: { from: Date; to: 
           done: false,
         })),
     ),
+    ...fees.map((f) => ({
+      key: `fee-${f.id}`,
+      type: "fee" as const,
+      title: `${f.label} due`,
+      day: toDateOnlyValue(f.dueDate!),
+      at: null,
+      href: `/fees/${f.id}`,
+      course: null,
+      done: feeSummary(f, f.payments, f.dueDate!).balanceCents <= 0,
+    })),
   ];
 
   // All-day items first within a day, then by time.

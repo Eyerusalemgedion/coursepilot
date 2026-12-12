@@ -39,7 +39,7 @@ export async function createReminderAction(_prev: ReminderFormState, formData: F
 
 // Return targets are limited to the app's own pages.
 function safeReturnPath(value: string) {
-  return /^\/(reminders|dashboard|tasks|academic)(\/|\?|$)/.test(value) ? value : "/reminders";
+  return /^\/(reminders|dashboard|tasks|academic|fees)(\/|\?|$)/.test(value) ? value : "/reminders";
 }
 
 export async function dismissReminderAction(formData: FormData) {

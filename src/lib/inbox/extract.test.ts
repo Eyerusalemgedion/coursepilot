@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { extract, extractAudiences, extractCourseCodes, extractDates, extractYears, normalizeForHash, titleFromText } from "./extract";
+import {
+  extract,
+  extractAudiences,
+  extractCohorts,
+  extractCourseCodes,
+  extractDates,
+  extractFaculties,
+  extractTerms,
+  extractYears,
+  normalizeForHash,
+  titleFromText,
+} from "./extract";
 
 const values = (facts: { value: string }[]) => facts.map((f) => f.value);
 
@@ -73,5 +84,27 @@ describe("extract", () => {
 
   it("normalizes text so the same notice pasted twice hashes the same", () => {
     expect(normalizeForHash("Exam  Moved\n\nto Monday ")).toBe(normalizeForHash("exam moved to monday"));
+  });
+});
+
+describe("faculty, batch and term (O4)", () => {
+  it("finds a faculty or college by its name", () => {
+    const facts = extractFaculties("To all students of the College of Natural and Computational Sciences");
+    expect(facts).toHaveLength(1);
+    expect(facts[0]).toMatchObject({ name: "FACULTY", provenance: "STATED" });
+    expect(facts[0].value).toMatch(/^College of Natural and Computational Sciences/);
+  });
+
+  it("reads batches, cohorts and sections as comparable keys", () => {
+    expect(values(extractCohorts("2016 E.C. batch students"))).toEqual(["YEAR:2016:EC"]);
+    expect(values(extractCohorts("Batch 14 orientation"))).toEqual(["BATCH:14"]);
+    expect(values(extractCohorts("Section B lab moved"))).toEqual(["SECTION:B"]);
+    expect(values(extractCohorts("Our class of 2020 reunion"))).toEqual([]);
+  });
+
+  it("reads semesters and seasons", () => {
+    expect(values(extractTerms("Semester II registration"))).toEqual(["SEM:2"]);
+    expect(values(extractTerms("second semester timetable"))).toEqual(["SEM:2"]);
+    expect(values(extractTerms("Fall 2026 add/drop"))).toEqual(["SEASON:FALL:2026"]);
   });
 });

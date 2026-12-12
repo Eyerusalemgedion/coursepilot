@@ -1,22 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { expectNoViolations } from "./helpers";
 
-// Automated WCAG checks with axe-core. These catch roughly a third of WCAG
-// problems (contrast, missing labels, bad ARIA, heading/landmark issues).
-// The rest needs a human: see docs/ACCESSIBILITY.md for the manual checklist.
-const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
-
-async function expectNoViolations(page: Page) {
-  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
-  // Map to a short summary so a failure message says what and where.
-  const summary = results.violations.map((v) => ({
-    id: v.id,
-    impact: v.impact,
-    help: v.help,
-    targets: v.nodes.map((n) => n.target.join(" ")),
-  }));
-  expect(summary).toEqual([]);
-}
 
 for (const colorScheme of ["light", "dark"] as const) {
   test.describe(`${colorScheme} theme`, () => {
@@ -41,7 +25,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByRole("button", { name: "Create account" }).click();
       await expect(page).toHaveURL(/\/dashboard$/);
 
-      for (const path of ["/dashboard", "/settings", "/academic", "/academic/deadlines", "/academic/courses/new", "/tasks", "/tasks/calendar", "/academic/studies", "/reminders", "/inbox"]) {
+      for (const path of ["/dashboard", "/settings", "/academic", "/academic/deadlines", "/academic/courses/new", "/tasks", "/tasks/calendar", "/academic/studies", "/reminders", "/inbox", "/setup", "/fees", "/learn", "/learn/new"]) {
         await page.goto(path);
         await expectNoViolations(page);
       }
@@ -92,7 +76,22 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByRole("button", { name: "Link Telegram" }).click();
       await expect(page.locator("code")).toBeVisible();
       await expectNoViolations(page);
-      for (const path of ["/inbox", "/inbox?view=all", inboxItemPath, "/academic/studies", "/academic/courses/history", coursePath, `${coursePath}/edit`, examPath, "/academic", "/academic/deadlines", "/tasks", taskPath, "/tasks/calendar", "/tasks/calendar?view=week", "/dashboard"]) {
+      await page.goto("/learn/new");
+      await page.getByLabel("Name").fill("Accessible Space");
+      await page.getByRole("button", { name: "Create space" }).click();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Accessible Space");
+      await page.getByRole("region", { name: "Add a goal" }).getByLabel("Goal", { exact: true }).fill("Read one chapter");
+      await page.getByRole("button", { name: "Add goal" }).click();
+      await expect(page.getByText("Goal added.")).toBeVisible();
+      await page.getByRole("region", { name: "Topics" }).getByLabel("Topic", { exact: true }).fill("Chapter one");
+      await page.getByRole("button", { name: "Add topic" }).click();
+      await expect(page.getByText("Topic added.")).toBeVisible();
+      await page.getByRole("region", { name: "Topics" }).getByLabel("Topic", { exact: true }).fill("Key terms");
+      await page.getByLabel("Goes under").selectOption({ label: "Chapter one" });
+      await page.getByRole("button", { name: "Add topic" }).click();
+      await expect(page.getByRole("list", { name: "Subtopics of Chapter one" })).toBeVisible();
+      const spacePath = new URL(page.url()).pathname;
+      for (const path of ["/inbox", "/inbox?view=all", spacePath, `${spacePath}/edit`, "/learn", inboxItemPath, "/academic/studies", "/academic/courses/history", coursePath, `${coursePath}/edit`, examPath, "/academic", "/academic/deadlines", "/tasks", taskPath, "/tasks/calendar", "/tasks/calendar?view=week", "/dashboard"]) {
         await page.goto(path);
         await expectNoViolations(page);
       }

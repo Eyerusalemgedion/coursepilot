@@ -6,7 +6,8 @@ import { buttonStyles } from "@/components/ui/button-styles";
 import { Badge, Card } from "@/components/ui/card";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { inputStyles } from "@/components/ui/form";
-import { formatDateOnly, parseDateOnly } from "@/lib/dates";
+import { formatDateOnly, formatDateTime, parseDateOnly } from "@/lib/dates";
+import { getProfile } from "@/modules/profile/service";
 import { listCourses } from "@/modules/courses/service";
 import {
   deleteAnnouncementAction,
@@ -17,12 +18,27 @@ import {
   setSavedAction,
   unlinkCourseAction,
 } from "@/modules/inbox/actions";
-import { ReasonList, RELEVANCE_LABELS, sourceText } from "@/modules/inbox/parts";
+import { moveText, ReasonList, RELEVANCE_LABELS, sourceText, TRIGGER_LABELS } from "@/modules/inbox/parts";
 import { CATEGORIES, CATEGORY_LABELS, type InboxCategory } from "@/modules/inbox/schema";
 import { getAnnouncement, markReadOnOpen, type AttachmentInfo } from "@/modules/inbox/service";
 import { SuggestionForm } from "@/modules/inbox/suggestion-form";
 import { requireUser } from "@/server/session";
 
+const FILE_STATUS_TEXT = {
+  PENDING: "Saving…",
+  TOO_LARGE: "Not saved: larger than 20 MB",
+  UNSUPPORTED: "Not saved: only PDFs, Word files and photos are kept",
+  FAILED: "Couldn’t be saved",
+} as const;
+
+// Shown next to a saved file whose text wasn't read (O8c: no AI).
+const TEXT_STATUS_TEXT = {
+  PHOTO: "Reading text in photos needs AI, which isn’t set up yet",
+  NOT_READ: "Text not read",
+  NO_TEXT: "No text found, maybe a scan. Reading scans needs AI.",
+  FAILED: "Couldn’t read the text",
+  READ: "",
+} as const;
 export async function generateMetadata({ params }: PageProps<"/inbox/[announcementId]">): Promise<Metadata> {
   const user = await requireUser();
   const a = await getAnnouncement(user.id, (await params).announcementId);
@@ -35,6 +51,9 @@ const FACT_LABELS = {
   YEAR_OF_STUDY: "Year of study",
   DATE: "Date mentioned",
   CATEGORY: "Category guess",
+  FACULTY: "Faculty or college",
+  COHORT: "Batch or section",
+  TERM: "Semester or term",
 } as const;
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -50,7 +69,21 @@ function factValue(name: keyof typeof FACT_LABELS, value: string) {
   if (name === "AUDIENCE" && value === "ALL") return "All students";
   if (name === "YEAR_OF_STUDY") return `Year ${value}`;
   if (name === "CATEGORY") return CATEGORY_LABELS[value as InboxCategory] ?? value;
+  if (name === "COHORT" || name === "TERM") return keyText(value);
   return value;
+}
+
+const SEASONS: Record<string, string> = { FALL: "Fall", SPRING: "Spring", SUMMER: "Summer", WINTER: "Winter" };
+
+// Batch and term keys from src/lib/inbox/extract.ts, in words.
+function keyText(key: string) {
+  const [kind, a, b] = key.split(":");
+  if (kind === "YEAR") return `${a}${b === "EC" ? " E.C." : b === "GC" ? " G.C." : ""} batch`;
+  if (kind === "BATCH") return `Batch ${a}`;
+  if (kind === "SECTION") return `Section ${a}`;
+  if (kind === "SEM") return `Semester ${a}`;
+  if (kind === "SEASON") return `${SEASONS[a] ?? a} ${b}`;
+  return key;
 }
 
 const SUGGESTION_LABELS = { ADD_ASSIGNMENT: "Add assignment", ADD_EXAM: "Add exam", ADD_TASK: "Add to-do" } as const;
@@ -79,7 +112,7 @@ export default async function AnnouncementPage({ params }: PageProps<"/inbox/[an
   // Opening an announcement counts as reading it (first time only).
   await markReadOnOpen(user.id, a.id);
 
-  const courses = await listCourses(user.id);
+  const [courses, { timezone }] = await Promise.all([listCourses(user.id), getProfile(user.id)]);
   const linkedIds = new Set(a.courses.map((c) => c.courseId));
   const linkable = courses.filter((c) => !linkedIds.has(c.id));
   const courseOptions = courses.map((c) => ({ id: c.id, label: c.code ? `${c.code} · ${c.title}` : c.title }));
@@ -178,17 +211,47 @@ export default async function AnnouncementPage({ params }: PageProps<"/inbox/[an
                     {files.length > 0 && (
                       <div className="text-sm">
                         <ul className="space-y-1">
-                          {files.map((f, i) => (
-                            <li key={i} className="flex items-center gap-2">
-                              <Paperclip className="size-4 text-muted-foreground" />
-                              <span>{f.fileName ?? (f.kind === "photo" ? "Photo" : "File")}</span>
-                              {f.sizeBytes ? <span className="text-xs text-muted-foreground">{formatSize(f.sizeBytes)}</span> : null}
-                            </li>
-                          ))}
+                          {files.map((f, i) => {
+                            const saved = m.files.find((x) => x.position === i);
+                            const name = saved?.file?.originalName ?? f.fileName ?? (f.kind === "photo" ? "Photo" : "File");
+                            const size = saved?.file?.sizeBytes ?? f.sizeBytes;
+                            const isImage = saved?.file?.mimeType.startsWith("image/");
+                            return (
+                              <li key={i} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                <Paperclip className="size-4 text-muted-foreground" />
+                                {saved?.status === "SAVED" && saved.file ? (
+                                  <a
+                                    href={`/api/files/${saved.file.id}`}
+                                    className="font-medium text-primary underline-offset-2 hover:underline"
+                                    {...(isImage ? { target: "_blank", rel: "noopener" } : { download: name })}
+                                  >
+                                    {name}
+                                    <span className="sr-only">{isImage ? " (opens in a new tab)" : " (download)"}</span>
+                                  </a>
+                                ) : (
+                                  <span>{name}</span>
+                                )}
+                                {size ? <span className="text-xs text-muted-foreground">{formatSize(size)}</span> : null}
+                                {saved && saved.status !== "SAVED" && <span className="text-xs text-muted-foreground">{FILE_STATUS_TEXT[saved.status]}</span>}
+                                {saved?.status === "SAVED" && saved.textStatus !== "READ" && (
+                                  <span className="text-xs text-muted-foreground">{TEXT_STATUS_TEXT[isImage ? "PHOTO" : saved.textStatus]}</span>
+                                )}
+                                {saved?.textStatus === "READ" && saved.extractedText && (
+                                  <details className="basis-full pl-6">
+                                    <summary className="inline-flex min-h-6 cursor-pointer items-center text-xs font-medium text-primary">Text read from this file</summary>
+                                    <div className="mt-1 max-h-80 overflow-y-auto whitespace-pre-wrap break-words rounded-lg bg-surface-muted p-3 text-xs leading-relaxed">{saved.extractedText}</div>
+                                  </details>
+                                )}
+                              </li>
+                            );
+                          })}
                         </ul>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          Files aren&rsquo;t saved in CoursePilot yet{m.originalUrl ? ", so open the original to get them." : "."}
-                        </p>
+                        {files.some((_, i) => m.files.find((x) => x.position === i)?.status !== "SAVED") && (
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {m.files.length === 0 ? "This file wasn’t saved in CoursePilot" : "Some files aren’t saved in CoursePilot"}
+                            {m.originalUrl ? ", so open the original to get them." : "."}
+                          </p>
+                        )}
                       </div>
                     )}
                   </div>
@@ -197,7 +260,7 @@ export default async function AnnouncementPage({ params }: PageProps<"/inbox/[an
             </div>
           </Card>
 
-          <Card title="What CoursePilot found" description="Found by simple text rules. “Stated” means the words are in the message; “Guess” means it was inferred.">
+          <Card title="What CoursePilot found" description="Found by simple text rules. “Stated” means the words are in the message or its files; “Guess” means it was inferred.">
             {a.facts.length === 0 ? (
               <p className="text-sm text-muted-foreground">No course codes, audience, year or dates were found in the text.</p>
             ) : (
@@ -245,6 +308,22 @@ export default async function AnnouncementPage({ params }: PageProps<"/inbox/[an
               </div>
             </div>
           </Card>
+
+          {a.relevanceChanges.length > 0 && (
+            <Card title="Sorting history" description="When you change your courses or studies, CoursePilot checks this announcement again. Your read and saved marks stay as they were.">
+              <ol className="space-y-4 text-sm">
+                {a.relevanceChanges.map((c) => (
+                  <li key={c.id} className="space-y-1">
+                    <p className="font-medium">{moveText(c.fromRelevance, c.toRelevance)}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {formatDateTime(c.createdAt, timezone)}, after {TRIGGER_LABELS[c.trigger]}
+                    </p>
+                    <ReasonList reasons={c.reasons} />
+                  </li>
+                ))}
+              </ol>
+            </Card>
+          )}
 
           <Card title="Courses">
             <div className="space-y-3">

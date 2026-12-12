@@ -39,3 +39,16 @@ export function sourceText(message: { sourceLabel: string | null; kind: string }
   if (!message) return "Unknown source";
   return message.sourceLabel ?? "Added by you";
 }
+
+/** What the student changed that made CoursePilot sort an announcement again. */
+export const TRIGGER_LABELS = {
+  COURSES_CHANGED: "your courses changed",
+  STUDIES_CHANGED: "your studies changed",
+  TERMS_CHANGED: "your terms changed",
+  FILE_READ: "CoursePilot read the attached file",
+} as const;
+
+/** "Moved from Needs review to Not for you". */
+export function moveText(from: Relevance, to: Relevance) {
+  return `Moved from ${RELEVANCE_LABELS[from]} to ${RELEVANCE_LABELS[to]}`;
+}

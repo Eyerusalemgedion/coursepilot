@@ -4,7 +4,8 @@ import { parseDateOnly, toDateTimeLocalValue } from "@/lib/dates";
 import { ingestMessage } from "@/modules/inbox/service";
 import { getProfile } from "@/modules/profile/service";
 import { db } from "@/server/db";
-import { env } from "@/server/env";
+import { env, telegramConfig } from "@/server/env";
+import { pendingFiles, recordPendingFiles, saveTelegramFiles } from "./files";
 import { isCommand, normalizeMessage, startPayload, type TelegramUpdate } from "./parse";
 
 // Telegram forward-to-bot (docs/ACADEMIC_INBOX.md, I3). The student links their
@@ -59,7 +60,12 @@ export async function linkWithCode(code: string, telegramUser: { id: number; use
 }
 
 /** What the bot says back. Sent as the webhook's response, so no extra API call is needed. */
-export type BotReply = { chatId: number; text: string };
+export type BotReply = {
+  chatId: number;
+  text: string;
+  /** Work to run after the reply is sent (saving files), so Telegram isn't kept waiting. */
+  afterReply?: () => Promise<void>;
+};
 
 const HOW_TO_LINK =
   "To use me, link your CoursePilot account first: in CoursePilot open Settings, press “Link Telegram”, and follow the link it gives you.";
@@ -116,11 +122,23 @@ export async function handleUpdate(update: TelegramUpdate, now = new Date()): Pr
     { kind: "TELEGRAM_FORWARD", ...msg, originalUrl: msg.originalUrl },
     await localToday(userId, now),
   );
-  const files = msg.attachments.length
-    ? "\n\nFiles aren't saved in CoursePilot yet, so open the original in Telegram to get them."
-    : "";
   if (result.status === "already-received") return reply(`Already in your inbox: “${result.title}”\n${inboxLink(result.id)}`);
-  if (result.status === "merged")
-    return reply(`Already in your inbox: “${result.title}”. I added this as another source.\n${inboxLink(result.id)}`);
-  return reply(`Added to your inbox: “${result.title}”\n${RELEVANCE_TEXT[result.relevance]}\n${inboxLink(result.id)}${files}`);
+
+  // Files: rows now, downloads after the reply (O8c).
+  const config = telegramConfig();
+  const toSave = config && result.sourceMessageId ? await recordPendingFiles(userId, result.sourceMessageId, pendingFiles(msg)) : [];
+  const files = !msg.attachments.length || !config
+    ? ""
+    : toSave.length
+      ? "\n\nSaving the file in CoursePilot too. It shows on the announcement in a moment."
+      : "\n\nThis file can't be saved in CoursePilot (only PDFs, Word files and photos up to 20 MB), so open the original in Telegram to get it.";
+  const out =
+    result.status === "merged"
+      ? reply(`Already in your inbox: “${result.title}”. I added this as another source.\n${inboxLink(result.id)}${files}`)
+      : reply(`Added to your inbox: “${result.title}”\n${RELEVANCE_TEXT[result.relevance]}\n${inboxLink(result.id)}${files}`);
+  if (toSave.length && config && result.sourceMessageId) {
+    const sourceMessageId = result.sourceMessageId;
+    out.afterReply = () => saveTelegramFiles(config, userId, sourceMessageId, toSave);
+  }
+  return out;
 }

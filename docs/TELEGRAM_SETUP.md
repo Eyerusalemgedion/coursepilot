@@ -63,6 +63,6 @@ sequenceDiagram
 
 - **Replies** are returned as a Bot API call in the webhook response (Telegram supports this), so the server never calls Telegram itself.
 - **Duplicates:** a channel post has a stable ID (`channel:<chat id>:<message id>`), so forwarding it twice stores it once. The same text from another source is added to the existing announcement as an extra source.
-- **Files:** names, types and sizes are recorded, but files are **not downloaded yet** (that needs file storage, a later step). Bots can only download files up to 20 MB anyway.
+- **Files:** PDFs, Word files (.docx) and photos up to 20 MB are saved privately in CoursePilot right after the bot answers (Telegram doesn't let bots download bigger files). The text of PDFs and Word files is read without AI and used to sort the announcement; photos and scanned PDFs can't be read until AI is set up. Video, audio and other files are listed with their name and size only, so open the original in Telegram to get them.
 - **Links:** public channels get `https://t.me/<username>/<id>`. Private channels get `https://t.me/c/<id>/<id>`, which only opens for members. Forwards from people who hide their account have no link.
 - **Unlinking:** `/unlink` in the bot or the button in Settings. Announcements already in the inbox stay there.

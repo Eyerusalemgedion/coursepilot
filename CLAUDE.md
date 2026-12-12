@@ -12,11 +12,13 @@ CoursePilot is a Personal Learning Management System (Next.js 16 App Router, Typ
 - `npm test` — Vitest unit + integration tests (test DB `coursepilot_test`, see `vitest.config.ts`)
 - `npm run test:e2e` — Playwright (set `PW_CHROME_CHANNEL=chrome` to use system Chrome)
 - `npm run db:migrate` — new/apply migration (dev); `npx prisma generate` after schema edits
+- `npm run db:seed` — upsert the institution directory from `prisma/data/institutions.ts` (plain Node, by slug)
 - `docker compose up -d` — local Postgres
 
 ## Key files
 - `prisma/schema.prisma` — data model (Prisma 7; client generated to `src/generated/prisma`, import from `@/generated/prisma/client`)
 - `src/server/{env,db,auth,session}.ts` — validated env, Prisma client, Better Auth, `requireUser()`
+- `src/server/storage` + `src/modules/files` — private file storage (ADR-033); files are served only by `/api/files/[fileId]`
 - `src/lib/navigation.ts` — app sections and whether each is available or planned
 - `src/app/(app)` signed-in pages, `(auth)` sign-in/up, `(marketing)` landing
 - `docs/DESIGN.md` — design system: palette, theme switching, type, imagery rules

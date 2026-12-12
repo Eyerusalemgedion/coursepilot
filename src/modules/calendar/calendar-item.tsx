@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CheckSquare, ClipboardList, Flag, GraduationCap, type LucideIcon } from "lucide-react";
+import { CheckSquare, ClipboardList, Flag, GraduationCap, Wallet, type LucideIcon } from "lucide-react";
 import type { CalendarItem as Item, CalendarItemType } from "./service";
 
 // Each type has an icon and a spoken label, so the meaning never depends on colour alone.
@@ -8,6 +8,7 @@ export const TYPE_META: Record<CalendarItemType, { icon: LucideIcon; label: stri
   assessment: { icon: GraduationCap, label: "Exam or quiz" },
   task: { icon: CheckSquare, label: "Task" },
   term: { icon: Flag, label: "Term" },
+  fee: { icon: Wallet, label: "Fee" },
 };
 
 export function CalendarItemLink({ item, time, compact }: { item: Item; time: string | null; compact?: boolean }) {

@@ -177,7 +177,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/tasks/c
       <section aria-labelledby="agenda-heading" className="md:hidden">
         <h2 id="agenda-heading" className="sr-only">Agenda for {label}</h2>
         {days.length === 0 ? (
-          <EmptyState message={`Nothing scheduled this ${isWeek ? "week" : "month"}.`} />
+          <EmptyState illustration="calendar" message={`Nothing scheduled this ${isWeek ? "week" : "month"}.`} />
         ) : (
           <ol className="space-y-4">
             {days.map((d) => (

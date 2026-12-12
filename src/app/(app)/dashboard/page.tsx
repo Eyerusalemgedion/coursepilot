@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Check } from "lucide-react";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -15,6 +16,11 @@ import { TaskList } from "@/modules/tasks/task-list";
 import { listOpenTasks } from "@/modules/tasks/service";
 import { inboxCounts } from "@/modules/inbox/service";
 import { getProfile } from "@/modules/profile/service";
+import { hideSetupCardAction } from "@/modules/setup/actions";
+import { getSetupStatus } from "@/modules/setup/service";
+import { SpaceTile } from "@/components/learning/space-icon";
+import { GoalProgress } from "@/modules/learning/parts";
+import { dashboardSpaces } from "@/modules/learning/service";
 import { requireUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -28,7 +34,7 @@ export default async function DashboardPage() {
   const now = new Date();
   const profile = await getProfile(user.id);
   const nextWeek = { from: now, to: new Date(now.getTime() + 7 * 86_400_000) };
-  const [activeCourses, pendingAssignments, upcomingExams, openTasks, weekItems, progress, inbox] = await Promise.all([
+  const [activeCourses, pendingAssignments, upcomingExams, openTasks, weekItems, progress, inbox, learning] = await Promise.all([
     listCourses(user.id, { status: "ACTIVE" }),
     listPendingAssignments(user.id, { limit: DASHBOARD_LIST_LIMIT }),
     listUpcomingAssessments(user.id, { now, limit: 3 }),
@@ -36,7 +42,10 @@ export default async function DashboardPage() {
     getCalendarItems(user.id, nextWeek, profile.timezone),
     listCourseProgress(user.id),
     inboxCounts(user.id),
+    dashboardSpaces(user.id),
   ]);
+  const setup = await getSetupStatus(user.id, now);
+  const showSetup = !setup.hidden && !setup.complete;
   const weekCount = weekItems.filter((i) => !i.done).length;
   const name = firstName(profile.displayName ?? user.name);
 
@@ -59,6 +68,43 @@ export default async function DashboardPage() {
           </Link>
         </div>
       </header>
+
+      {showSetup && (
+        <section aria-labelledby="setup-heading" className="rounded-xl border border-border bg-surface p-5 shadow-sm">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <h2 id="setup-heading" className="text-base font-semibold">Set up your studies</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {setup.doneCount} of {setup.items.length} done. Optional, and each step takes a minute. It helps the Inbox and your deadlines.
+              </p>
+            </div>
+            <div className="flex shrink-0 gap-2">
+              <Link href="/setup" className={buttonStyles.primary}>
+                {setup.doneCount === 0 ? "Start setup" : "Continue setup"}
+              </Link>
+              <form action={hideSetupCardAction}>
+                <button type="submit" className={buttonStyles.ghost}>Hide this</button>
+              </form>
+            </div>
+          </div>
+          <ul className="mt-4 grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
+            {setup.items.map((item) => (
+              <li key={item.step} className="flex items-start gap-2">
+                <span
+                  className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full ${item.done ? "bg-primary text-primary-foreground" : "border border-border"}`}
+                >
+                  {item.done && <Check className="size-3" />}
+                </span>
+                <span>
+                  <span className="sr-only">{item.done ? "Done: " : "To do: "}</span>
+                  <span className="font-medium">{item.label}</span>
+                  <span className="block text-xs text-muted-foreground">{item.detail}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Continue learning" description="Pick up where you left off." badge="Phase 4">
@@ -182,8 +228,33 @@ export default async function DashboardPage() {
           <h2 id="personal-heading" className="text-lg font-semibold">
             Personal learning overview
           </h2>
-          <Card title="Learning Spaces and goals" badge="Phase 3">
-            <EmptyState message="Create a Learning Space for anything you learn on your own, like Web Development or English." actionLabel="Explore Learning Spaces" actionHref="/learn" />
+          <Card
+            title="Learning Spaces and goals"
+            action={
+              learning.total > 0 ? (
+                <Link href="/learn" className="text-xs font-medium text-primary hover:underline">
+                  {learning.total > learning.spaces.length ? `All ${learning.total} spaces` : "Open"}
+                </Link>
+              ) : undefined
+            }
+          >
+            {learning.spaces.length === 0 ? (
+              <EmptyState message="Create a Learning Space for anything you learn on your own, like Web Development or English." actionLabel="Create a Learning Space" actionHref="/learn/new" />
+            ) : (
+              <ul className="space-y-3">
+                {learning.spaces.map((s) => (
+                  <li key={s.id} className="flex items-center gap-3">
+                    <SpaceTile icon={s.icon} color={s.color} size="sm" />
+                    <div className="min-w-0 flex-1">
+                      <Link href={`/learn/${s.id}`} className="block truncate text-sm font-medium hover:underline">
+                        {s.title}
+                      </Link>
+                      <GoalProgress done={s.progress.done} total={s.progress.total} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Card>
           <Card title="Recent activity" badge="Phase 4">
             <EmptyState message="What you study, watch, read and practice will be recorded here." actionLabel="Open the Journal" actionHref="/journal" />

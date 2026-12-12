@@ -1,5 +1,6 @@
 import "server-only";
 import { timingSafeEqual } from "node:crypto";
+import { after } from "next/server";
 import { telegramConfig } from "@/server/env";
 import { TelegramUpdate } from "./parse";
 import { handleUpdate } from "./service";
@@ -39,6 +40,7 @@ export async function handleTelegramWebhook(request: Request): Promise<Response>
   try {
     const reply = await handleUpdate(parsed.data);
     if (!reply) return new Response(null, { status: 200 });
+    if (reply.afterReply) after(reply.afterReply);
     return Response.json({
       method: "sendMessage",
       chat_id: reply.chatId,

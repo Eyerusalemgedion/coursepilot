@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signUp } from "./helpers";
+import { expectNoViolations, signUp } from "./helpers";
 
 async function paste(page: Page, text: string, source = "") {
   await page.getByLabel("Announcement text").fill(text);
@@ -98,4 +98,57 @@ test("a suggested assignment is only added after the student checks it and fills
 
   await card.getByRole("link", { name: "See it" }).click();
   await expect(page.getByRole("link", { name: /CS401 lab report/ }).first()).toBeVisible();
+});
+
+test("the Inbox re-sorts itself when the student adds and drops a course, and says why", async ({ page }) => {
+  await signUp(page, "Resort Tester");
+  await page.goto("/inbox");
+  await paste(page, "MATH302 make-up quiz on Friday");
+  await expect(page.getByText("Added “MATH302 make-up quiz on Friday” to your inbox.")).toBeVisible();
+
+  // Not in their courses yet, so it waits in Needs review. They save it.
+  await page.goto("/inbox?view=review");
+  await page.getByRole("button", { name: "Save: MATH302 make-up quiz on Friday" }).click();
+
+  // They add the course. The Inbox is checked again after the page is sent.
+  await page.goto("/academic/courses/new");
+  await page.getByLabel("Course title").fill("Numerical Analysis");
+  await page.getByLabel("Course code").fill("MATH302");
+  await page.getByRole("button", { name: "Add course" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Numerical Analysis");
+
+  const note = page.getByRole("region", { name: /sorted again/ });
+  await expect(async () => {
+    await page.goto("/inbox");
+    await expect(note).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+  await expect(note).toContainText("MATH302 make-up quiz on Friday: Moved from Needs review to For you");
+  await expectNoViolations(page);
+  await note.getByRole("button", { name: "Got it" }).click();
+  await expect(note).toHaveCount(0);
+  await expect(page.getByText("Mentions MATH302, your course Numerical Analysis")).toBeVisible();
+
+  // They drop it: the announcement moves to Not for you, still saved, and says why.
+  await page.goto("/academic");
+  await page.getByRole("link", { name: /Numerical Analysis/ }).first().click();
+  await page.getByLabel("Dropped on").fill("2026-12-05");
+  await page.getByRole("button", { name: "Drop course" }).click();
+  await expect(page.getByRole("heading", { name: /You dropped this course on/ })).toBeVisible();
+
+  await expect(async () => {
+    await page.goto("/inbox?view=saved");
+    await expect(note).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
+  await expect(note).toContainText("Moved from For you to Not for you");
+  await expect(note).toContainText("which you dropped on Sat, Dec 5, 2026");
+  // Still saved, still there.
+  const item = page.getByRole("link", { name: "Unread: MATH302 make-up quiz on Friday" });
+  await expect(item).toBeVisible();
+
+  await item.click();
+  const history = page.getByRole("region", { name: "Sorting history" });
+  await expect(history).toContainText("Moved from For you to Not for you");
+  await expect(history).toContainText("Moved from Needs review to For you");
+  await expect(page.getByRole("button", { name: "Saved" })).toBeVisible();
+  await expectNoViolations(page);
 });

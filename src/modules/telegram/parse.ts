@@ -17,6 +17,7 @@ const User = z.object({
   username: z.string().optional(),
 });
 const FileInfo = z.object({
+  file_id: z.string().optional(),
   file_name: z.string().optional(),
   mime_type: z.string().optional(),
   file_size: z.number().optional(),
@@ -39,7 +40,7 @@ export const TelegramMessage = z.object({
   document: FileInfo.optional(),
   video: FileInfo.optional(),
   audio: FileInfo.optional(),
-  photo: z.array(z.object({ file_size: z.number().optional() })).optional(),
+  photo: z.array(z.object({ file_id: z.string().optional(), file_size: z.number().optional() })).optional(),
 });
 export type TelegramMessage = z.infer<typeof TelegramMessage>;
 
@@ -56,6 +57,11 @@ export type NormalizedTelegramMessage = {
   text: string;
   postedAt: Date;
   attachments: { kind: string; fileName: string | null; mimeType: string | null; sizeBytes: number | null }[];
+  /**
+   * Telegram's id for each attachment, by position, so the bot can download it
+   * (O8c). Only useful together with the bot token; never stored.
+   */
+  telegramFileIds: (string | null)[];
 };
 
 /** Link to a channel post. Public channels have a username; private ones use t.me/c/<id>, which only opens for members. */
@@ -83,12 +89,19 @@ export function normalizeMessage(m: TelegramMessage): NormalizedTelegramMessage 
   }
 
   const attachments: NormalizedTelegramMessage["attachments"] = [];
+  const telegramFileIds: (string | null)[] = [];
   for (const kind of ["document", "video", "audio"] as const) {
     const f = m[kind];
-    if (f) attachments.push({ kind, fileName: f.file_name ?? null, mimeType: f.mime_type ?? null, sizeBytes: f.file_size ?? null });
+    if (f) {
+      attachments.push({ kind, fileName: f.file_name ?? null, mimeType: f.mime_type ?? null, sizeBytes: f.file_size ?? null });
+      telegramFileIds.push(f.file_id ?? null);
+    }
   }
   if (m.photo?.length) {
-    attachments.push({ kind: "photo", fileName: null, mimeType: "image/jpeg", sizeBytes: m.photo[m.photo.length - 1].file_size ?? null });
+    // Telegram sends each photo in several sizes, smallest first; keep the largest.
+    const largest = m.photo[m.photo.length - 1];
+    attachments.push({ kind: "photo", fileName: null, mimeType: "image/jpeg", sizeBytes: largest.file_size ?? null });
+    telegramFileIds.push(largest.file_id ?? null);
   }
 
   return {
@@ -98,6 +111,7 @@ export function normalizeMessage(m: TelegramMessage): NormalizedTelegramMessage 
     text: m.text ?? m.caption ?? "",
     postedAt: new Date((origin?.date ?? m.date) * 1000),
     attachments,
+    telegramFileIds,
   };
 }
 

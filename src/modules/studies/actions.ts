@@ -5,6 +5,9 @@ import { redirect } from "next/navigation";
 import * as z from "zod";
 import { fail, type FormState } from "@/lib/action-result";
 import { formText, formValues } from "@/lib/form-data";
+import { safeSetupReturn } from "@/lib/setup";
+import { requiredId } from "@/lib/zod-helpers";
+import { queueInboxRecalculation } from "@/modules/inbox/recalculate";
 import { requireUser } from "@/server/session";
 import {
   ACADEMIC_YEAR_FIELDS,
@@ -15,6 +18,7 @@ import {
   ProgramSchema,
 } from "./schema";
 import {
+  addInstitutionFromDirectory,
   createAcademicYear,
   createInstitution,
   createProgram,
@@ -54,8 +58,9 @@ async function save<S extends z.ZodType>(
     console.error("save studies record failed", error);
     return { ...fail("Could not save. Please try again."), values };
   }
+  queueInboxRecalculation(user.id, "STUDIES_CHANGED");
   revalidatePath("/", "layout");
-  redirect(STUDIES_PATH);
+  redirect(safeSetupReturn(formText(formData, "returnTo")) ?? STUDIES_PATH);
 }
 
 export async function saveInstitutionAction(_prev: StudiesFormState, formData: FormData) {
@@ -82,6 +87,7 @@ export async function saveAcademicYearAction(_prev: StudiesFormState, formData: 
 export async function deleteInstitutionAction(formData: FormData) {
   const user = await requireUser();
   await deleteInstitution(user.id, formText(formData, "id"));
+  queueInboxRecalculation(user.id, "STUDIES_CHANGED");
   revalidatePath("/", "layout");
   redirect(STUDIES_PATH);
 }
@@ -89,6 +95,7 @@ export async function deleteInstitutionAction(formData: FormData) {
 export async function deleteProgramAction(formData: FormData) {
   const user = await requireUser();
   await deleteProgram(user.id, formText(formData, "id"));
+  queueInboxRecalculation(user.id, "STUDIES_CHANGED");
   revalidatePath("/", "layout");
   redirect(STUDIES_PATH);
 }
@@ -96,6 +103,16 @@ export async function deleteProgramAction(formData: FormData) {
 export async function deleteAcademicYearAction(formData: FormData) {
   const user = await requireUser();
   await deleteAcademicYear(user.id, formText(formData, "id"));
+  queueInboxRecalculation(user.id, "STUDIES_CHANGED");
   revalidatePath("/", "layout");
   redirect(STUDIES_PATH);
+}
+
+export async function addFromDirectoryAction(formData: FormData) {
+  const user = await requireUser();
+  const parsed = z.object({ entryId: requiredId }).safeParse({ entryId: formText(formData, "entryId") });
+  const result = parsed.success ? await addInstitutionFromDirectory(user.id, parsed.data.entryId) : null;
+  if (result?.ok) queueInboxRecalculation(user.id, "STUDIES_CHANGED");
+  revalidatePath("/", "layout");
+  redirect(safeSetupReturn(formText(formData, "returnTo")) ?? STUDIES_PATH);
 }
