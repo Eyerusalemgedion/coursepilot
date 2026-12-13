@@ -2,7 +2,7 @@
 
 Status legend: ✅ Done · 🟡 In progress · ⬜ Planned. Update this file in the same commit as the work.
 
-_Last updated: 2026-12-11 (Academic Inbox I9 Google Classroom in progress)_
+_Last updated: 2026-12-13 (Phase 3 complete; Phase 4 plan proposed)_
 
 ## Phase overview
 
@@ -113,6 +113,8 @@ Plan and open questions: [`LEARNING_HUB.md`](LEARNING_HUB.md) (approved 2026-12-
 | 3.8 | Dashboard personal-learning cards wired to real data | ✅ L6: Learning Spaces and goals (L1), Goals due soon (open goals overdue or due within 14 days, archived spaces left out), Saved resources (5 newest), Topics that need review (only what the student marked). Recent activity and projects stay Phase 4 |
 
 ## Phase 4 — Learning History
+Plan and open questions: [`LEARNING_HISTORY.md`](LEARNING_HISTORY.md) (proposed 2026-12-13, waiting for the owner's decisions; increments H1–H7 map to the items below).
+
 | # | Item | Status |
 |---|---|---|
 | 4.1 | Learning Journal: record activity with multi-links + reflection | ⬜ |
