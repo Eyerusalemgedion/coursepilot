@@ -2,7 +2,7 @@
 
 Status legend: ✅ Done · 🟡 In progress · ⬜ Planned. Update this file in the same commit as the work.
 
-_Last updated: 2026-12-13 (Phase 4 H2 timeline built)_
+_Last updated: 2026-12-13 (Phase 4 H3 topic history built)_
 
 ## Phase overview
 
@@ -120,7 +120,7 @@ Plan and open questions: [`LEARNING_HISTORY.md`](LEARNING_HISTORY.md) (approved 
 | 4.1 | Learning Journal: record activity with multi-links + reflection | ✅ H1: `/journal` (list, record, entry, edit, delete), course/space/topics/Library links, reflection, optional understanding change per topic logged in `TopicUnderstandingChange` (back-filled), evidence upload saved to the Library first, "Record learning" from dashboard/course/space/topic, one "Journal" menu item (`/history` redirects) (ADR-039) |
 | 4.2 | Notes (Markdown) linked to topics/resources/activities | ⬜ |
 | 4.3 | Chronological timeline with filters | ✅ H2: day groups in the student's zone, filters by type, course, space, topic (incl. subtopics) and date range in the URL, keyset paging, dashboard "Recent activity", Journal cards on course and space pages |
-| 4.4 | Topic-based history | ⬜ |
+| 4.4 | Topic-based history | ✅ H3: Journal tabs (Timeline · Topics); `/journal/topics` lists every topic by space/course with entry count and last entry; `/journal/topics/[id]` shows understanding over time (the H1 log), entries about the topic or its subtopics, what confused you, subtopics, and Library entries linked to it or used in its entries. Linked from outlines, entries and timeline topic chips |
 | 4.5 | Full-text search (Postgres) | ⬜ |
 | 4.6 | Unresolved questions + topics needing practice | ⬜ |
 | 4.7 | Continue Learning / resume | ⬜ |

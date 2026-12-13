@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Filter, Plus } from "lucide-react";
 import { ActivityCard } from "@/components/journal/activity-list";
+import { JournalTabs } from "@/components/journal/journal-tabs";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { EmptyState } from "@/components/ui/empty-state";
 import { inputStyles } from "@/components/ui/form";
@@ -50,6 +51,8 @@ export default async function JournalPage({ searchParams }: PageProps<"/journal"
           Record learning
         </Link>
       </header>
+
+      <JournalTabs current="timeline" />
 
       {total > 0 && <FilterForm filter={filter} options={options} today={today} open={filtered} />}
 

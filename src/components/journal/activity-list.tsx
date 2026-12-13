@@ -61,8 +61,10 @@ export function ActivityCard({ a, timeZone, headingLevel = 3 }: { a: ActivityLis
           {a.topics.length > 0 && (
             <ul className="flex flex-wrap gap-1.5" aria-label="Topics">
               {a.topics.map(({ topic }) => (
-                <li key={topic.id} className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-                  {topic.name}
+                <li key={topic.id}>
+                  <Link href={`/journal/topics/${topic.id}`} className="inline-block rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground hover:text-foreground hover:underline">
+                    {topic.name}
+                  </Link>
                 </li>
               ))}
             </ul>

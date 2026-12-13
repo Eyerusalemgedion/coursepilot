@@ -116,14 +116,10 @@ export default async function ActivityPage({ params }: PageProps<"/journal/[acti
               return (
                 <li key={t.id} className="flex items-center justify-between gap-3 px-3 py-2">
                   <div className="min-w-0">
-                    {where ? (
-                      <Link href={where.href} className="block truncate text-sm font-medium hover:underline">
-                        {t.parent ? `${t.parent.name} › ` : ""}
-                        {t.name}
-                      </Link>
-                    ) : (
-                      <span className="text-sm font-medium">{t.name}</span>
-                    )}
+                    <Link href={`/journal/topics/${t.id}`} className="block truncate text-sm font-medium hover:underline">
+                      {t.parent ? `${t.parent.name} › ` : ""}
+                      {t.name}
+                    </Link>
                     {where && <p className="truncate text-xs text-muted-foreground">{where.label}</p>}
                   </div>
                   <UnderstandingBadge level={t.understanding} />
