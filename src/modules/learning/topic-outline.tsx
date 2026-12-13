@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { NotebookPen, Trash2 } from "lucide-react";
+import { History, NotebookPen, Trash2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -28,6 +28,10 @@ function TopicItem({ topic, isSub }: { topic: TopicRow; isSub?: boolean }) {
           <Link href={`/journal/new?topic=${topic.id}`} className={small}>
             <NotebookPen className="size-3.5" />
             <span className="sr-only">Record learning about {topic.name}</span>
+          </Link>
+          <Link href={`/journal/topics/${topic.id}`} className={small}>
+            <History className="size-3.5" />
+            <span className="sr-only">History of {topic.name}</span>
           </Link>
           <ConfirmSubmit
             action={deleteTopicAction}

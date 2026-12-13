@@ -134,3 +134,60 @@ test("the timeline groups entries by day and filters them, and courses, spaces a
   await expect(recent.getByRole("link", { name: "Amharic vocabulary" })).toBeVisible();
   await expect(recent.getByRole("link", { name: "Old lecture" })).toBeVisible();
 });
+
+test("each topic has a history: understanding over time, entries, confusions and Library entries", async ({ page }) => {
+  await signUp(page, "Topic Tester");
+  await page.goto("/journal/topics");
+  await expect(page.getByRole("link", { name: "Topics", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByText("No topics yet.")).toBeVisible();
+
+  await page.goto("/learn/new");
+  await page.getByLabel("Name").fill("Physics");
+  await page.getByRole("button", { name: "Create space" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Physics" })).toBeVisible();
+  const topics = page.getByRole("region", { name: "Topics" });
+  await topics.getByLabel("Topic", { exact: true }).fill("Kinematics");
+  await page.getByRole("button", { name: "Add topic" }).click();
+  await expect(page.getByText("Topic added.")).toBeVisible();
+  await topics.getByLabel("Topic", { exact: true }).fill("Projectiles");
+  await page.getByLabel("Goes under").selectOption({ label: "Kinematics" });
+  await page.getByRole("button", { name: "Add topic" }).click();
+  await expect(page.getByRole("list", { name: "Subtopics of Kinematics" })).toBeVisible();
+  await topics.getByLabel("Topic", { exact: true }).fill("Dynamics");
+  await page.getByLabel("Goes under").selectOption({ label: "Nothing (a main topic)" });
+  await page.getByRole("button", { name: "Add topic" }).click();
+  await expect(page.getByRole("link", { name: "History of Dynamics" })).toBeVisible();
+
+  // An entry about the subtopic, which also moves the main topic's level.
+  await page.goto("/journal/new");
+  await page.getByLabel("Title").fill("Projectile problems");
+  await page.getByRole("checkbox", { name: "Kinematics", exact: true }).check();
+  await page.getByLabel("Understanding now for Kinematics", { exact: true }).selectOption({ label: "Studying" });
+  await page.getByRole("checkbox", { name: "Kinematics › Projectiles" }).check();
+  await page.getByLabel("What confused me").fill("Why the horizontal speed stays the same.");
+  await page.getByRole("button", { name: "Save entry" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Projectile problems" })).toBeVisible();
+
+  // From the entry's topic list to the topic history.
+  await page.getByRole("link", { name: "Kinematics", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Kinematics" })).toBeVisible();
+  const over = page.getByRole("region", { name: "Understanding over time" });
+  await expect(over.getByRole("listitem")).toHaveCount(2);
+  await expect(over.getByRole("link", { name: "Projectile problems" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Journal entries" }).getByRole("link", { name: "Projectile problems" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "What confused you" })).toContainText("Why the horizontal speed stays the same.");
+  await expect(page.getByRole("region", { name: "Subtopics" }).getByRole("link", { name: "Projectiles" })).toBeVisible();
+  await expectNoViolations(page);
+
+  // The Topics tab lists both, with counts; the outline links to the history.
+  await page.goto("/journal/topics");
+  await expect(page.getByText("1 entry · last")).toHaveCount(2);
+  // Each subtopic sits under its own main topic.
+  const physics = page.getByRole("region", { name: "Physics" });
+  await expect(physics.getByRole("link")).toHaveText(["Physics", "Kinematics", "Projectiles", "Dynamics"]);
+  await page.goto("/learn");
+  await page.getByRole("link", { name: "Physics" }).first().click();
+  await page.getByRole("link", { name: "History of Projectiles" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Projectiles" })).toBeVisible();
+  await expect(page.getByText("Subtopic of")).toBeVisible();
+});

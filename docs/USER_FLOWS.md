@@ -72,7 +72,7 @@ The entry page shows the reading status and refreshes itself while reading. Imag
 ## 7. Learning history retrieval (Phase 4)
 
 - **Timeline** (H2 built): `/journal` lists entries newest first, grouped by day, with "Filter entries" (what you did, course, space, topic, date range); the URL keeps the filters. Course pages, space pages and the dashboard show recent entries. A search box comes with H5.
-- **Topic view:** `/history/topics/[id]` shows every activity, note and resource for a topic, its understanding status over time, and open questions.
+- **Topic view** (H3 built): Journal → Topics lists every topic; `/journal/topics/[id]` shows its understanding over time, every entry about it (or its subtopics), what confused you, and its Library entries (notes included). Reached from the Topics tab, the History button on a topic outline, an entry's topic list or a topic chip on the timeline. Marking confusions resolved comes with H6.
 - **Resume:** each activity has "Continue" which opens linked notes/resources and pre-fills a new activity.
 - Example "What was I learning about React three weeks ago?" → filter topic = React, date = that week. In Phase 5 the AI assistant runs the same query and cites the results.
 
