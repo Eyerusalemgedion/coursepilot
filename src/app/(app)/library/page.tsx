@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ExternalLink, Plus, Search } from "lucide-react";
+import { Download, ExternalLink, Plus, Search, Upload } from "lucide-react";
 import { ResourceTile, resourceMeta } from "@/components/library/resource-tile";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -34,13 +34,19 @@ export default async function LibraryPage({ searchParams }: PageProps<"/library"
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Library</h1>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Links, videos, books, online courses and notes you learn from, linked to your spaces, courses and topics. Only you can see them.
+            Links, videos, books, online courses, notes and files you learn from, linked to your spaces, courses and topics. Only you can see them.
           </p>
         </div>
-        <Link href="/library/new" className={buttonStyles.primary}>
-          <Plus className="size-4" />
-          Add to Library
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/library/new?type=FILE" className={buttonStyles.secondary}>
+            <Upload className="size-4" />
+            Upload a file
+          </Link>
+          <Link href="/library/new" className={buttonStyles.primary}>
+            <Plus className="size-4" />
+            Add to Library
+          </Link>
+        </div>
       </header>
 
       {total > 0 && (
@@ -64,7 +70,7 @@ export default async function LibraryPage({ searchParams }: PageProps<"/library"
           <form role="search" action="/library" className="flex max-w-md gap-2">
             {filter.type && <input type="hidden" name="type" value={filter.type} />}
             <label htmlFor="library-q" className="sr-only">Search your Library</label>
-            <input id="library-q" name="q" type="search" defaultValue={filter.q ?? ""} placeholder="Search titles, authors and sites" className="w-full rounded-lg border border-input bg-surface px-3 py-2 text-sm placeholder:text-muted-foreground" />
+            <input id="library-q" name="q" type="search" defaultValue={filter.q ?? ""} placeholder="Search titles, authors, sites and file names" className="w-full rounded-lg border border-input bg-surface px-3 py-2 text-sm placeholder:text-muted-foreground" />
             <button type="submit" className={buttonStyles.secondary}>
               <Search className="size-4" />
               Search
@@ -77,7 +83,7 @@ export default async function LibraryPage({ searchParams }: PageProps<"/library"
         <h2 id="library-heading" className="sr-only">Your Library</h2>
         {resources.length === 0 ? (
           total === 0 ? (
-            <EmptyState illustration="courses" message="Your Library is empty. Save a link, a YouTube video, a book, an online course or a note you want to keep." />
+            <EmptyState illustration="courses" message="Your Library is empty. Save a link, a YouTube video, a book, an online course or a note, or upload a file you want to keep." />
           ) : (
             <EmptyState message="Nothing matches. Try another word or type." actionLabel="Show everything" actionHref="/library" />
           )
@@ -85,7 +91,7 @@ export default async function LibraryPage({ searchParams }: PageProps<"/library"
           <ul className="divide-y divide-border rounded-xl border border-border bg-surface shadow-sm">
             {resources.map((r) => (
               <li key={r.id} className="flex items-start gap-3 p-4">
-                <ResourceTile type={r.type} />
+                <ResourceTile type={r.type} mimeType={r.file?.mimeType} />
                 <div className="min-w-0 flex-1">
                   <Link href={`/library/${r.id}`} className="font-medium hover:underline">{r.title}</Link>
                   <p className="text-xs text-muted-foreground">{resourceMeta(r)}</p>
@@ -99,6 +105,12 @@ export default async function LibraryPage({ searchParams }: PageProps<"/library"
                   <a href={r.url} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-primary hover:bg-surface-muted">
                     Open<ExternalLink className="size-3.5" />
                     <span className="sr-only"> {r.title} (opens in a new tab)</span>
+                  </a>
+                )}
+                {r.file && (
+                  <a href={`/api/files/${r.file.id}`} download={r.file.originalName} className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-primary hover:bg-surface-muted">
+                    Download<Download className="size-3.5" />
+                    <span className="sr-only"> {r.file.originalName}</span>
                   </a>
                 )}
               </li>

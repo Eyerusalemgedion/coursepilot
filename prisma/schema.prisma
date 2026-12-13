@@ -611,20 +611,21 @@ model FeePayment {
 // development, S3-compatible later), never in a public URL. Served only by
 // /api/files/[fileId] after checking userId.
 model StoredFile {
-  id           String       @id @default(cuid())
+  id           String      @id @default(cuid())
   userId       String
-  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   // Random, unguessable; never derived from the file name.
-  storageKey   String       @unique
+  storageKey   String      @unique
   // The name the student's file had, shown only as a label.
   originalName String
   // Detected from the bytes, never taken from the browser.
   mimeType     String
   sizeBytes    Int
-  sha256       String       @db.Char(64)
-  createdAt    DateTime     @default(now())
+  sha256       String      @db.Char(64)
+  createdAt    DateTime    @default(now())
   feeReceipt   FeeReceipt?
   sourceFile   SourceFile?
+  resource     Resource?
 
   @@index([userId])
   @@map("stored_file")
@@ -779,6 +780,7 @@ model SourceFile {
   extractedText   String?
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
+  libraryEntry    Resource?
 
   @@unique([sourceMessageId, position])
   @@index([userId])
@@ -1063,9 +1065,9 @@ model LearningSpace {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  goals       LearningGoal[]
-  topics      Topic[]
-  courseLinks SpaceCourse[]
+  goals         LearningGoal[]
+  topics        Topic[]
+  courseLinks   SpaceCourse[]
   resourceLinks ResourceLink[]
 
   // One space per name per student (the service also checks case-insensitively).
@@ -1169,27 +1171,54 @@ enum ResourceType {
   COURSE
   NOTE
   OTHER
+  // An uploaded file (L5): PDF, Word, image, plain text or Markdown.
+  FILE
+}
+
+// Reading the text inside an uploaded Library file (L5, ADR-038). The file
+// itself is kept whatever happens here.
+enum ResourceTextStatus {
+  // Queued or being read in the background.
+  READING
+  READ
+  // Readable file with no text in it, e.g. a scanned PDF.
+  NO_TEXT
+  // Reading went wrong; the student can try again.
+  FAILED
+  // Not read on purpose: images need AI (Phase 5).
+  NOT_READ
 }
 
 // Something the student learns from. Previews are plain tiles built from what
 // is stored here (type, domain, author): CoursePilot never fetches the page
 // (ADR-037). `domain` is derived from `url` on save, for display and filtering.
 model Resource {
-  id          String       @id @default(cuid())
-  userId      String
-  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  type        ResourceType
-  title       String
-  url         String?
-  domain      String?
+  id            String              @id @default(cuid())
+  userId        String
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type          ResourceType
+  title         String
+  url           String?
+  domain        String?
   // Only for YOUTUBE: the 11-character video ID parsed from the URL.
-  youtubeId   String?
+  youtubeId     String?
   // Author of a book, or provider of an online course.
-  author      String?
+  author        String?
   // A short description, or the note itself for NOTE.
-  description String?
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  description   String?
+  // Only for FILE (CHECKs in the migration). Deleting the stored file deletes
+  // the entry; the entry is only ever deleted by the student.
+  fileId        String?             @unique
+  file          StoredFile?         @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  textStatus    ResourceTextStatus?
+  // At most 20,000 characters, only when textStatus is READ.
+  extractedText String?
+  textUpdatedAt DateTime?
+  // Set when the file was saved from an Inbox announcement's attachment.
+  sourceFileId  String?             @unique
+  sourceFile    SourceFile?         @relation(fields: [sourceFileId], references: [id], onDelete: SetNull)
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
 
   links ResourceLink[]
 

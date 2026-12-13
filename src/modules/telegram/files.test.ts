@@ -8,6 +8,8 @@ import { db } from "@/server/db";
 import { createTestUser, resetDatabase } from "../../../tests/db-helpers";
 import { readFileForUser } from "@/modules/files/service";
 import { deleteAnnouncement, getAnnouncement, ingestMessage } from "@/modules/inbox/service";
+import { readResourceText, saveSourceFileToLibrary } from "@/modules/library/files";
+import { getResource } from "@/modules/library/service";
 import { pendingFiles, recordPendingFiles, saveTelegramFiles, type TelegramApi } from "./files";
 import { normalizeMessage, TelegramMessage } from "./parse";
 
@@ -29,6 +31,7 @@ beforeAll(async () => {
     exe: { path: "documents/file_3.pdf", body: () => EXE },
     broken: { path: "documents/file_4.pdf", body: () => PDF, status: 500 },
     textpdf: { path: "documents/file_5.pdf", body: () => readFileSync(path.join(__dirname, "../files/fixtures/text.pdf")) },
+    docx: { path: "documents/file_6.docx", body: () => readFileSync(path.join(__dirname, "../files/fixtures/text.docx")) },
   });
   server = createServer((req, res) => {
     const url = new URL(req.url!, "http://x");
@@ -135,5 +138,65 @@ describe("saving Telegram files (O8c)", () => {
     expect(await getAnnouncement(bob.id, a.id)).toBeNull();
     expect(await deleteAnnouncement(bob.id, a.id)).toBe(false);
     expect(await readFileForUser(alice.id, fileId)).not.toBeNull();
+  });
+
+  it("saves and reads Word files (they used to be refused by the image check)", async () => {
+    const user = await createTestUser("w@example.com");
+    const a = await forward(user.id, { caption: "Notice", document: { file_id: "docx", file_name: "notice.docx" } });
+    expect(a.messages[0].files[0]).toMatchObject({ status: "SAVED", textStatus: "READ", extractedText: "Notice to all 3rd year students\n\nCS401 midterm moved." });
+  });
+});
+
+describe("saving an announcement's file to the Library (L5)", () => {
+  it("copies the file and its text into a Library entry, once", async () => {
+    const user = await createTestUser("lib@example.com");
+    const a = await forward(user.id, { caption: "Schedule", document: { file_id: "textpdf", file_name: "schedule.pdf" } });
+    const source = a.messages[0].files[0];
+    const saved = await saveSourceFileToLibrary(user.id, source.id);
+    expect(saved).toMatchObject({ ok: true, reading: false, existing: false });
+    if (!saved.ok) throw new Error("save");
+    const entry = (await getResource(user.id, saved.id))!;
+    expect(entry).toMatchObject({ type: "FILE", title: "schedule", textStatus: "READ", extractedText: "CS401 lab schedule for 3rd year students", sourceFileId: source.id });
+    // A separate copy: different stored file, same bytes.
+    expect(entry.file!.id).not.toBe(source.file!.id);
+    expect(Buffer.from((await readFileForUser(user.id, entry.file!.id))!.bytes).equals(Buffer.from((await readFileForUser(user.id, source.file!.id))!.bytes))).toBe(true);
+    // Saving again opens the same entry instead of copying twice.
+    expect(await saveSourceFileToLibrary(user.id, source.id)).toEqual({ ok: true, id: saved.id, reading: false, existing: true });
+    // The announcement shows it is in the Library.
+    expect((await getAnnouncement(user.id, a.id))!.messages[0].files[0].libraryEntry).toEqual({ id: saved.id });
+
+    // Deleting the announcement keeps the Library copy.
+    expect(await deleteAnnouncement(user.id, a.id)).toBe(true);
+    const kept = (await getResource(user.id, saved.id))!;
+    expect(kept.sourceFileId).toBeNull();
+    expect(await readFileForUser(user.id, kept.file!.id)).not.toBeNull();
+  });
+
+  it("reads the text again when the Inbox couldn't, and leaves photos unread", async () => {
+    const user = await createTestUser("lib2@example.com");
+    const a = await forward(user.id, { caption: "Notice", document: { file_id: "docx", file_name: "notice.docx" } });
+    // Pretend reading failed when it arrived.
+    await db.sourceFile.updateMany({ where: { userId: user.id }, data: { textStatus: "FAILED", extractedText: null } });
+    const saved = await saveSourceFileToLibrary(user.id, a.messages[0].files[0].id);
+    expect(saved).toMatchObject({ ok: true, reading: true });
+    if (!saved.ok) throw new Error("save");
+    expect(await readResourceText(user.id, saved.id)).toBe("READ");
+
+    const photo = await forward(user.id, { photo: [{ file_id: "photo" }] });
+    const p = await saveSourceFileToLibrary(user.id, photo.messages[0].files[0].id);
+    if (!p.ok) throw new Error("save");
+    expect(p.reading).toBe(false);
+    expect((await getResource(user.id, p.id))!.textStatus).toBe("NOT_READ");
+  });
+
+  it("only saves the student's own files (cross-user)", async () => {
+    const alice = await createTestUser("alice2@example.com");
+    const bob = await createTestUser("bob2@example.com");
+    const a = await forward(alice.id, { caption: "Alice's file", document: { file_id: "pdf", file_name: "alice.pdf" } });
+    expect(await saveSourceFileToLibrary(bob.id, a.messages[0].files[0].id)).toEqual({ ok: false, reason: "not-found" });
+    expect(await db.resource.count()).toBe(0);
+    // A file that wasn't saved can't be put in the Library either.
+    const video = await forward(alice.id, { caption: "Recording", video: { file_id: "video", file_size: 1000 } });
+    expect(await saveSourceFileToLibrary(alice.id, video.messages[0].files[0].id)).toEqual({ ok: false, reason: "not-found" });
   });
 });

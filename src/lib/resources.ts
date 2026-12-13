@@ -1,8 +1,10 @@
 // Library helpers (Phase 3, L4). Pure functions, no network: CoursePilot never
 // fetches a saved page or thumbnail (ADR-037), it only reads the URL text.
 
-export const RESOURCE_TYPES = ["LINK", "YOUTUBE", "BOOK", "COURSE", "NOTE", "OTHER"] as const;
+export const RESOURCE_TYPES = ["LINK", "YOUTUBE", "BOOK", "COURSE", "NOTE", "FILE", "OTHER"] as const;
 export type ResourceTypeName = (typeof RESOURCE_TYPES)[number];
+/** Types saved by typing (L4). FILE entries are created only by uploading. */
+export const TYPED_RESOURCE_TYPES = ["LINK", "YOUTUBE", "BOOK", "COURSE", "NOTE", "OTHER"] as const satisfies readonly ResourceTypeName[];
 
 export const RESOURCE_TYPE_LABELS: Record<ResourceTypeName, string> = {
   LINK: "Link",
@@ -10,6 +12,7 @@ export const RESOURCE_TYPE_LABELS: Record<ResourceTypeName, string> = {
   BOOK: "Book",
   COURSE: "Online course",
   NOTE: "Note",
+  FILE: "File",
   OTHER: "Other",
 };
 
@@ -20,6 +23,7 @@ export const RESOURCE_TYPE_PLURALS: Record<ResourceTypeName, string> = {
   BOOK: "Books",
   COURSE: "Courses",
   NOTE: "Notes",
+  FILE: "Files",
   OTHER: "Other",
 };
 
@@ -78,5 +82,48 @@ function decodeURIComponentSafe(value: string) {
     return decodeURIComponent(value);
   } catch {
     return value;
+  }
+}
+
+// Uploaded files (L5, ADR-038).
+
+export const LIBRARY_MAX_FILE_BYTES = 20 * 1024 * 1024;
+/** For the file picker only; the server checks the bytes (detectFileType). */
+export const LIBRARY_FILE_ACCEPT = ".pdf,.docx,.png,.jpg,.jpeg,.webp,.txt,.md,.markdown";
+
+export type TextStatusName = "READING" | "READ" | "NO_TEXT" | "FAILED" | "NOT_READ";
+
+/**
+ * Reading runs in the background after the upload (after(), ADR-035). If the
+ * server restarts in the middle, the row stays READING forever; after this
+ * long it is shown as failed so the student can try again.
+ */
+export const READING_GIVE_UP_MS = 10 * 60 * 1000;
+
+export function shownTextStatus(status: TextStatusName, updatedAt: Date | null, now: Date = new Date()): TextStatusName {
+  if (status === "READING" && (!updatedAt || now.getTime() - updatedAt.getTime() > READING_GIVE_UP_MS)) return "FAILED";
+  return status;
+}
+
+export const TEXT_STATUS_LABELS: Record<TextStatusName, string> = {
+  READING: "Reading the text…",
+  READ: "Text ready",
+  NO_TEXT: "No text found",
+  FAILED: "Couldn't read the text",
+  NOT_READ: "Text not read",
+};
+
+export function textStatusHint(status: TextStatusName, isImage: boolean): string {
+  switch (status) {
+    case "READING":
+      return "This usually takes a few seconds. You can leave this page.";
+    case "READ":
+      return "Read without AI. Only you can see it.";
+    case "NO_TEXT":
+      return "The file has no text layer, for example a scanned PDF. Reading scans needs AI, which comes later.";
+    case "FAILED":
+      return "Your file is saved and safe. Only reading its text went wrong.";
+    case "NOT_READ":
+      return isImage ? "Reading text in images needs AI, which comes later. The image itself is saved." : "This type of file isn't read.";
   }
 }

@@ -12,12 +12,13 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/files/[file
   if (!file) return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
 
   const type = file.mimeType as DetectedType;
-  // Images open in the browser; PDFs and Word files download, so nothing in them runs on our site.
+  // Images open in the browser; PDFs, Word, text and Markdown files download, so nothing in them runs on our site.
   const disposition = type.startsWith("image/") ? "inline" : "attachment";
   const asciiName = file.originalName.replace(/[^\x20-\x7e]/g, "_").replace(/[\\"]/g, "_") || `file.${EXTENSIONS[type]}`;
   return new Response(new Uint8Array(file.bytes), {
     headers: {
-      "Content-Type": type,
+      // Text files are UTF-8 (checked on upload); saying so stops browsers guessing.
+      "Content-Type": type.startsWith("text/") ? `${type}; charset=utf-8` : type,
       "Content-Length": String(file.bytes.length),
       "Content-Disposition": `${disposition}; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(file.originalName)}`,
       "Cache-Control": "private, no-store",

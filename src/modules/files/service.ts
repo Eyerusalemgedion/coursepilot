@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import sharp from "sharp";
 import type { Prisma } from "@/generated/prisma/client";
-import { cleanFileName, detectFileType, EXTENSIONS, type DetectedType } from "@/lib/file-types";
+import { cleanFileName, detectFileType, EXTENSIONS, isImageType, type DetectedType } from "@/lib/file-types";
 import { db } from "@/server/db";
 import { fileStorage } from "@/server/storage";
 
@@ -24,11 +24,13 @@ export async function checkUpload(
 ): Promise<{ ok: true; file: CheckedFile } | { ok: false; problem: UploadProblem }> {
   if (input.bytes.length === 0) return { ok: false, problem: "missing" };
   if (input.bytes.length > rules.maxBytes) return { ok: false, problem: "too-large" };
-  const type = detectFileType(input.bytes);
+  const type = detectFileType(input.bytes, input.name);
   if (!type || !rules.types.includes(type)) return { ok: false, problem: "wrong-type" };
 
   let bytes = Buffer.from(input.bytes);
-  if (type !== "application/pdf") {
+  // Only images are re-encoded. (Before L5 everything that wasn't a PDF went
+  // through the image encoder, which made Word files from Telegram fail.)
+  if (isImageType(type)) {
     try {
       const image = sharp(bytes, { limitInputPixels: MAX_PIXELS, failOn: "error" }).rotate(); // apply EXIF rotation, then drop EXIF
       bytes =

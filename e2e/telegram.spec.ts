@@ -68,6 +68,15 @@ test("a student links Telegram, forwards a channel post and finds it in the inbo
     const file = await page.request.get((await link.getAttribute("href"))!);
     expect(file.status()).toBe(200);
     expect((await file.body()).toString()).toContain("CS401 lab schedule");
+
+    // Save the file to the Library (L5): its text comes along, and the Inbox then links to it.
+    await page.getByRole("button", { name: "Save to Library: CS401 lab schedule.pdf" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "CS401 lab schedule" })).toBeVisible();
+    await expect(page.getByText("Text ready")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Text from this file" }).first()).toContainText("CS401 lab schedule for 3rd year students");
+    await page.goBack();
+    await page.reload();
+    await expect(page.getByRole("link", { name: "In your Library: CS401 lab schedule.pdf" })).toBeVisible();
   }
 
   // Unlink from Settings.

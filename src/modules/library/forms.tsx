@@ -6,7 +6,8 @@ import { ResourceTile } from "@/components/library/resource-tile";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { FieldMessage, FormAlert, inputStyles, TextAreaField, TextField } from "@/components/ui/form";
 import { formKey } from "@/lib/action-result";
-import { RESOURCE_TYPE_LABELS, RESOURCE_TYPES, type ResourceTypeName } from "@/lib/resources";
+import { formatBytes } from "@/lib/file-types";
+import { LIBRARY_FILE_ACCEPT, LIBRARY_MAX_FILE_BYTES, RESOURCE_TYPE_LABELS, RESOURCE_TYPES, type ResourceTypeName } from "@/lib/resources";
 import { cn } from "@/lib/utils";
 import { linkResourceAction, saveResourceAction, type LibraryFormState } from "./actions";
 
@@ -19,6 +20,7 @@ const URL_HINT: Record<ResourceTypeName, string> = {
   BOOK: "Optional, for example where to buy or read it.",
   COURSE: "The course's web address.",
   NOTE: "",
+  FILE: "",
   OTHER: "Optional.",
 };
 
@@ -73,28 +75,64 @@ function Fields({
   cancelHref: string;
 }) {
   const [type, setType] = useState<ResourceTypeName>((RESOURCE_TYPES as readonly string[]).includes(v.type) ? (v.type as ResourceTypeName) : "LINK");
+  const [fileError, setFileError] = useState<string | null>(null);
   const checked = new Set(v.links ? v.links.split(",") : []);
-  const showUrl = type !== "NOTE";
+  const isFile = type === "FILE";
+  const showUrl = type !== "NOTE" && !isFile;
   const showAuthor = type === "BOOK" || type === "COURSE";
+  // An uploaded file keeps its type; a typed entry can't become a file.
+  const editingFile = !!id && v.type === "FILE";
+  const choices = id ? RESOURCE_TYPES.filter((t) => t !== "FILE") : RESOURCE_TYPES;
   return (
     <form action={action} className="space-y-5" noValidate>
       {id && <input type="hidden" name="id" value={id} />}
       {returnTo && <input type="hidden" name="returnTo" value={returnTo} />}
       {state && !state.ok && <FormAlert tone="error">{state.error}</FormAlert>}
 
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">What are you saving?</legend>
-        <div className="flex flex-wrap gap-2">
-          {RESOURCE_TYPES.map((t) => (
-            <label key={t} className={choice}>
-              <input type="radio" name="type" value={t} defaultChecked={type === t} onChange={() => setType(t)} className="sr-only" />
-              <ResourceTile type={t} size="sm" />
-              {RESOURCE_TYPE_LABELS[t]}
-            </label>
-          ))}
+      {editingFile ? (
+        <input type="hidden" name="type" value="FILE" />
+      ) : (
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium">What are you saving?</legend>
+          <div className="flex flex-wrap gap-2">
+            {choices.map((t) => (
+              <label key={t} className={choice}>
+                <input type="radio" name="type" value={t} defaultChecked={type === t} onChange={() => setType(t)} className="sr-only" />
+                <ResourceTile type={t} size="sm" />
+                {RESOURCE_TYPE_LABELS[t]}
+              </label>
+            ))}
+          </div>
+          <FieldMessage id="resource-type" errors={errors?.type} />
+        </fieldset>
+      )}
+
+      {isFile && !id && (
+        <div className="space-y-1.5">
+          <label htmlFor="resource-file" className="block text-sm font-medium">
+            Choose a file
+          </label>
+          <input
+            id="resource-file"
+            name="file"
+            type="file"
+            accept={LIBRARY_FILE_ACCEPT}
+            required
+            aria-invalid={fileError || errors?.file ? true : undefined}
+            aria-describedby={fileError || errors?.file ? "resource-file-error" : "resource-file-hint"}
+            onChange={(e) => {
+              const f = e.currentTarget.files?.[0];
+              setFileError(f && f.size > LIBRARY_MAX_FILE_BYTES ? `That file is ${formatBytes(f.size)}. The limit is 20 MB.` : null);
+            }}
+            className="block w-full text-sm text-muted-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-sm file:font-medium file:text-secondary-foreground hover:file:bg-surface-muted"
+          />
+          <FieldMessage
+            id="resource-file"
+            errors={fileError ? [fileError] : errors?.file}
+            hint="PDF, Word (.docx), PNG, JPEG, WebP, plain text (.txt) or Markdown (.md), up to 20 MB. Only you can open it. The text of PDFs, Word, text and Markdown files is read without AI."
+          />
         </div>
-        <FieldMessage id="resource-type" errors={errors?.type} />
-      </fieldset>
+      )}
 
       {showUrl && (
         <TextField
@@ -116,9 +154,9 @@ function Fields({
         id="resource-title"
         defaultValue={v.title}
         maxLength={200}
-        required={!showUrl || type === "BOOK" || type === "OTHER"}
+        required={!isFile && (!showUrl || type === "BOOK" || type === "OTHER")}
         errors={errors?.title}
-        hint={showUrl ? "Leave it empty to use the web address. CoursePilot doesn't open the page to look up its title." : undefined}
+        hint={isFile ? "Leave it empty to use the file's name." : showUrl ? "Leave it empty to use the web address. CoursePilot doesn't open the page to look up its title." : undefined}
       />
       {showAuthor && (
         <TextField label={type === "BOOK" ? "Author" : "Provider"} name="author" id="resource-author" defaultValue={v.author} maxLength={150} errors={errors?.author} hint="Optional." />
@@ -157,8 +195,8 @@ function Fields({
       )}
 
       <div className="flex gap-2">
-        <button type="submit" disabled={pending} className={buttonStyles.primary}>
-          {pending ? "Saving…" : id ? "Save changes" : "Save to Library"}
+        <button type="submit" disabled={pending || (isFile && !!fileError)} className={buttonStyles.primary}>
+          {pending ? (isFile && !id ? "Uploading…" : "Saving…") : id ? "Save changes" : isFile ? "Upload to Library" : "Save to Library"}
         </button>
         <Link href={cancelHref} className={buttonStyles.secondary}>
           Cancel

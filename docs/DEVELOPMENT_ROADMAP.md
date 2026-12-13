@@ -66,7 +66,7 @@ Collects announcements from sources the student authorizes (Telegram, email, Moo
 | I1 | Inbox data model + `/inbox` UI + "Paste an announcement" + rules extractor + matching with reasons + Needs review | I0 | ✅ `/inbox` (For me / Needs review / All / Saved, search and filters), detail page with original + stated/guessed facts + reasons, corrections (relevance, category, course links), save, read/unread, duplicate check, dashboard card |
 | I2 | Ingestion foundation: one `ingestMessage` for every source, idempotent by source message ID, same-text merging; `Job` table + worker (ADR-021) | I1 | 🟡 ingest done; `Job` table deferred until file downloads or scheduled syncs need it (ADR-024) |
 | I3 | Telegram forward-to-bot (account linking, webhook/polling, original links, attachments ≤ 20 MB) | I2, storage (3.5) | ✅ linking with one-time code, webhook with secret check, dev polling script, original links, file names recorded (files not downloaded until storage exists). Setup: `TELEGRAM_SETUP.md` |
-| I4 | Suggestions via `AIAction` + approval UI, deadline-change diffs, save attachments to Library | I3, 5.5, 3.4 | 🟡 suggestions done: `SuggestedAction` table (ADR-025), rules propose an assignment, exam or to-do from a dated announcement; the student edits and confirms each one. Not yet: deadline-change diffs (needs I5), saving files (needs file storage) |
+| I4 | Suggestions via `AIAction` + approval UI, deadline-change diffs, save attachments to Library | I3, 5.5, 3.4 | 🟡 suggestions done: `SuggestedAction` table (ADR-025), rules propose an assignment, exam or to-do from a dated announcement; the student edits and confirms each one. Saving an announcement's file to the Library is done (L5). Not yet: deadline-change diffs (needs I5) |
 | I5 | AI extraction and summaries (stated vs inferred, quotes), duplicate/conflict hints | I4, 5.1 | ⬜ |
 | I6 | Email forwarding address, Moodle calendar `.ics` URL, RSS/iCal web feeds | I2 | 🟡 Moodle calendar link (any iCal link works) done: added in Settings, stored encrypted, checked on add, with "Check now", and again when the Inbox is opened if older than 6 hours (ADR-026). Not yet: email forwarding (needs an inbound email provider), RSS feeds, background sync without opening the app (needs the job runner, ADR-021) |
 | I7 | Telegram automatic collection where an admin adds the bot | I3, deployment | ⬜ |
@@ -107,8 +107,8 @@ Plan and open questions: [`LEARNING_HUB.md`](LEARNING_HUB.md) (approved 2026-12-
 | 3.2 | Topics/subtopics with understanding status | ✅ L2: one level of subtopics, five understanding levels set only by the student, counts on space cards |
 | 3.3 | Link spaces ↔ courses | ✅ L3: link/unlink from the space page, linked spaces and a topic outline on each course page |
 | 3.4 | Library: URL, YouTube, book, course, note entries | ✅ L4: plain preview tiles (ADR-037), type filter + search, links to spaces/courses/topics, resources on space and course pages |
-| 3.5 | Object storage + file upload | ⬜ (storage layer comes earlier with O8b, ADR-033; Library uploads reuse it) |
-| 3.6 | Processing jobs + status display (text extraction) | ⬜ |
+| 3.5 | Object storage + file upload | ✅ L5 (local storage driver from O8b, ADR-033): Library uploads of PDF, Word, PNG, JPEG, WebP, TXT and Markdown up to 20 MB, image preview, download, "Save to Library" from an Inbox file. S3-compatible driver still waits for hosting (6.7) |
+| 3.6 | Processing jobs + status display (text extraction) | ✅ L5 (ADR-038): text read with `after()` (no job table yet), states Reading / Text ready / No text found / Couldn't read / Not read (images), Try again. A job queue (ADR-021) can replace `queueReading()` later |
 | 3.7 | Quick Capture from dashboard | ⬜ |
 | 3.8 | Dashboard personal-learning cards wired to real data | ⬜ |
 

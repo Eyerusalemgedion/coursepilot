@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Bookmark, BookmarkCheck, ExternalLink, MailOpen, Paperclip, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { Bookmark, BookmarkCheck, ExternalLink, LibraryBig, MailOpen, Paperclip, Trash2 } from "lucide-react";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { Badge, Card } from "@/components/ui/card";
@@ -21,6 +22,7 @@ import {
 import { moveText, ReasonList, RELEVANCE_LABELS, sourceText, TRIGGER_LABELS } from "@/modules/inbox/parts";
 import { CATEGORIES, CATEGORY_LABELS, type InboxCategory } from "@/modules/inbox/schema";
 import { getAnnouncement, markReadOnOpen, type AttachmentInfo } from "@/modules/inbox/service";
+import { saveSourceFileAction } from "@/modules/library/actions";
 import { SuggestionForm } from "@/modules/inbox/suggestion-form";
 import { requireUser } from "@/server/session";
 
@@ -235,6 +237,21 @@ export default async function AnnouncementPage({ params }: PageProps<"/inbox/[an
                                 {saved && saved.status !== "SAVED" && <span className="text-xs text-muted-foreground">{FILE_STATUS_TEXT[saved.status]}</span>}
                                 {saved?.status === "SAVED" && saved.textStatus !== "READ" && (
                                   <span className="text-xs text-muted-foreground">{TEXT_STATUS_TEXT[isImage ? "PHOTO" : saved.textStatus]}</span>
+                                )}
+                                {saved?.status === "SAVED" && saved.file && (
+                                  saved.libraryEntry ? (
+                                    <Link href={`/library/${saved.libraryEntry.id}`} aria-label={`In your Library: ${name}`} className="text-xs font-medium text-primary hover:underline">
+                                      In your Library
+                                    </Link>
+                                  ) : (
+                                    <form action={saveSourceFileAction}>
+                                      <input type="hidden" name="sourceFileId" value={saved.id} />
+                                      <button type="submit" aria-label={`Save to Library: ${name}`} className="inline-flex min-h-6 items-center gap-1 rounded-md px-1.5 text-xs font-medium text-primary hover:bg-surface-muted">
+                                        <LibraryBig className="size-3.5" />
+                                        Save to Library
+                                      </button>
+                                    </form>
+                                  )
                                 )}
                                 {saved?.textStatus === "READ" && saved.extractedText && (
                                   <details className="basis-full pl-6">

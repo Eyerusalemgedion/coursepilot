@@ -29,10 +29,10 @@ Phases 1–2 cover **formal** study: courses, deadlines, exams, the Inbox, fees.
 | L2 ✅ | **Topics + understanding.** Topic outline inside a space (subtopics one level deep at first), understanding status `ENCOUNTERED → STUDYING → PRACTICED → DEMONSTRATED`, plus `NEEDS_REVIEW`. Only the student changes it (no AI yet). | 3.2 | L1 | M |
 | L3 ✅ | **Link spaces ↔ courses.** A space can link to any of the student's courses; the course page shows linked spaces. Topics can belong to a course too. | 3.3 | L1, L2 | S |
 | L4 ✅ | **Library: saved links and manual entries.** Types: link, YouTube, book, online course, note, other. URL validated on the server; YouTube ID parsed from the URL. Each entry links to spaces, courses and topics (`ResourceLink`, exactly one target per row). `/library` with type filter and search by title. Previews: see Q2. "Updated" date shown. | 3.4 | L1–L3 | M |
-| L5 | **Library: file upload + text reading.** Upload PDF, Word, images (and maybe more, Q3) through the existing storage. Text read in the background with the existing reader; the entry shows *Reading… / Text ready / No text found / Couldn't read*. Also closes the Inbox gap "save attachment to Library" (I4). | 3.5, 3.6 | L4, ADR-033/035 | M |
+| L5 ✅ | **Library: file upload + text reading.** Upload PDF, Word, images (and maybe more, Q3) through the existing storage. Text read in the background with the existing reader; the entry shows *Reading… / Text ready / No text found / Couldn't read*. Also closes the Inbox gap "save attachment to Library" (I4). Built as decided in §7: PDF, Word, PNG, JPEG, WebP, TXT, Markdown, ≤ 20 MB; images previewed, not read; Try again after a failure or a read stuck for 10 minutes; the file is never touched by reading (ADR-038). | 3.5, 3.6 | L4, ADR-033/035 | M |
 | L6 | **Quick Capture + dashboard cards.** A "Save to Library" box on the dashboard (paste a link or a title); dashboard cards for active spaces, recently saved resources, goals due soon, topics that need review. | 3.7, 3.8 | L1–L5 | S |
 
-Each item: Prisma migration, service with cross-user authorization tests, Zod-validated actions, pages with axe tests, docs updated, own `feature/…` branch → PR into `develop`.
+Each item: Prisma migration, service with cross-user authorization tests, Zod-validated actions, pages with axe tests, docs updated, own `feature/…` branch → PR into `main` (`develop` was retired on 2026-12-13).
 
 **Deliberately not in Phase 3:** AI summaries and topic suggestions (Phase 5), journal and activities (Phase 4), related-topic graph (`TopicRelation`, later), full-text search (4.5; L4 searches titles only), drag-and-drop reordering.
 
@@ -51,6 +51,7 @@ Icons and colours are stored as names from a list in code, not as free text, so 
 
 - **ADR-036 Subject icons** (accepted, built in L1): a curated list of ~30 lucide icons (code, calculator, flask, globe, languages, music, palette, book, …) and the theme's chart colours, picked by the student; no uploads, no AI-generated art (DESIGN.md imagery rules).
 - **ADR-037 Link previews** (accepted, built in L4): plain tiles, no outside requests.
+- **ADR-038 Library uploads and background reading** (accepted, built in L5).
 - **ADR-038 Library processing** (Q4): keep `after()` like ADR-035, or build the ADR-021 `Job` table now.
 
 ## 6. Questions for the owner (answered in §7)
