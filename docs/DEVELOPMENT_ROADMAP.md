@@ -2,7 +2,7 @@
 
 Status legend: ✅ Done · 🟡 In progress · ⬜ Planned. Update this file in the same commit as the work.
 
-_Last updated: 2026-12-13 (Phase 3 complete; Phase 4 plan proposed)_
+_Last updated: 2026-12-13 (Phase 3 complete; Phase 4 plan approved)_
 
 ## Phase overview
 
@@ -113,7 +113,7 @@ Plan and open questions: [`LEARNING_HUB.md`](LEARNING_HUB.md) (approved 2026-12-
 | 3.8 | Dashboard personal-learning cards wired to real data | ✅ L6: Learning Spaces and goals (L1), Goals due soon (open goals overdue or due within 14 days, archived spaces left out), Saved resources (5 newest), Topics that need review (only what the student marked). Recent activity and projects stay Phase 4 |
 
 ## Phase 4 — Learning History
-Plan and open questions: [`LEARNING_HISTORY.md`](LEARNING_HISTORY.md) (proposed 2026-12-13, waiting for the owner's decisions; increments H1–H7 map to the items below).
+Plan and open questions: [`LEARNING_HISTORY.md`](LEARNING_HISTORY.md) (approved 2026-12-13 with the owner's decisions in §7; increments H1–H6 map to the items below, each reviewed and merged before the next). One "Journal" section holds timeline, topics, questions and search.
 
 | # | Item | Status |
 |---|---|---|
@@ -124,7 +124,7 @@ Plan and open questions: [`LEARNING_HISTORY.md`](LEARNING_HISTORY.md) (proposed 
 | 4.5 | Full-text search (Postgres) | ⬜ |
 | 4.6 | Unresolved questions + topics needing practice | ⬜ |
 | 4.7 | Continue Learning / resume | ⬜ |
-| 4.8 | Skills, projects, evidence (minimal) | ⬜ |
+| 4.8 | Skills, projects, evidence (minimal) | ⬜ deferred until after Phase 5 (owner, 2026-12-13); evidence on entries comes with H1 as linked Library resources |
 
 ## Phase 5 — AI Foundation
 | # | Item | Status |
