@@ -1,15 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ExternalLink, Pencil, Trash2 } from "lucide-react";
+import { Download, ExternalLink, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { SpaceTile } from "@/components/learning/space-icon";
+import { RefreshWhileReading } from "@/components/library/refresh-while-reading";
 import { ResourceTile, resourceMeta } from "@/components/library/resource-tile";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/card";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { formatDateOnly } from "@/lib/dates";
-import { deleteResourceAction, unlinkResourceAction } from "@/modules/library/actions";
+import { isImageType } from "@/lib/file-types";
+import { shownTextStatus, TEXT_STATUS_LABELS, textStatusHint } from "@/lib/resources";
+import { cn } from "@/lib/utils";
+import { deleteResourceAction, retryReadingAction, unlinkResourceAction } from "@/modules/library/actions";
 import { LinkTargetForm } from "@/modules/library/forms";
 import { getResource, listLinkTargets } from "@/modules/library/service";
 import { allTargetGroups } from "@/modules/library/targets";
@@ -27,6 +31,11 @@ export default async function ResourcePage({ params }: PageProps<"/library/[reso
   if (!r) notFound();
   const linkedValues = new Set(r.links.map((l) => (l.learningSpaceId ? `space:${l.learningSpaceId}` : l.courseId ? `course:${l.courseId}` : `topic:${l.topicId}`)));
   const groups = allTargetGroups(targets, linkedValues);
+  const isImage = !!r.file && isImageType(r.file.mimeType);
+  const textStatus = r.textStatus ? shownTextStatus(r.textStatus, r.textUpdatedAt) : null;
+  const deleteMessage = r.file
+    ? `Delete "${r.title}" and its file from your Library? This can't be undone. Your spaces, courses and topics stay.`
+    : `Delete "${r.title}" from your Library? Its links are removed too; your spaces, courses and topics stay.`;
 
   return (
     <div className="space-y-6">
@@ -34,7 +43,7 @@ export default async function ResourcePage({ params }: PageProps<"/library/[reso
         <Breadcrumbs items={[{ label: "Library", href: "/library" }, { label: r.title }]} />
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 items-start gap-4">
-            <ResourceTile type={r.type} size="lg" />
+            <ResourceTile type={r.type} mimeType={r.file?.mimeType} size="lg" />
             <div className="min-w-0">
               <h1 className="text-2xl font-semibold tracking-tight break-words">{r.title}</h1>
               <p className="mt-1 text-sm text-muted-foreground">{resourceMeta(r)}</p>
@@ -48,11 +57,17 @@ export default async function ResourcePage({ params }: PageProps<"/library/[reso
                 Open<span className="sr-only"> (opens in a new tab)</span>
               </a>
             )}
+            {r.file && (
+              <a href={`/api/files/${r.file.id}`} download={r.file.originalName} className={buttonStyles.primary}>
+                <Download className="size-4" />
+                Download
+              </a>
+            )}
             <Link href={`/library/${r.id}/edit`} className={buttonStyles.secondary}>
               <Pencil className="size-4" />
               Edit
             </Link>
-            <ConfirmSubmit action={deleteResourceAction} fields={{ id: r.id }} confirmMessage={`Delete "${r.title}" from your Library? Its links are removed too; your spaces, courses and topics stay.`} className={`${buttonStyles.ghost} hover:text-danger`}>
+            <ConfirmSubmit action={deleteResourceAction} fields={{ id: r.id }} confirmMessage={deleteMessage} className={`${buttonStyles.ghost} hover:text-danger`}>
               <Trash2 className="size-4" />
               Delete
             </ConfirmSubmit>
@@ -61,6 +76,47 @@ export default async function ResourcePage({ params }: PageProps<"/library/[reso
       </div>
 
       {r.url && <p className="text-sm break-all text-muted-foreground">{r.url}</p>}
+
+      {r.file && textStatus && (
+        <Card title="File" description="Stored privately. Only you can open it.">
+          {textStatus === "READING" && <RefreshWhileReading />}
+          <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
+            <dt className="text-muted-foreground">Name</dt>
+            <dd className="break-all">{r.file.originalName}</dd>
+            <dt className="text-muted-foreground">Text</dt>
+            <dd>
+              <p role="status" className={cn("font-medium", textStatus === "FAILED" && "text-danger", textStatus === "READ" && "text-success")}>
+                {TEXT_STATUS_LABELS[textStatus]}
+              </p>
+              <p className="text-xs text-muted-foreground">{textStatusHint(textStatus, isImage)}</p>
+              {textStatus === "FAILED" && (
+                <form action={retryReadingAction} className="mt-2">
+                  <input type="hidden" name="id" value={r.id} />
+                  <button type="submit" className={buttonStyles.secondary}>
+                    <RotateCcw className="size-4" />
+                    Try again
+                  </button>
+                </form>
+              )}
+            </dd>
+          </dl>
+          {isImage && (
+            <figure className="mt-4">
+              {/* The image comes from our own private file route, so next/image (which re-fetches without the session) isn't used. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/api/files/${r.file.id}`} alt={`Preview of ${r.title}`} className="max-h-[28rem] w-auto max-w-full rounded-lg border border-border bg-surface-muted object-contain" />
+            </figure>
+          )}
+        </Card>
+      )}
+
+      {r.extractedText && (
+        <Card title="Text from this file" description="Read without AI. Long files are cut after 20,000 characters.">
+          <div className="max-h-96 overflow-y-auto whitespace-pre-wrap break-words rounded-lg bg-surface-muted p-4 text-sm leading-relaxed" tabIndex={0} role="region" aria-label="Text from this file">
+            {r.extractedText}
+          </div>
+        </Card>
+      )}
 
       {r.description && (
         <Card title={r.type === "NOTE" ? "Note" : "Description"}>

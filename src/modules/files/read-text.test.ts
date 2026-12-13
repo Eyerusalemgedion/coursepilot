@@ -15,6 +15,16 @@ describe("readText (no AI)", () => {
     expect(await readText(fixture("no-text.pdf"), "application/pdf")).toEqual({ status: "NO_TEXT" });
   });
 
+  it("reads plain text and Markdown as written, keeping indentation", async () => {
+    const md = new TextEncoder().encode("\uFEFF# Recursion\r\n\n    base case first\r\n");
+    expect(await readText(md, "text/markdown")).toEqual({ status: "READ", text: "# Recursion\n\n    base case first" });
+    expect(await readText(new TextEncoder().encode("  \n "), "text/plain")).toEqual({ status: "NO_TEXT" });
+  });
+
+  it("does not read images (they need AI)", async () => {
+    expect(await readText(new Uint8Array([0x89, 0x50]), "image/png")).toEqual({ status: "NOT_READ" });
+  });
+
   it("reads the text of a Word file", async () => {
     expect(await readText(fixture("text.docx"), DOCX)).toEqual({ status: "READ", text: "Notice to all 3rd year students\n\nCS401 midterm moved." });
   });

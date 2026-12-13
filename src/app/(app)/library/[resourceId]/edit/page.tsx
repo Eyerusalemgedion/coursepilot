@@ -18,7 +18,7 @@ export default async function EditResourcePage({ params }: PageProps<"/library/[
         <Breadcrumbs items={[{ label: "Library", href: "/library" }, { label: r.title, href: `/library/${r.id}` }, { label: "Edit" }]} />
         <h1 className="text-2xl font-semibold tracking-tight">Edit Library entry</h1>
       </div>
-      <Card title="Entry">
+      <Card title="Entry" description={r.file ? "You can rename it or describe it. To use a different file, upload it as a new entry." : undefined}>
         <ResourceForm id={r.id} initial={{ type: r.type, title: r.title, url: r.url ?? "", author: r.author ?? "", description: r.description ?? "" }} cancelHref={`/library/${r.id}`} />
       </Card>
     </div>

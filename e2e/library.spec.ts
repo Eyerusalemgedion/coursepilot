@@ -1,5 +1,11 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { expectNoViolations, signUp } from "./helpers";
+
+const fixture = (name: string) => readFileSync(path.join(__dirname, "../src/modules/files/fixtures", name));
+// A 1×1 PNG.
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 
 test("a student saves links, a video, a book and a note, filters them, and links them to a space and a topic", async ({ page }) => {
   await signUp(page, "Library Tester");
@@ -97,4 +103,87 @@ test("another student's Library entry is not found", async ({ page, browser }) =
   await intruder.goto("/library");
   await expect(intruder.getByText("Your Library is empty.")).toBeVisible();
   await other.close();
+});
+
+test("a student uploads files, sees their text read without AI, and opens an image preview", async ({ page, browser }) => {
+  await signUp(page, "File Uploader");
+  await page.goto("/library");
+  await page.getByRole("link", { name: "Upload a file" }).click();
+  await expect(page.getByRole("radio", { name: "File" })).toBeChecked();
+  await expectNoViolations(page);
+
+  // Validation: a file is needed, and only the allowed types are kept.
+  await page.getByRole("button", { name: "Upload to Library" }).click();
+  await expect(page.getByText("Choose a file to upload.").first()).toBeVisible();
+  await page.getByLabel("Choose a file").setInputFiles({ name: "drawing.svg", mimeType: "image/svg+xml", buffer: Buffer.from("<svg><script>alert(1)</script></svg>") });
+  await page.getByRole("button", { name: "Upload to Library" }).click();
+  await expect(page.getByText(/Use a PDF, Word/).first()).toBeVisible();
+
+  // A PDF: saved, then its text is read in the background and the page updates by itself.
+  await page.getByLabel("Choose a file").setInputFiles({ name: "Lab schedule.pdf", mimeType: "application/pdf", buffer: fixture("text.pdf") });
+  await page.getByRole("button", { name: "Upload to Library" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Lab schedule" })).toBeVisible();
+  await expect(page.getByText("Text ready")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("region", { name: "Text from this file" }).first()).toContainText("CS401 lab schedule for 3rd year students");
+  const download = page.getByRole("link", { name: "Download" });
+  const res = await page.request.get((await download.getAttribute("href"))!);
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-disposition"]).toMatch(/^attachment/);
+  await expectNoViolations(page);
+  const pdfUrl = page.url();
+
+  // A damaged PDF: the file is kept, and Try again is offered.
+  await page.goto("/library/new?type=FILE");
+  await page.getByLabel("Choose a file").setInputFiles({ name: "broken.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\nnot really a pdf") });
+  await page.getByLabel("Title").fill("Damaged handout");
+  await page.getByRole("button", { name: "Upload to Library" }).click();
+  await expect(page.getByText("Couldn't read the text")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Your file is saved and safe.")).toBeVisible();
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("Couldn't read the text")).toBeVisible({ timeout: 15_000 });
+  expect((await page.request.get((await page.getByRole("link", { name: "Download" }).getAttribute("href"))!)).status()).toBe(200);
+  await expectNoViolations(page);
+
+  // An image: stored and previewed, not read.
+  await page.goto("/library/new?type=FILE");
+  await page.getByLabel("Choose a file").setInputFiles({ name: "whiteboard.png", mimeType: "image/png", buffer: PNG });
+  await page.getByRole("button", { name: "Upload to Library" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "whiteboard" })).toBeVisible();
+  await expect(page.getByText("Text not read")).toBeVisible();
+  const img = page.getByRole("img", { name: "Preview of whiteboard" });
+  await expect(img).toBeVisible();
+  expect(await img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(1);
+
+  // Renaming keeps the file; the type can't be changed.
+  await page.getByRole("link", { name: "Edit" }).click();
+  await expect(page.getByRole("radio")).toHaveCount(0);
+  await page.getByLabel("Title").fill("Whiteboard, week 3");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Whiteboard, week 3" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Preview of Whiteboard, week 3" })).toBeVisible();
+
+  // The Library lists files under their own filter and finds them by file name.
+  await page.goto("/library");
+  await expect(page.getByRole("link", { name: "Files 3" })).toBeVisible();
+  await page.getByLabel("Search your Library").fill("whiteboard.png");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page.getByRole("link", { name: "Whiteboard, week 3" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Lab schedule" })).toHaveCount(0);
+  await expectNoViolations(page);
+
+  // Another student gets nothing: not the page, not the file.
+  const fileHref = await page.goto(pdfUrl).then(() => page.getByRole("link", { name: "Download" }).getAttribute("href"));
+  const other = await browser.newContext();
+  const intruder = await other.newPage();
+  await signUp(intruder, "File Intruder");
+  expect((await intruder.goto(pdfUrl))?.status()).toBe(404);
+  expect((await intruder.request.get(fileHref!)).status()).toBe(404);
+  await other.close();
+
+  // Deleting the entry deletes the file.
+  await page.goto(pdfUrl);
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Delete" }).click();
+  await expect(page).toHaveURL(/\/library$/);
+  expect((await page.request.get(fileHref!)).status()).toBe(404);
 });

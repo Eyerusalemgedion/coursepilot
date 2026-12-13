@@ -91,7 +91,13 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByRole("button", { name: "Add topic" }).click();
       await expect(page.getByRole("list", { name: "Subtopics of Chapter one" })).toBeVisible();
       const spacePath = new URL(page.url()).pathname;
-      for (const path of ["/inbox", "/inbox?view=all", spacePath, `${spacePath}/edit`, "/learn", inboxItemPath, "/academic/studies", "/academic/courses/history", coursePath, `${coursePath}/edit`, examPath, "/academic", "/academic/deadlines", "/tasks", taskPath, "/tasks/calendar", "/tasks/calendar?view=week", "/dashboard"]) {
+      // An uploaded text file (its text is read) and its edit page.
+      await page.goto("/library/new?type=FILE");
+      await page.getByLabel("Choose a file").setInputFiles({ name: "notes.md", mimeType: "text/markdown", buffer: Buffer.from("# Chapter one\n\nKey terms and examples.") });
+      await page.getByRole("button", { name: "Upload to Library" }).click();
+      await expect(page.getByText("Text ready")).toBeVisible({ timeout: 15_000 });
+      const filePath = new URL(page.url()).pathname;
+      for (const path of [filePath, `${filePath}/edit`, "/library", "/inbox", "/inbox?view=all", spacePath, `${spacePath}/edit`, "/learn", inboxItemPath, "/academic/studies", "/academic/courses/history", coursePath, `${coursePath}/edit`, examPath, "/academic", "/academic/deadlines", "/tasks", taskPath, "/tasks/calendar", "/tasks/calendar?view=week", "/dashboard"]) {
         await page.goto(path);
         await expectNoViolations(page);
       }

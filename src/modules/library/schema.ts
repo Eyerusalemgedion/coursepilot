@@ -1,5 +1,5 @@
 import * as z from "zod";
-import { displayDomain, MAX_URL_LENGTH, parseWebUrl, RESOURCE_TYPES, titleFromUrl, youtubeVideoId } from "@/lib/resources";
+import { displayDomain, MAX_URL_LENGTH, parseWebUrl, RESOURCE_TYPES, titleFromUrl, TYPED_RESOURCE_TYPES, youtubeVideoId } from "@/lib/resources";
 
 // One form for every Library entry type. Rules per type:
 // - LINK and COURSE need a web address; BOOK and OTHER may have one; NOTE has none.
@@ -10,7 +10,8 @@ import { displayDomain, MAX_URL_LENGTH, parseWebUrl, RESOURCE_TYPES, titleFromUr
 
 export const ResourceFormSchema = z
   .object({
-    type: z.enum(RESOURCE_TYPES, { error: "Please choose what you are saving." }),
+    // FILE is not accepted here: files are uploaded (FileDetailsSchema) and never change type.
+    type: z.enum(TYPED_RESOURCE_TYPES, { error: "Please choose what you are saving." }),
     title: z.string().trim().max(200, { error: "Title must be 200 characters or fewer." }),
     url: z.string().trim().max(MAX_URL_LENGTH, { error: `Web address must be ${MAX_URL_LENGTH} characters or fewer.` }),
     author: z.string().trim().max(150, { error: "Must be 150 characters or fewer." }),
@@ -54,6 +55,22 @@ export const ResourceFormSchema = z
   });
 export type ResourceInput = z.output<typeof ResourceFormSchema>;
 export const RESOURCE_FIELDS = ["type", "title", "url", "author", "description"] as const;
+
+/**
+ * Title and description of an uploaded file (L5). An empty title becomes the
+ * file's name without its extension (the service fills it in).
+ */
+export const FileDetailsSchema = z.object({
+  title: z.string().trim().max(200, { error: "Title must be 200 characters or fewer." }),
+  description: z.string().trim().max(5000, { error: "Must be 5,000 characters or fewer." }),
+});
+export type FileDetailsInput = z.output<typeof FileDetailsSchema>;
+
+/** "Week 3 notes.pdf" -> "Week 3 notes". */
+export function titleFromFileName(name: string) {
+  const stem = name.replace(/\.[A-Za-z0-9]{1,8}$/, "").trim();
+  return (stem || name).slice(0, 200);
+}
 
 /** A link target picked from a list: "space:<id>", "course:<id>" or "topic:<id>". */
 export const LinkTargetSchema = z

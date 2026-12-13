@@ -21,6 +21,24 @@ describe("detectFileType", () => {
     // Any other ZIP (PowerPoint, a zipped folder) is not a Word file.
     expect(detectFileType(new TextEncoder().encode("PK\x03\x04....ppt/presentation.xml"))).toBeNull();
   });
+
+  it("accepts plain text and Markdown only by name and only when it really is text", () => {
+    const text = new TextEncoder().encode("# Week 3\n\n- recursion\tnotes\r\n");
+    expect(detectFileType(text, "notes.txt")).toBe("text/plain");
+    expect(detectFileType(text, "Notes.MD")).toBe("text/markdown");
+    expect(detectFileType(text, "notes.markdown")).toBe("text/markdown");
+    expect(detectFileType(new TextEncoder().encode("ሰላም አማርኛ"), "amharic.txt")).toBe("text/plain");
+    // Without a text name it is not accepted, and other names stay refused.
+    expect(detectFileType(text)).toBeNull();
+    expect(detectFileType(text, "page.html")).toBeNull();
+    expect(detectFileType(new TextEncoder().encode("<svg/>"), "drawing.svg")).toBeNull();
+    // A program or binary renamed to .txt is refused: NUL bytes, invalid UTF-8.
+    expect(detectFileType(bytes(0x4d, 0x5a, 0x90, 0x00), "virus.txt")).toBeNull();
+    expect(detectFileType(bytes(0xc3, 0x28), "broken.txt")).toBeNull();
+    expect(detectFileType(bytes(), "empty.txt")).toBeNull();
+    // A real PDF called .txt is still a PDF.
+    expect(detectFileType(new TextEncoder().encode("%PDF-1.7\n"), "notes.txt")).toBe("application/pdf");
+  });
 });
 
 describe("cleanFileName", () => {

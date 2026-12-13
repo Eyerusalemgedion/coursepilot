@@ -249,7 +249,7 @@ export async function getAnnouncement(userId: string, id: string) {
     include: {
       messages: {
         orderBy: { receivedAt: "asc" },
-        include: { files: { orderBy: { position: "asc" }, select: { position: true, status: true, textStatus: true, extractedText: true, file: { select: { id: true, originalName: true, mimeType: true, sizeBytes: true } } } } },
+        include: { files: { orderBy: { position: "asc" }, select: { id: true, position: true, status: true, textStatus: true, extractedText: true, file: { select: { id: true, originalName: true, mimeType: true, sizeBytes: true } }, libraryEntry: { select: { id: true } } } } },
       },
       facts: { orderBy: [{ name: "asc" }, { createdAt: "asc" }] },
       courses: { orderBy: { createdAt: "asc" }, include: { course: { select: { id: true, title: true, code: true } } } },

@@ -1,6 +1,7 @@
 import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import type { ResourceType } from "@/generated/prisma/client";
+import { removeStoredBytes } from "@/modules/files/service";
 import { db } from "@/server/db";
 import type { LinkTarget, ResourceInput } from "./schema";
 
@@ -28,14 +29,18 @@ export async function listResources(userId: string, filter: { type?: ResourceTyp
               { title: { contains: q, mode: "insensitive" } },
               { author: { contains: q, mode: "insensitive" } },
               { domain: { contains: q, mode: "insensitive" } },
+              { file: { originalName: { contains: q, mode: "insensitive" } } },
             ],
           }
         : {}),
     },
     orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
-    include: { _count: { select: { links: true } } },
+    include: { _count: { select: { links: true } }, file: { select: fileSelect } },
   });
 }
+
+/** What pages need to know about an uploaded file. Never the storage key. */
+export const fileSelect = { id: true, originalName: true, mimeType: true, sizeBytes: true } satisfies Prisma.StoredFileSelect;
 
 /** How many entries of each type, for the filter tabs. */
 export async function countResourcesByType(userId: string) {
@@ -46,7 +51,7 @@ export async function countResourcesByType(userId: string) {
 export async function getResource(userId: string, id: string) {
   return db.resource.findFirst({
     where: { id, userId },
-    include: { links: { where: { userId }, orderBy: { createdAt: "asc" }, include: linkInclude } },
+    include: { links: { where: { userId }, orderBy: { createdAt: "asc" }, include: linkInclude }, file: { select: fileSelect } },
   });
 }
 
@@ -61,7 +66,7 @@ async function ownTarget(tx: Prisma.TransactionClient, userId: string, target: L
   return (await tx.topic.count({ where: { id: target.id, userId } })) === 1 ? { topicId: target.id } : null;
 }
 
-async function addLink(tx: Prisma.TransactionClient, userId: string, resourceId: string, target: LinkTarget) {
+export async function addLink(tx: Prisma.TransactionClient, userId: string, resourceId: string, target: LinkTarget) {
   const column = await ownTarget(tx, userId, target);
   if (!column) return false;
   const existing = await tx.resourceLink.findFirst({ where: { resourceId, ...column }, select: { id: true } });
@@ -83,16 +88,29 @@ export async function createResource(userId: string, input: ResourceInput, targe
   });
 }
 
-class TargetNotFound extends Error {}
+export class TargetNotFound extends Error {}
 
+/** Edits a typed entry. Uploaded files are edited with updateFileDetails and never change type. */
 export async function updateResource(userId: string, id: string, input: ResourceInput): Promise<ResourceWriteResult> {
-  const { count } = await db.resource.updateMany({ where: { id, userId }, data: input });
+  const { count } = await db.resource.updateMany({ where: { id, userId, type: { not: "FILE" } }, data: input });
   return count === 1 ? { ok: true, id } : { ok: false, reason: "not-found" };
 }
 
-/** Deletes the entry and its links. Spaces, courses and topics are untouched. */
+/**
+ * Deletes the entry and its links. Spaces, courses and topics are untouched.
+ * For an uploaded file, the stored file goes too: its row first (which removes
+ * the entry by cascade), then the bytes. This is the only place a Library file
+ * is deleted, and only because the student asked.
+ */
 export async function deleteResource(userId: string, id: string) {
-  const { count } = await db.resource.deleteMany({ where: { id, userId } });
+  const row = await db.resource.findFirst({ where: { id, userId }, select: { id: true, file: { select: { id: true, storageKey: true } } } });
+  if (!row) return false;
+  if (row.file) {
+    const { count } = await db.storedFile.deleteMany({ where: { id: row.file.id, userId } });
+    await removeStoredBytes(count === 1 ? [row.file.storageKey] : []);
+    return count === 1;
+  }
+  const { count } = await db.resource.deleteMany({ where: { id: row.id, userId } });
   return count === 1;
 }
 
@@ -130,7 +148,7 @@ export async function listResourcesFor(userId: string, scope: { kind: "space" | 
   const links = await db.resourceLink.findMany({
     where: { userId, OR: [direct, viaTopic], resource: { userId } },
     orderBy: { createdAt: "desc" },
-    select: { resource: true, topic: { select: { name: true } } },
+    select: { resource: { include: { file: { select: fileSelect } } }, topic: { select: { name: true } } },
   });
   const byId = new Map<string, { resource: (typeof links)[number]["resource"]; via: string[]; direct: boolean }>();
   for (const l of links) {

@@ -3,7 +3,8 @@ import mammoth from "mammoth";
 import { extractText, getDocumentProxy } from "unpdf";
 import { DOCX } from "@/lib/file-types";
 
-// Reads the text inside PDFs and Word files with ordinary parsers, no AI (O8c).
+// Reads the text inside PDFs, Word, plain text and Markdown files with ordinary
+// parsers, no AI (O8c, L5).
 // Scanned PDFs and photos have no text layer, so they need AI (I5) later.
 
 export const MAX_TEXT_CHARS = 20_000;
@@ -64,6 +65,11 @@ export async function readText(bytes: Uint8Array, mimeType: string): Promise<Tex
       if (size === null || size > MAX_UNZIPPED_BYTES) return { status: "FAILED" };
       const { value } = await mammoth.extractRawText({ buffer: Buffer.from(bytes) });
       const clean = tidy(value);
+      return clean ? { status: "READ", text: clean } : { status: "NO_TEXT" };
+    }
+    if (mimeType === "text/plain" || mimeType === "text/markdown") {
+      // Kept as written (indentation matters in Markdown); only line endings are tidied.
+      const clean = new TextDecoder("utf-8").decode(bytes).replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").trim().slice(0, MAX_TEXT_CHARS);
       return clean ? { status: "READ", text: clean } : { status: "NO_TEXT" };
     }
     return { status: "NOT_READ" };
