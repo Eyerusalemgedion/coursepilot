@@ -108,3 +108,53 @@ export function activityFormValues(formData: FormData) {
   const fields = Object.fromEntries(ACTIVITY_FIELDS.map((k) => [k, text(k)])) as Record<(typeof ACTIVITY_FIELDS)[number], string>;
   return { ...fields, topicIds: all("topicId"), resourceIds: all("resourceId"), understanding };
 }
+
+// ---- Timeline filters (H2) -------------------------------------------------
+// Read from the URL, so anything malformed is dropped rather than shown as an
+// error. IDs are only checked for shape; the service only ever matches the
+// student's own rows, so a stranger's ID simply finds nothing.
+
+const DATE_PARAM = /^\d{4}-\d{2}-\d{2}$/;
+const optionalParam = (re: RegExp) =>
+  z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v && re.test(v) ? v : undefined))
+    .catch(undefined);
+const dateParam = z
+  .string()
+  .trim()
+  .optional()
+  .transform((v) => (v && DATE_PARAM.test(v) && parseDateOnly(v) ? v : undefined))
+  .catch(undefined);
+
+export const JournalFilterSchema = z
+  .object({
+    type: z.enum(ACTIVITY_TYPE_VALUES).optional().catch(undefined),
+    course: optionalParam(ID),
+    space: optionalParam(ID),
+    topic: optionalParam(ID),
+    from: dateParam,
+    to: dateParam,
+  })
+  // A range typed backwards ("from" after "to") is read the right way round.
+  .transform((f) => (f.from && f.to && f.from > f.to ? { ...f, from: f.to, to: f.from } : f));
+
+export type JournalFilter = Partial<z.output<typeof JournalFilterSchema>>;
+export const JOURNAL_FILTER_KEYS = ["type", "course", "space", "topic", "from", "to"] as const;
+
+export function hasFilters(f: JournalFilter) {
+  return JOURNAL_FILTER_KEYS.some((k) => f[k] !== undefined);
+}
+
+/** The filters as URL parameters, for links that keep them (paging, "see all"). */
+export function filterParams(f: JournalFilter, extra: Record<string, string> = {}) {
+  const p = new URLSearchParams();
+  for (const k of JOURNAL_FILTER_KEYS) {
+    const v = f[k];
+    if (v) p.set(k, v);
+  }
+  for (const [k, v] of Object.entries(extra)) p.set(k, v);
+  return p.toString();
+}

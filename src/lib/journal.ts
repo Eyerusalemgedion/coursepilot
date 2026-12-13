@@ -62,3 +62,29 @@ export function formatOccurredAt(instant: Date, hasTime: boolean, timeZone: stri
     timeZone,
   }).format(instant);
 }
+
+/**
+ * Groups entries (already newest first) by calendar day in the student's zone,
+ * with a heading for each: "Today", "Yesterday", or the date.
+ */
+export function groupByDay<T extends { occurredAt: Date }>(items: T[], timeZone: string, now: Date) {
+  const today = dateAndTimeIn(now, timeZone).date;
+  const yesterday = dateAndTimeIn(new Date(now.getTime() - 86_400_000), timeZone).date;
+  const groups: { day: string; label: string; items: T[] }[] = [];
+  for (const item of items) {
+    const day = dateAndTimeIn(item.occurredAt, timeZone).date;
+    let group = groups[groups.length - 1];
+    if (!group || group.day !== day) {
+      const label =
+        day === today
+          ? "Today"
+          : day === yesterday
+            ? "Yesterday"
+            : new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
+      group = { day, label, items: [] };
+      groups.push(group);
+    }
+    group.items.push(item);
+  }
+  return groups;
+}

@@ -3,7 +3,8 @@ import type { Prisma, Understanding } from "@/generated/prisma/client";
 import { changeUnderstanding } from "@/modules/learning/topics";
 import { fileSelect } from "@/modules/library/service";
 import { db } from "@/server/db";
-import type { ActivityInput } from "./schema";
+import { parseDateOnly, toDateOnlyValue, zonedDateTimeToUtc } from "@/lib/dates";
+import type { ActivityInput, JournalFilter } from "./schema";
 
 // Learning Journal (Phase 4, H1; ADR-039). Ownership: every query filters by
 // `userId`; writes use `{ id, userId }`. The course, space, topics and Library
@@ -130,28 +131,83 @@ export async function getActivity(userId: string, id: string) {
 
 export const JOURNAL_PAGE_SIZE = 20;
 
-/** Newest first, one page at a time. `cursor` is the last entry ID of the previous page. */
-export async function listActivities(userId: string, cursor?: string) {
+const listInclude = {
+  course: { select: { id: true, title: true, code: true } },
+  learningSpace: { select: { id: true, title: true, icon: true, color: true } },
+  topics: { orderBy: { createdAt: "asc" }, select: { topic: { select: { id: true, name: true } } } },
+  _count: { select: { resources: true } },
+} satisfies Prisma.LearningActivityInclude;
+
+/**
+ * The timeline's WHERE clause (H2). Filters combine with AND. A course or
+ * space matches entries linked to it directly or through one of its topics; a
+ * topic matches entries about it or one of its subtopics. Dates are calendar
+ * days in the student's zone, both ends included.
+ */
+export function timelineWhere(userId: string, filter: JournalFilter, timeZone: string): Prisma.LearningActivityWhereInput {
+  const and: Prisma.LearningActivityWhereInput[] = [];
+  if (filter.type) and.push({ type: filter.type });
+  if (filter.course) and.push({ OR: [{ courseId: filter.course }, { topics: { some: { userId, topic: { courseId: filter.course, userId } } } }] });
+  if (filter.space) and.push({ OR: [{ learningSpaceId: filter.space }, { topics: { some: { userId, topic: { learningSpaceId: filter.space, userId } } } }] });
+  if (filter.topic) and.push({ topics: { some: { userId, topic: { userId, OR: [{ id: filter.topic }, { parentId: filter.topic }] } } } });
+  const from = filter.from ? zonedDateTimeToUtc(`${filter.from}T00:00`, timeZone) : null;
+  const to = filter.to ? zonedDateTimeToUtc(`${nextDay(filter.to)}T00:00`, timeZone) : null;
+  if (from || to) and.push({ occurredAt: { ...(from ? { gte: from } : {}), ...(to ? { lt: to } : {}) } });
+  return { userId, AND: and };
+}
+
+function nextDay(date: string) {
+  const d = parseDateOnly(date)!;
+  return toDateOnlyValue(new Date(d.getTime() + 86_400_000));
+}
+
+/**
+ * Newest first, one page at a time. `after` is the last entry of the previous
+ * page; paging uses its (occurredAt, id) so it works with any filter. A cursor
+ * that isn't one of the user's entries returns null (the page shows a 404).
+ */
+export async function listActivities(userId: string, opts: { filter?: JournalFilter; timeZone?: string; after?: string; take?: number } = {}) {
+  const take = opts.take ?? JOURNAL_PAGE_SIZE;
+  const where = timelineWhere(userId, opts.filter ?? {}, opts.timeZone ?? "UTC");
+  if (opts.after) {
+    const cursor = await db.learningActivity.findFirst({ where: { id: opts.after, userId }, select: { id: true, occurredAt: true } });
+    if (!cursor) return null;
+    where.OR = [{ occurredAt: { lt: cursor.occurredAt } }, { occurredAt: cursor.occurredAt, id: { lt: cursor.id } }];
+  }
   const rows = await db.learningActivity.findMany({
-    where: { userId },
+    where,
     orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
-    take: JOURNAL_PAGE_SIZE + 1,
-    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-    include: {
-      course: { select: { id: true, title: true, code: true } },
-      learningSpace: { select: { id: true, title: true, icon: true, color: true } },
-      topics: { where: { userId }, orderBy: { createdAt: "asc" }, select: { topic: { select: { id: true, name: true } } } },
-      _count: { select: { resources: true } },
-    },
+    take: take + 1,
+    include: { ...listInclude, topics: { ...listInclude.topics, where: { userId } } },
   });
-  const more = rows.length > JOURNAL_PAGE_SIZE;
-  const items = more ? rows.slice(0, JOURNAL_PAGE_SIZE) : rows;
+  const more = rows.length > take;
+  const items = more ? rows.slice(0, take) : rows;
   return { items, nextCursor: more ? items[items.length - 1].id : null };
 }
 
-/** Whether a cursor from the URL is one of the user's entries (a stranger's ID would leak ordering). */
-export async function isOwnActivity(userId: string, id: string) {
-  return (await db.learningActivity.count({ where: { id, userId } })) === 1;
+/** How many entries the student has at all (to tell "nothing yet" from "nothing matches"). */
+export async function countActivities(userId: string) {
+  return db.learningActivity.count({ where: { userId } });
+}
+
+/** Recent entries for a course or space page, or the dashboard. */
+export async function recentActivities(userId: string, scope: { course?: string; space?: string } = {}, take = 5) {
+  const page = await listActivities(userId, { filter: scope, take });
+  return page!.items;
+}
+
+/** The timeline's filter choices: the student's courses, spaces and topics. */
+export async function listFilterOptions(userId: string) {
+  const [courses, spaces, topics] = await Promise.all([
+    db.course.findMany({ where: { userId }, orderBy: { title: "asc" }, select: { id: true, title: true, code: true } }),
+    db.learningSpace.findMany({ where: { userId }, orderBy: { title: "asc" }, select: { id: true, title: true } }),
+    db.topic.findMany({
+      where: { userId },
+      orderBy: [{ parentId: { sort: "asc", nulls: "first" } }, { createdAt: "asc" }],
+      select: { id: true, name: true, parentId: true, learningSpaceId: true, courseId: true },
+    }),
+  ]);
+  return { courses, spaces, topics };
 }
 
 /**

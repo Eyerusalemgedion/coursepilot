@@ -9,7 +9,8 @@ import { ResourceFormSchema } from "@/modules/library/schema";
 import { createResource, deleteResource } from "@/modules/library/service";
 import { createTestUser, resetDatabase } from "../../../tests/db-helpers";
 import { activityFormSchema } from "./schema";
-import { createActivity, deleteActivity, getActivity, isOwnActivity, JOURNAL_PAGE_SIZE, listActivities, listJournalOptions, updateActivity } from "./service";
+import { JournalFilterSchema } from "./schema";
+import { countActivities, createActivity, deleteActivity, getActivity, JOURNAL_PAGE_SIZE, listActivities, listFilterOptions, listJournalOptions, recentActivities, updateActivity } from "./service";
 
 beforeEach(resetDatabase);
 afterAll(() => db.$disconnect());
@@ -100,8 +101,9 @@ describe("journal entries", () => {
     expect(await getActivity(b.user.id, entry.id)).toBeNull();
     expect(await updateActivity(b.user.id, entry.id, input({ title: "Hacked" }), now)).toEqual({ ok: false, reason: "not-found" });
     expect(await deleteActivity(b.user.id, entry.id)).toBe(false);
-    expect((await listActivities(b.user.id)).items).toEqual([]);
-    expect(await isOwnActivity(b.user.id, entry.id)).toBe(false);
+    expect((await listActivities(b.user.id))!.items).toEqual([]);
+    // Another student's entry can't be used as a paging cursor either.
+    expect(await listActivities(b.user.id, { after: entry.id })).toBeNull();
     expect((await getActivity(a.user.id, entry.id))!.title).toBe("Recursion exercises");
     // The form's options only list the student's own things.
     const options = await listJournalOptions(b.user.id);
@@ -152,11 +154,68 @@ describe("journal entries", () => {
     for (let i = 1; i <= total; i++) {
       await ok(createActivity(a.user.id, input({ title: `Entry ${i}`, date: `2026-11-${String(i).padStart(2, "0")}` }), now));
     }
-    const first = await listActivities(a.user.id);
+    const first = (await listActivities(a.user.id))!;
     expect(first.items).toHaveLength(JOURNAL_PAGE_SIZE);
     expect(first.items[0].title).toBe(`Entry ${total}`);
-    const second = await listActivities(a.user.id, first.nextCursor!);
+    const second = (await listActivities(a.user.id, { after: first.nextCursor! }))!;
     expect(second.items.map((x) => x.title)).toEqual(["Entry 3", "Entry 2", "Entry 1"]);
     expect(second.nextCursor).toBeNull();
+  });
+});
+
+describe("timeline filters (H2)", () => {
+  const filter = (o: Record<string, string>) => JournalFilterSchema.parse(o);
+  const titles = async (userId: string, o: Record<string, string>, after?: string) =>
+    (await listActivities(userId, { filter: filter(o), timeZone: "Africa/Addis_Ababa", after }))!.items.map((x) => x.title);
+
+  it("filters by type, course, space, topic (with subtopics) and dates, combined with AND", async () => {
+    const a = await world("a@example.com");
+    const sub = await ok(addTopic(a.user.id, { kind: "space", id: a.spaceId }, TopicSchema.parse({ name: "Tail calls", parentId: a.topicId })));
+    const courseTopic = await ok(addTopic(a.user.id, { kind: "course", id: a.courseId }, TopicSchema.parse({ name: "Stacks", parentId: "" })));
+    await ok(createActivity(a.user.id, input({ title: "Lecture", type: "ATTENDED", date: "2026-12-01", courseId: a.courseId }), now));
+    await ok(createActivity(a.user.id, input({ title: "Stack drill", date: "2026-12-05", topicIds: [courseTopic.id] }), now));
+    await ok(createActivity(a.user.id, input({ title: "Recursion set", date: "2026-12-10", learningSpaceId: a.spaceId, topicIds: [a.topicId] }), now));
+    await ok(createActivity(a.user.id, input({ title: "Tail call reading", type: "READ", date: "2026-12-12", time: "23:30", topicIds: [sub.id] }), now));
+
+    expect(await titles(a.user.id, {})).toEqual(["Tail call reading", "Recursion set", "Stack drill", "Lecture"]);
+    expect(await titles(a.user.id, { type: "READ" })).toEqual(["Tail call reading"]);
+    // A course matches entries linked to it or to one of its topics.
+    expect(await titles(a.user.id, { course: a.courseId })).toEqual(["Stack drill", "Lecture"]);
+    // A space matches through its topics too, including subtopics.
+    expect(await titles(a.user.id, { space: a.spaceId })).toEqual(["Tail call reading", "Recursion set"]);
+    expect(await titles(a.user.id, { topic: a.topicId })).toEqual(["Tail call reading", "Recursion set"]);
+    expect(await titles(a.user.id, { topic: sub.id })).toEqual(["Tail call reading"]);
+    // Both ends included, as days in the student's zone: 23:30 on the 12th is still the 12th.
+    expect(await titles(a.user.id, { from: "2026-12-05", to: "2026-12-12" })).toEqual(["Tail call reading", "Recursion set", "Stack drill"]);
+    expect(await titles(a.user.id, { to: "2026-12-11" })).toEqual(["Recursion set", "Stack drill", "Lecture"]);
+    // A backwards range is read the right way round; AND with type.
+    expect(await titles(a.user.id, { from: "2026-12-12", to: "2026-12-01", type: "PRACTICED" })).toEqual(["Recursion set", "Stack drill"]);
+  });
+
+  it("drops malformed filters instead of failing", () => {
+    expect(filter({ type: "SLEPT", course: "bad id!", from: "2026-02-31", to: "yesterday" })).toEqual({ type: undefined, course: undefined, space: undefined, topic: undefined, from: undefined, to: undefined });
+  });
+
+  it("pages through a filtered list", async () => {
+    const a = await world("a@example.com");
+    for (let i = 1; i <= JOURNAL_PAGE_SIZE + 2; i++) {
+      await ok(createActivity(a.user.id, input({ title: `Course ${i}`, date: `2026-11-${String(i).padStart(2, "0")}`, courseId: a.courseId }), now));
+      await ok(createActivity(a.user.id, input({ title: `Other ${i}`, date: `2026-11-${String(i).padStart(2, "0")}` }), now));
+    }
+    const first = (await listActivities(a.user.id, { filter: filter({ course: a.courseId }) }))!;
+    expect(first.items).toHaveLength(JOURNAL_PAGE_SIZE);
+    expect(first.items.every((x) => x.title.startsWith("Course"))).toBe(true);
+    expect(await titles(a.user.id, { course: a.courseId }, first.nextCursor!)).toEqual(["Course 2", "Course 1"]);
+  });
+
+  it("another student's course, space or topic ID finds nothing", async () => {
+    const a = await world("a@example.com");
+    const b = await world("b@example.com");
+    await ok(createActivity(b.user.id, input({ courseId: b.courseId, learningSpaceId: b.spaceId, topicIds: [b.topicId] }), now));
+    for (const f of [{ course: b.courseId }, { space: b.spaceId }, { topic: b.topicId }] as Record<string, string>[]) expect(await titles(a.user.id, f)).toEqual([]);
+    expect(await countActivities(a.user.id)).toBe(0);
+    expect(await recentActivities(a.user.id, { course: b.courseId })).toEqual([]);
+    const opts = await listFilterOptions(a.user.id);
+    expect([...opts.courses, ...opts.spaces, ...opts.topics].map((x) => x.id).sort()).toEqual([a.courseId, a.spaceId, a.topicId].sort());
   });
 });
