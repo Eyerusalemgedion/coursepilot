@@ -89,3 +89,15 @@ export const UNDERSTANDING_LEVELS = [
 export type UnderstandingLevel = (typeof UNDERSTANDING_LEVELS)[number][0];
 export const UNDERSTANDING_VALUES = UNDERSTANDING_LEVELS.map(([v]) => v) as unknown as readonly [UnderstandingLevel, ...UnderstandingLevel[]];
 export const UNDERSTANDING_LABELS = Object.fromEntries(UNDERSTANDING_LEVELS.map(([v, l]) => [v, l])) as Record<UnderstandingLevel, string>;
+
+/**
+ * "Overdue by 2 days", "Due today", "Due tomorrow", "Due in 5 days" for a goal's
+ * target date. Both dates are calendar dates (UTC midnight, see todayDateOnly).
+ */
+export function goalDueLabel(target: Date, today: Date): string {
+  const days = Math.round((target.getTime() - today.getTime()) / 86_400_000);
+  if (days < 0) return `Overdue by ${-days} day${days === -1 ? "" : "s"}`;
+  if (days === 0) return "Due today";
+  if (days === 1) return "Due tomorrow";
+  return `Due in ${days} days`;
+}

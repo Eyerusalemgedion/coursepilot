@@ -9,10 +9,11 @@ import { requireUser } from "@/server/session";
 import { LIBRARY_MAX_FILE_BYTES } from "@/lib/resources";
 import type { UploadProblem } from "@/modules/files/service";
 import { createFileResource, queueReading, retryReading, saveSourceFileToLibrary, updateFileDetails } from "./files";
-import { FileDetailsSchema, LinkTargetSchema, RESOURCE_FIELDS, ResourceFormSchema, type LinkTarget } from "./schema";
+import { FileDetailsSchema, LinkTargetSchema, QuickCaptureSchema, RESOURCE_FIELDS, ResourceFormSchema, type LinkTarget } from "./schema";
 import { createResource, deleteResource, linkResource, unlinkResource, updateResource } from "./service";
 
 export type LibraryFormState = FormState;
+export type QuickCaptureState = FormState<{ id: string; title: string; type: string }>;
 
 const TARGET_GONE = "One of the places you chose to link it to was not found. Please check the list and try again.";
 
@@ -134,4 +135,24 @@ export async function unlinkResourceAction(formData: FormData) {
   const resourceId = await unlinkResource(user.id, formText(formData, "linkId"));
   revalidatePath("/", "layout");
   redirect(resourceId ? `/library/${resourceId}` : "/library");
+}
+
+/** Quick Capture on the dashboard (L6): saves straight to the Library and stays on the page. */
+export async function quickCaptureAction(_prev: QuickCaptureState, formData: FormData): Promise<QuickCaptureState> {
+  const user = await requireUser();
+  const values = { text: formText(formData, "text") };
+  const parsed = QuickCaptureSchema.safeParse(values.text);
+  if (!parsed.success) {
+    const message = parsed.error.issues[0]?.message ?? "Please check what you typed.";
+    return { ...fail(message, { text: [message] }), values };
+  }
+  try {
+    const result = await createResource(user.id, parsed.data);
+    if (!result.ok) return { ...fail("Could not save it to your Library. Please try again."), values };
+    revalidatePath("/", "layout");
+    return { ok: true, data: { id: result.id, title: parsed.data.title, type: parsed.data.type } };
+  } catch (error) {
+    console.error("quickCapture failed", error);
+    return { ...fail("Could not save it to your Library. Please try again."), values };
+  }
 }

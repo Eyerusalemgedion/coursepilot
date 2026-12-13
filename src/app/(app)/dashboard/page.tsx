@@ -21,6 +21,11 @@ import { getSetupStatus } from "@/modules/setup/service";
 import { SpaceTile } from "@/components/learning/space-icon";
 import { GoalProgress } from "@/modules/learning/parts";
 import { dashboardSpaces } from "@/modules/learning/service";
+import { goalsDueSoon, GOALS_DUE_SOON_DAYS, recentResources, topicsToReview } from "@/modules/learning/dashboard";
+import { ResourceTile, resourceMeta } from "@/components/library/resource-tile";
+import { QuickCaptureForm } from "@/modules/library/forms";
+import { todayDateOnly, formatDateOnly } from "@/lib/dates";
+import { goalDueLabel } from "@/lib/learning-spaces";
 import { requireUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -34,7 +39,8 @@ export default async function DashboardPage() {
   const now = new Date();
   const profile = await getProfile(user.id);
   const nextWeek = { from: now, to: new Date(now.getTime() + 7 * 86_400_000) };
-  const [activeCourses, pendingAssignments, upcomingExams, openTasks, weekItems, progress, inbox, learning] = await Promise.all([
+  const today = todayDateOnly(now, profile.timezone);
+  const [activeCourses, pendingAssignments, upcomingExams, openTasks, weekItems, progress, inbox, learning, dueGoals, review, saved] = await Promise.all([
     listCourses(user.id, { status: "ACTIVE" }),
     listPendingAssignments(user.id, { limit: DASHBOARD_LIST_LIMIT }),
     listUpcomingAssessments(user.id, { now, limit: 3 }),
@@ -43,6 +49,9 @@ export default async function DashboardPage() {
     listCourseProgress(user.id),
     inboxCounts(user.id),
     dashboardSpaces(user.id),
+    goalsDueSoon(user.id, today),
+    topicsToReview(user.id),
+    recentResources(user.id),
   ]);
   const setup = await getSetupStatus(user.id, now);
   const showSetup = !setup.hidden && !setup.complete;
@@ -60,7 +69,7 @@ export default async function DashboardPage() {
           <p className="mt-1 text-sm text-muted-foreground">Your learning, organized. Your progress, remembered.</p>
         </div>
         <div className="flex gap-2">
-          <Link href="/library" className={buttonStyles.secondary}>
+          <Link href="#quick-capture-heading" className={buttonStyles.secondary}>
             Quick Capture
           </Link>
           <Link href="/journal" className={buttonStyles.primary}>
@@ -105,6 +114,12 @@ export default async function DashboardPage() {
           </ul>
         </section>
       )}
+
+      <section aria-labelledby="quick-capture-heading" className="rounded-xl border border-border bg-surface p-5 shadow-sm">
+        <h2 id="quick-capture-heading" className="text-base font-semibold">Quick Capture</h2>
+        <p className="mt-1 mb-3 text-sm text-muted-foreground">Save a link, a video or an idea to your Library in one step. Nothing is opened or fetched.</p>
+        <QuickCaptureForm />
+      </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Continue learning" description="Pick up where you left off." badge="Phase 4">
@@ -256,14 +271,98 @@ export default async function DashboardPage() {
               </ul>
             )}
           </Card>
+          <Card
+            title="Goals due soon"
+            description={`Open goals due in the next ${GOALS_DUE_SOON_DAYS} days, and any that are overdue.`}
+          >
+            {dueGoals.goals.length === 0 ? (
+              <EmptyState message={learning.total === 0 ? "Goals you give a target date in a Learning Space will appear here when they are close." : "No open goal is due in the next two weeks."} />
+            ) : (
+              <ul className="space-y-3">
+                {dueGoals.goals.map((g) => {
+                  const label = goalDueLabel(g.targetDate!, today);
+                  return (
+                    <li key={g.id} className="flex items-center gap-3">
+                      <SpaceTile icon={g.learningSpace.icon} color={g.learningSpace.color} size="sm" />
+                      <div className="min-w-0 flex-1">
+                        <Link href={`/learn/${g.learningSpace.id}`} className="block truncate text-sm font-medium hover:underline">
+                          {g.title}
+                        </Link>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {g.learningSpace.title} · <span className={label.startsWith("Overdue") ? "font-medium text-danger" : undefined}>{label}</span>
+                          <span className="tabular-nums"> ({formatDateOnly(g.targetDate!)})</span>
+                        </p>
+                      </div>
+                    </li>
+                  );
+                })}
+                {dueGoals.total > dueGoals.goals.length && <li className="text-xs text-muted-foreground">and {dueGoals.total - dueGoals.goals.length} more</li>}
+              </ul>
+            )}
+          </Card>
+          <Card
+            title="Saved resources"
+            action={
+              saved.total > 0 ? (
+                <Link href="/library" className="text-xs font-medium text-primary hover:underline">
+                  {saved.total > saved.resources.length ? `All ${saved.total}` : "Open the Library"}
+                </Link>
+              ) : undefined
+            }
+          >
+            {saved.resources.length === 0 ? (
+              <EmptyState message="Links, videos, books, notes and files you save will appear here. Try Quick Capture above." actionLabel="Open the Library" actionHref="/library" />
+            ) : (
+              <ul className="space-y-2">
+                {saved.resources.map((r) => (
+                  <li key={r.id} className="flex items-center gap-3">
+                    <ResourceTile type={r.type} mimeType={r.file?.mimeType} size="sm" />
+                    <div className="min-w-0 flex-1">
+                      <Link href={`/library/${r.id}`} className="block truncate text-sm font-medium hover:underline">
+                        {r.title}
+                      </Link>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {resourceMeta(r)} · <span className="tabular-nums">Saved {formatDateOnly(r.createdAt)}</span>
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+          <Card title="Topics that need review" description="Topics you marked “Needs review”. CoursePilot never changes how well you know a topic for you.">
+            {review.topics.length === 0 ? (
+              <EmptyState
+                message={
+                  Object.keys(review.counts).length === 0
+                    ? "Add topics to a Learning Space or course and mark how well you know each one."
+                    : "Nothing marked “Needs review”. When a topic gets shaky, mark it on its space or course page."
+                }
+              />
+            ) : (
+              <ul className="space-y-2">
+                {review.topics.map((t) => {
+                  const where = t.learningSpace
+                    ? { href: `/learn/${t.learningSpace.id}`, label: t.learningSpace.title }
+                    : { href: `/academic/courses/${t.course!.id}`, label: t.course!.code ? `${t.course!.code} ${t.course!.title}` : t.course!.title };
+                  return (
+                    <li key={t.id}>
+                      <Link href={where.href} className="block truncate text-sm font-medium hover:underline">
+                        {t.name}
+                      </Link>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {t.parent ? `${t.parent.name} · ` : ""}
+                        {where.label}
+                      </p>
+                    </li>
+                  );
+                })}
+                {review.total > review.topics.length && <li className="text-xs text-muted-foreground">and {review.total - review.topics.length} more</li>}
+              </ul>
+            )}
+          </Card>
           <Card title="Recent activity" badge="Phase 4">
             <EmptyState message="What you study, watch, read and practice will be recorded here." actionLabel="Open the Journal" actionHref="/journal" />
-          </Card>
-          <Card title="Saved resources" badge="Phase 3">
-            <EmptyState message="Files, links and videos you save will appear here." actionLabel="Open the Library" actionHref="/library" />
-          </Card>
-          <Card title="Topics studied and topics needing practice" badge="Phase 4">
-            <EmptyState message="Topics appear as you record learning. CoursePilot never assumes you understand something just because you saved it." />
           </Card>
           <Card title="Recent projects" badge="Phase 4">
             <EmptyState message="Projects you build will be shown here as evidence of your skills." />

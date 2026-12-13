@@ -39,23 +39,27 @@ Sign in: `/sign-in` → email + password → dashboard. Wrong credentials show o
 3. Add topics/subtopics, optionally link a formal course.
 4. Space page shows goals, topics with understanding status, recent activities, resources.
 
-## 5. Resource capture (Phase 3)
+## 5. Resource capture (Phase 3, as built in L4–L6)
 
 ```mermaid
 flowchart TD
-  QC[Quick Capture button] --> T{Type}
-  T -->|File| UP[Upload → storage] --> R[Resource row: PENDING]
-  T -->|URL / YouTube| URL[Validate URL] --> R2[Resource row]
-  T -->|Book / Course / Note| M[Manual metadata] --> R3[Resource row]
-  R --> J[Processing job: extract text]
-  J -->|ok| RD[READY]
-  J -->|unsupported or failed| F[FAILED / UNSUPPORTED with reason shown]
-  R2 --> L[Optionally link to course, space, topics]
+  QC[Dashboard Quick Capture box] --> Q{Web address?}
+  Q -->|yes| R2[Link or YouTube entry]
+  Q -->|no| R4[Other entry, or a note if long]
+  ADD[Library: Add / Upload a file] --> T{Type}
+  T -->|File| UP[Check type from bytes → private storage] --> R[FILE entry: READING]
+  T -->|Link / YouTube / Course| URL[Validate http-s URL] --> R2
+  T -->|Book / Note / Other| M[Typed details] --> R3[Entry]
+  R --> J[Read text in the background, no AI]
+  J -->|text| RD[Text ready]
+  J -->|none| NT[No text found]
+  J -->|error or stuck 10 min| F[Couldn't read + Try again; file kept]
+  R2 --> L[Link to spaces, courses, topics]
   R3 --> L
   RD --> L
 ```
 
-The user sees processing status live; a failed job shows a reason and a retry button.
+The entry page shows the reading status and refreshes itself while reading. Images are stored and previewed but not read (that needs AI, Phase 5).
 
 ## 6. Recording a learning activity (Phase 4)
 

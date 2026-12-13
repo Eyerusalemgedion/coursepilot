@@ -39,7 +39,8 @@ Common rules for every feature:
 ### F1.5 Dashboard (DASH-1 … DASH-5)
 - Welcome message with the user's name and today's date in their timezone.
 - Two equal sections: **Academic overview** and **Personal learning overview**, with cards for each item in PRD §Dashboard.
-- Quick Capture and Record Learning buttons: shown, and link to "Coming soon" until Phases 3–4.
+- Quick Capture (L6, built): a box near the top saves a link, YouTube video or a line of text straight to the Library and confirms in place with links to the entry and its edit page; the header button jumps to it. Record Learning links to "Coming soon" until Phase 4.
+- Personal learning cards (L6, built): Learning Spaces and goals, Goals due soon (overdue or due in 14 days), Saved resources (newest 5), Topics that need review (only topics the student marked). Recent activity and projects stay Phase 4 empty states.
 - Each card shows a real empty state until its module exists. No hardcoded sample data.
 - **Acceptance:** a brand-new user sees only empty states and correct calls to action; layout works at 360px, 768px and 1280px.
 
