@@ -2,7 +2,7 @@
 
 Status legend: ✅ Done · 🟡 In progress · ⬜ Planned. Update this file in the same commit as the work.
 
-_Last updated: 2026-12-13 (Phase 4 H3 topic history built)_
+_Last updated: 2026-12-13 (Phase 4 H4 Markdown notes built)_
 
 ## Phase overview
 
@@ -118,7 +118,7 @@ Plan and open questions: [`LEARNING_HISTORY.md`](LEARNING_HISTORY.md) (approved 
 | # | Item | Status |
 |---|---|---|
 | 4.1 | Learning Journal: record activity with multi-links + reflection | ✅ H1: `/journal` (list, record, entry, edit, delete), course/space/topics/Library links, reflection, optional understanding change per topic logged in `TopicUnderstandingChange` (back-filled), evidence upload saved to the Library first, "Record learning" from dashboard/course/space/topic, one "Journal" menu item (`/history` redirects) (ADR-039) |
-| 4.2 | Notes (Markdown) linked to topics/resources/activities | ⬜ |
+| 4.2 | Notes (Markdown) linked to topics/resources/activities | ✅ H4: Library notes are Markdown (up to 50,000 characters) with Write/Preview, rendered safely (raw HTML shown as text, no images loaded, ADR-040); "Write a note" on a journal entry saves the note to the Library and attaches it; a Library entry page lists the journal entries that used it. Existing notes unchanged |
 | 4.3 | Chronological timeline with filters | ✅ H2: day groups in the student's zone, filters by type, course, space, topic (incl. subtopics) and date range in the URL, keyset paging, dashboard "Recent activity", Journal cards on course and space pages |
 | 4.4 | Topic-based history | ✅ H3: Journal tabs (Timeline · Topics); `/journal/topics` lists every topic by space/course with entry count and last entry; `/journal/topics/[id]` shows understanding over time (the H1 log), entries about the topic or its subtopics, what confused you, subtopics, and Library entries linked to it or used in its entries. Linked from outlines, entries and timeline topic chips |
 | 4.5 | Full-text search (Postgres) | ⬜ |

@@ -127,3 +127,7 @@ export function textStatusHint(status: TextStatusName, isImage: boolean): string
       return isImage ? "Reading text in images needs AI, which comes later. The image itself is saved." : "This type of file isn't read.";
   }
 }
+
+/** A note's Markdown text may be long (H4, ADR-040); other entries' descriptions stay short. */
+export const NOTE_MAX_LENGTH = 50_000;
+export const DESCRIPTION_MAX_LENGTH = 5000;

@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { ResourceTile } from "@/components/library/resource-tile";
+import { Markdown } from "@/components/markdown";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { FieldMessage, FormAlert, inputStyles, TextAreaField, TextField } from "@/components/ui/form";
 import { formKey } from "@/lib/action-result";
 import { formatBytes } from "@/lib/file-types";
-import { LIBRARY_FILE_ACCEPT, LIBRARY_MAX_FILE_BYTES, RESOURCE_TYPE_LABELS, RESOURCE_TYPES, type ResourceTypeName } from "@/lib/resources";
+import { DESCRIPTION_MAX_LENGTH, LIBRARY_FILE_ACCEPT, LIBRARY_MAX_FILE_BYTES, RESOURCE_TYPE_LABELS, NOTE_MAX_LENGTH, RESOURCE_TYPES, type ResourceTypeName } from "@/lib/resources";
 import { cn } from "@/lib/utils";
 import { linkResourceAction, quickCaptureAction, saveResourceAction, type LibraryFormState, type QuickCaptureState } from "./actions";
 
@@ -39,6 +40,7 @@ export function ResourceForm({
   preselected = [],
   returnTo,
   cancelHref,
+  activityId,
 }: {
   id?: string;
   initial: ResourceValues;
@@ -46,11 +48,13 @@ export function ResourceForm({
   preselected?: string[];
   returnTo?: string;
   cancelHref: string;
+  /** Set when writing a note from a journal entry: the note is attached to it. */
+  activityId?: string;
 }) {
   const [state, action, pending] = useActionState<LibraryFormState, FormData>(saveResourceAction, undefined);
   const errors = state && !state.ok ? state.fieldErrors : undefined;
   const v = { ...initial, links: preselected.join(","), ...(state && !state.ok ? state.values : {}) };
-  return <Fields key={formKey(state)} {...{ id, v, action, pending, state, errors, linkGroups, returnTo, cancelHref }} />;
+  return <Fields key={formKey(state)} {...{ id, v, action, pending, state, errors, linkGroups, returnTo, cancelHref, activityId }} />;
 }
 
 function Fields({
@@ -63,8 +67,10 @@ function Fields({
   linkGroups,
   returnTo,
   cancelHref,
+  activityId,
 }: {
   id?: string;
+  activityId?: string;
   v: ResourceValues & { links: string };
   action: (fd: FormData) => void;
   pending: boolean;
@@ -87,6 +93,7 @@ function Fields({
     <form action={action} className="space-y-5" noValidate>
       {id && <input type="hidden" name="id" value={id} />}
       {returnTo && <input type="hidden" name="returnTo" value={returnTo} />}
+      {activityId && <input type="hidden" name="activityId" value={activityId} />}
       {state && !state.ok && <FormAlert tone="error">{state.error}</FormAlert>}
 
       {editingFile ? (
@@ -161,16 +168,20 @@ function Fields({
       {showAuthor && (
         <TextField label={type === "BOOK" ? "Author" : "Provider"} name="author" id="resource-author" defaultValue={v.author} maxLength={150} errors={errors?.author} hint="Optional." />
       )}
-      <TextAreaField
-        label={type === "NOTE" ? "Note" : "Description"}
-        name="description"
-        id="resource-description"
-        defaultValue={v.description}
-        rows={type === "NOTE" ? 8 : 3}
-        maxLength={5000}
-        errors={errors?.description}
-        hint={type === "NOTE" ? "Plain text for now." : "Optional. Why it's useful, or what to read first."}
-      />
+      {type === "NOTE" ? (
+        <NoteEditor defaultValue={v.description} errors={errors?.description} />
+      ) : (
+        <TextAreaField
+          label="Description"
+          name="description"
+          id="resource-description"
+          defaultValue={v.description}
+          rows={3}
+          maxLength={DESCRIPTION_MAX_LENGTH}
+          errors={errors?.description}
+          hint="Optional. Why it's useful, or what to read first."
+        />
+      )}
 
       {linkGroups && linkGroups.some((g) => g.options.length > 0) && (
         <fieldset className="space-y-3">
@@ -203,6 +214,58 @@ function Fields({
         </Link>
       </div>
     </form>
+  );
+}
+
+const tab =
+  "rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground aria-pressed:bg-surface aria-pressed:text-foreground aria-pressed:shadow-sm";
+
+/**
+ * A note's text in Markdown, with a preview (H4, ADR-040). The textarea stays
+ * in the form while the preview shows, so what is saved is always what was typed.
+ */
+function NoteEditor({ defaultValue, errors }: { defaultValue: string; errors?: string[] }) {
+  const [text, setText] = useState(defaultValue);
+  const [preview, setPreview] = useState(false);
+  const invalid = !!errors?.length;
+  return (
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <label htmlFor="resource-description" className="block text-sm font-medium">
+          Note
+        </label>
+        <div className="flex gap-1 rounded-lg bg-surface-muted p-1">
+          <button type="button" aria-pressed={!preview} onClick={() => setPreview(false)} className={tab}>
+            Write
+          </button>
+          <button type="button" aria-pressed={preview} onClick={() => setPreview(true)} className={tab}>
+            Preview
+          </button>
+        </div>
+      </div>
+      <textarea
+        id="resource-description"
+        name="description"
+        rows={14}
+        maxLength={NOTE_MAX_LENGTH}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        hidden={preview}
+        className={cn(inputStyles, "font-mono text-[0.8125rem] leading-relaxed")}
+        aria-invalid={invalid ? true : undefined}
+        aria-describedby={invalid ? "resource-description-error" : "resource-description-hint"}
+      />
+      {preview && (
+        <section aria-label="Preview of the note" className="min-h-40 rounded-lg border border-border bg-surface p-4">
+          {text.trim() ? <Markdown>{text}</Markdown> : <p className="text-sm text-muted-foreground">Nothing to preview yet.</p>}
+        </section>
+      )}
+      <FieldMessage
+        id="resource-description"
+        errors={errors}
+        hint="Markdown works: # heading, **bold**, *italic*, - list, 1. list, `code`, [link](https://…), > quote and tables. Pictures show as links. Up to 50,000 characters."
+      />
+    </div>
   );
 }
 
