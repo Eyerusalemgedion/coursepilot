@@ -2,7 +2,7 @@
 
 Status legend: ✅ Done · 🟡 In progress · ⬜ Planned. Update this file in the same commit as the work.
 
-_Last updated: 2026-12-13 (Phase 3 complete; Phase 4 plan approved)_
+_Last updated: 2026-12-13 (Phase 4 H1 journal entries built)_
 
 ## Phase overview
 
@@ -117,7 +117,7 @@ Plan and open questions: [`LEARNING_HISTORY.md`](LEARNING_HISTORY.md) (approved 
 
 | # | Item | Status |
 |---|---|---|
-| 4.1 | Learning Journal: record activity with multi-links + reflection | ⬜ |
+| 4.1 | Learning Journal: record activity with multi-links + reflection | ✅ H1: `/journal` (list, record, entry, edit, delete), course/space/topics/Library links, reflection, optional understanding change per topic logged in `TopicUnderstandingChange` (back-filled), evidence upload saved to the Library first, "Record learning" from dashboard/course/space/topic, one "Journal" menu item (`/history` redirects) (ADR-039) |
 | 4.2 | Notes (Markdown) linked to topics/resources/activities | ⬜ |
 | 4.3 | Chronological timeline with filters | ⬜ |
 | 4.4 | Topic-based history | ⬜ |

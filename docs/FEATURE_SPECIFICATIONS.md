@@ -28,7 +28,7 @@ Common rules for every feature:
 - **Acceptance:** valid credentials create a session; sign-out removes it and protected pages redirect to `/sign-in`.
 
 ### F1.3 Protected app shell
-- Sidebar (desktop) / top bar with menu button (mobile): Dashboard, Academic, Learn, Library, Journal, History, Tasks, Settings. Links to modules not yet built show a "Coming soon" page that says the feature is planned — never fake data.
+- Sidebar (desktop) / top bar with menu button (mobile): Dashboard, Academic, Tasks, Reminders, Inbox, Fees, Learning Spaces, Library, Journal, Settings. A section that isn't built yet is labelled "Coming soon" — never fake data. "History" is part of the Journal (owner's decision, Phase 4); `/history` redirects to `/journal`.
 - Skip-to-content link, visible focus rings, `<main id="main">` landmark.
 - **Acceptance:** unauthenticated visit to `/dashboard` redirects to `/sign-in`; keyboard user can reach main content with one Tab + Enter.
 
@@ -66,7 +66,7 @@ Common rules for every feature:
 - **Errors:** oversized/unsupported file → clear message before upload; storage failure → resource not created.
 
 ## Phase 4 — Learning History (outline)
-- **Journal:** create/edit activities with multi-links; edit history not required for MVP.
+- **Journal:** (H1 built: `/journal` newest first, 20 per page; `/journal/new` with type, title, date (default today in the student's zone, never in the future), optional time and duration, optional course and space, reflection (learned, practiced, confused by, next), any number of topics and Library entries, optional understanding level per ticked topic (logged), optional evidence upload saved to the Library first; entry page, edit, delete. "Record learning" on the dashboard, course pages, space pages and each topic fills in that context.) Edit history of entries is not kept.
 - **Notes:** Markdown editor with preview; links to topics/resources/activities.
 - **Timeline/Topic history/Search:** paginated (cursor), filters combine with AND, full-text search over titles, descriptions, reflections, notes.
 - **Unresolved questions:** activities with `confusedBy` and no `questionResolvedAt`.

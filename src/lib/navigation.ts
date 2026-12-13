@@ -1,5 +1,7 @@
 // The signed-in app's main sections. `status` keeps the UI honest about what
-// is built: planned sections render a "Coming soon" page, never sample data.
+// is built: planned sections are labelled "Coming soon" in the menu and on the
+// landing page, never shown with sample data. (Since H1 no section is planned,
+// so the old placeholder route was removed; unknown addresses get the 404 page.)
 export type Section = {
   slug: string;
   label: string;
@@ -18,16 +20,11 @@ export const SECTIONS: Section[] = [
   { slug: "fees", label: "Fees", href: "/fees", status: "available", phase: 2, summary: "Your own record of tuition and other fees, payments and what is left to pay." },
   { slug: "learn", label: "Learning Spaces", href: "/learn", status: "available", phase: 3, summary: "Independent learning areas with goals and topics." },
   { slug: "library", label: "Library", href: "/library", status: "available", phase: 3, summary: "Save files, links, videos, books and notes in one place." },
-  { slug: "journal", label: "Journal", href: "/journal", status: "planned", phase: 4, summary: "Record what you studied, practiced and what confused you." },
-  { slug: "history", label: "History", href: "/history", status: "planned", phase: 4, summary: "Timeline and topic-based views of everything you have learned." },
+  // "History" (timeline, topics, questions, search) lives inside the Journal (LEARNING_HISTORY.md §7).
+  { slug: "journal", label: "Journal", href: "/journal", status: "available", phase: 4, summary: "Record what you studied, practiced and what confused you, and look back on it." },
   { slug: "settings", label: "Settings", href: "/settings", status: "available", summary: "Profile and preferences." },
 ];
 
-export const PLANNED_SECTIONS = SECTIONS.filter((s) => s.status === "planned");
-
-export function findPlannedSection(slug: string): Section | undefined {
-  return PLANNED_SECTIONS.find((s) => s.slug === slug);
-}
 
 // Sections described to visitors on the landing page. Built from SECTIONS so
 // the landing page can never call a planned feature available.

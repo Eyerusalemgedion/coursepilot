@@ -61,13 +61,13 @@ flowchart TD
 
 The entry page shows the reading status and refreshes itself while reading. Images are stored and previewed but not read (that needs AI, Phase 5).
 
-## 6. Recording a learning activity (Phase 4)
+## 6. Recording a learning activity (Phase 4, H1 built)
 
-1. "Record Learning" (dashboard, course page or space page; context pre-filled).
-2. Choose type (Studied, Watched, ...), title, date (default today), duration.
-3. Link course/space, topics (type-ahead, can create new), resources.
-4. Reflection: what I learned, practiced, what confused me, next steps; understanding status.
-5. Save → appears at the top of the timeline and under each linked topic. If "what confused me" is filled, it appears in "Unresolved questions" until marked resolved.
+1. "Record learning" (dashboard, Journal, course page, space page, or the notebook button on a topic; that context is filled in).
+2. Choose what you did (Studied, Watched, Read, Attended, Practiced, Created, Reviewed, Questioned, Assessed), title, date (default today, not in the future), optional time and duration.
+3. Optionally pick a course and a space, tick topics (grouped by space and course) and Library entries, and upload a file as evidence (saved to the Library first, then linked).
+4. Reflection: what I learned, practiced, what confused me, what's next. For each ticked topic, optionally pick a new understanding level; the change is logged with the entry.
+5. Save → the entry page. It appears at the top of the Journal. (Under each linked topic in H3; in "Open questions" when "what confused me" is filled, in H6.) Topics can't be created from the form yet; add them on the space or course page.
 
 ## 7. Learning history retrieval (Phase 4)
 

@@ -8,7 +8,6 @@ import {
   BookOpen,
   CalendarCheck,
   GraduationCap,
-  History,
   Inbox,
   LayoutDashboard,
   Library,
@@ -36,7 +35,6 @@ const SECTION_ICONS: Record<string, LucideIcon> = {
   learn: BookOpen,
   library: Library,
   journal: NotebookPen,
-  history: History,
   settings: Settings,
   fees: Wallet,
 };

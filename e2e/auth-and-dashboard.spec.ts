@@ -69,7 +69,7 @@ test("profile changes are saved", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Pilot");
 });
 
-test("planned sections say so instead of showing fake data", async ({ page }) => {
+test("the old History address opens the Journal", async ({ page }) => {
   await page.goto("/sign-up");
   await page.getByLabel("Name").fill("Nav Tester");
   await page.getByLabel("Email").fill(uniqueEmail());
@@ -77,8 +77,9 @@ test("planned sections say so instead of showing fake data", async ({ page }) =>
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
-  await page.goto("/journal");
-  await expect(page.getByText("Coming in Phase 4")).toBeVisible();
+  await page.goto("/history");
+  await expect(page).toHaveURL(/\/journal$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Journal" })).toBeVisible();
 });
 
 test("unknown pages show the custom 404", async ({ page }) => {
@@ -96,9 +97,9 @@ test("keyboard users can skip to content", async ({ page }) => {
 test("visitors can learn what CoursePilot does and what it stores before signing up", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "What you can use" })).toBeVisible();
-  // Planned sections are labelled as such, never as available.
+  // Sections are labelled from navigation.ts, so a planned one could never show as available.
   const journal = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Journal" }) });
-  await expect(journal).toContainText("Coming soon");
+  await expect(journal).toContainText("Available");
   const inbox = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Inbox" }) });
   await expect(inbox).toContainText("Available");
   await expect(page.getByRole("heading", { name: "How the AI works" })).toBeVisible();

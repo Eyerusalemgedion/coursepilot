@@ -72,8 +72,8 @@ export default async function DashboardPage() {
           <Link href="#quick-capture-heading" className={buttonStyles.secondary}>
             Quick Capture
           </Link>
-          <Link href="/journal" className={buttonStyles.primary}>
-            Record Learning
+          <Link href="/journal/new" className={buttonStyles.primary}>
+            Record learning
           </Link>
         </div>
       </header>
