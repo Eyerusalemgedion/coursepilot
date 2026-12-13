@@ -20,6 +20,9 @@ import { TopicOutline } from "@/modules/learning/topic-outline";
 import { listTopics } from "@/modules/learning/topics";
 import { ResourcesCard } from "@/modules/library/resources-card";
 import { listResourcesFor } from "@/modules/library/service";
+import { JournalCard } from "@/modules/journal/journal-card";
+import { recentActivities } from "@/modules/journal/service";
+import { getProfile } from "@/modules/profile/service";
 import { requireUser } from "@/server/session";
 
 export async function generateMetadata({ params }: PageProps<"/learn/[spaceId]">): Promise<Metadata> {
@@ -46,12 +49,14 @@ function StatusButton({ id, status, label, icon }: { id: string; status: "OPEN" 
 export default async function SpacePage({ params }: PageProps<"/learn/[spaceId]">) {
   const user = await requireUser();
   const spaceId = (await params).spaceId;
-  const [space, topics, linked, courses, resources] = await Promise.all([
+  const [space, topics, linked, courses, resources, activities, profile] = await Promise.all([
     getSpace(user.id, spaceId),
     listTopics(user.id, { kind: "space", id: spaceId }),
     listSpaceCourses(user.id, spaceId),
     listCourses(user.id),
     listResourcesFor(user.id, { kind: "space", id: spaceId }),
+    recentActivities(user.id, { space: spaceId }),
+    getProfile(user.id),
   ]);
   if (!space) notFound();
   const allTopics = topics.flatMap((t) => [t, ...t.children]);
@@ -208,6 +213,7 @@ export default async function SpacePage({ params }: PageProps<"/learn/[spaceId]"
       </Card>
 
       <ResourcesCard items={resources} addHref={`/library/new?space=${space.id}`} what="space" />
+      <JournalCard items={activities} scope={{ kind: "space", id: space.id }} timeZone={profile.timezone} />
     </div>
   );
 }

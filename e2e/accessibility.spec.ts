@@ -107,7 +107,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByRole("button", { name: "Save entry" }).click();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Read chapter one");
       const entryPath = new URL(page.url()).pathname;
-      for (const path of [entryPath, `${entryPath}/edit`, "/journal", filePath, `${filePath}/edit`, "/library", "/inbox", "/inbox?view=all", spacePath, `${spacePath}/edit`, "/learn", inboxItemPath, "/academic/studies", "/academic/courses/history", coursePath, `${coursePath}/edit`, examPath, "/academic", "/academic/deadlines", "/tasks", taskPath, "/tasks/calendar", "/tasks/calendar?view=week", "/dashboard"]) {
+      for (const path of [entryPath, `${entryPath}/edit`, "/journal", "/journal?type=READ&from=2026-01-01", filePath, `${filePath}/edit`, "/library", "/inbox", "/inbox?view=all", spacePath, `${spacePath}/edit`, "/learn", inboxItemPath, "/academic/studies", "/academic/courses/history", coursePath, `${coursePath}/edit`, examPath, "/academic", "/academic/deadlines", "/tasks", taskPath, "/tasks/calendar", "/tasks/calendar?view=week", "/dashboard"]) {
         await page.goto(path);
         await expectNoViolations(page);
       }

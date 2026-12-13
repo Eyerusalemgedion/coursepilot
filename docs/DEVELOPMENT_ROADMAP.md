@@ -2,7 +2,7 @@
 
 Status legend: ✅ Done · 🟡 In progress · ⬜ Planned. Update this file in the same commit as the work.
 
-_Last updated: 2026-12-13 (Phase 4 H1 journal entries built)_
+_Last updated: 2026-12-13 (Phase 4 H2 timeline built)_
 
 ## Phase overview
 
@@ -110,7 +110,7 @@ Plan and open questions: [`LEARNING_HUB.md`](LEARNING_HUB.md) (approved 2026-12-
 | 3.5 | Object storage + file upload | ✅ L5 (local storage driver from O8b, ADR-033): Library uploads of PDF, Word, PNG, JPEG, WebP, TXT and Markdown up to 20 MB, image preview, download, "Save to Library" from an Inbox file. S3-compatible driver still waits for hosting (6.7) |
 | 3.6 | Processing jobs + status display (text extraction) | ✅ L5 (ADR-038): text read with `after()` (no job table yet), states Reading / Text ready / No text found / Couldn't read / Not read (images), Try again. A job queue (ADR-021) can replace `queueReading()` later |
 | 3.7 | Quick Capture from dashboard | ✅ L6: one box on the dashboard; a web address (or bare `example.com/page`, read as https) becomes a link or YouTube video, other text is kept as an "Other" entry (a long one as a note); non-web schemes are refused; nothing is fetched (ADR-037) |
-| 3.8 | Dashboard personal-learning cards wired to real data | ✅ L6: Learning Spaces and goals (L1), Goals due soon (open goals overdue or due within 14 days, archived spaces left out), Saved resources (5 newest), Topics that need review (only what the student marked). Recent activity and projects stay Phase 4 |
+| 3.8 | Dashboard personal-learning cards wired to real data | ✅ L6: Learning Spaces and goals (L1), Goals due soon (open goals overdue or due within 14 days, archived spaces left out), Saved resources (5 newest), Topics that need review (only what the student marked). Recent activity followed in Phase 4 (H2); projects are deferred until after Phase 5 |
 
 ## Phase 4 — Learning History
 Plan and open questions: [`LEARNING_HISTORY.md`](LEARNING_HISTORY.md) (approved 2026-12-13 with the owner's decisions in §7; increments H1–H6 map to the items below, each reviewed and merged before the next). One "Journal" section holds timeline, topics, questions and search.
@@ -119,7 +119,7 @@ Plan and open questions: [`LEARNING_HISTORY.md`](LEARNING_HISTORY.md) (approved 
 |---|---|---|
 | 4.1 | Learning Journal: record activity with multi-links + reflection | ✅ H1: `/journal` (list, record, entry, edit, delete), course/space/topics/Library links, reflection, optional understanding change per topic logged in `TopicUnderstandingChange` (back-filled), evidence upload saved to the Library first, "Record learning" from dashboard/course/space/topic, one "Journal" menu item (`/history` redirects) (ADR-039) |
 | 4.2 | Notes (Markdown) linked to topics/resources/activities | ⬜ |
-| 4.3 | Chronological timeline with filters | ⬜ |
+| 4.3 | Chronological timeline with filters | ✅ H2: day groups in the student's zone, filters by type, course, space, topic (incl. subtopics) and date range in the URL, keyset paging, dashboard "Recent activity", Journal cards on course and space pages |
 | 4.4 | Topic-based history | ⬜ |
 | 4.5 | Full-text search (Postgres) | ⬜ |
 | 4.6 | Unresolved questions + topics needing practice | ⬜ |

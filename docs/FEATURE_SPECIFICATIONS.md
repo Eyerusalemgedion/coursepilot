@@ -40,7 +40,7 @@ Common rules for every feature:
 - Welcome message with the user's name and today's date in their timezone.
 - Two equal sections: **Academic overview** and **Personal learning overview**, with cards for each item in PRD §Dashboard.
 - Quick Capture (L6, built): a box near the top saves a link, YouTube video or a line of text straight to the Library and confirms in place with links to the entry and its edit page; the header button jumps to it. Record Learning links to "Coming soon" until Phase 4.
-- Personal learning cards (L6, built): Learning Spaces and goals, Goals due soon (overdue or due in 14 days), Saved resources (newest 5), Topics that need review (only topics the student marked). Recent activity and projects stay Phase 4 empty states.
+- Personal learning cards (L6, built): Learning Spaces and goals, Goals due soon (overdue or due in 14 days), Saved resources (newest 5), Topics that need review (only topics the student marked). Recent activity (H2, built): the 5 newest journal entries. Recent projects stays an honest empty state (projects deferred until after Phase 5).
 - Each card shows a real empty state until its module exists. No hardcoded sample data.
 - **Acceptance:** a brand-new user sees only empty states and correct calls to action; layout works at 360px, 768px and 1280px.
 
@@ -68,7 +68,8 @@ Common rules for every feature:
 ## Phase 4 — Learning History (outline)
 - **Journal:** (H1 built: `/journal` newest first, 20 per page; `/journal/new` with type, title, date (default today in the student's zone, never in the future), optional time and duration, optional course and space, reflection (learned, practiced, confused by, next), any number of topics and Library entries, optional understanding level per ticked topic (logged), optional evidence upload saved to the Library first; entry page, edit, delete. "Record learning" on the dashboard, course pages, space pages and each topic fills in that context.) Edit history of entries is not kept.
 - **Notes:** Markdown editor with preview; links to topics/resources/activities.
-- **Timeline/Topic history/Search:** paginated (cursor), filters combine with AND, full-text search over titles, descriptions, reflections, notes.
+- **Timeline** (H2 built): `/journal` groups entries by day in the student's zone ("Today", "Yesterday", then the date), 20 per page with keyset paging on `(occurredAt, id)`. Filters (what you did, course, space, topic, from/to dates, both ends included) combine with AND and live in the URL; a course or space also matches entries linked through its topics, a topic also matches its subtopics; malformed values are ignored. Course and space pages show their 5 newest entries with "See all" (the same filter).
+- **Topic history/Search:** full-text search over titles, descriptions, reflections, notes (H3, H5).
 - **Unresolved questions:** activities with `confusedBy` and no `questionResolvedAt`.
 
 ## Phase 5 — AI Foundation (outline)

@@ -18,7 +18,7 @@ test("a student records learning, links topics and evidence, and sees their unde
   await expect(page.getByText("Topic added.")).toBeVisible();
 
   // "Record learning" on the space fills in the space.
-  await page.getByRole("link", { name: "Record learning", exact: true }).click();
+  await page.getByRole("link", { name: "Record learning", exact: true }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: "Record learning" })).toBeVisible();
   await expect(page.getByLabel("Learning Space")).toHaveValue(/.+/);
 
@@ -73,4 +73,64 @@ test("a student records learning, links topics and evidence, and sees their unde
   await expect(page.getByText("Nothing recorded yet.")).toBeVisible();
   await page.goto("/library");
   await expect(page.getByRole("link", { name: "solutions", exact: true })).toBeVisible();
+});
+
+test("the timeline groups entries by day and filters them, and courses, spaces and the dashboard show recent entries", async ({ page }) => {
+  await signUp(page, "Timeline Tester");
+  await page.goto("/learn/new");
+  await page.getByLabel("Name").fill("Languages");
+  await page.getByRole("button", { name: "Create space" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Languages" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Journal" })).toContainText("Nothing recorded yet.");
+
+  const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+  const record = async (title: string, type: RegExp, date: string, space = false) => {
+    await page.goto("/journal/new");
+    await page.getByRole("radio", { name: type }).check({ force: true });
+    await page.getByLabel("Title").fill(title);
+    await page.getByLabel("Date").fill(date);
+    if (space) await page.getByLabel("Learning Space").selectOption({ label: "Languages" });
+    await page.getByRole("button", { name: "Save entry" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+  };
+  await record("Amharic vocabulary", /^Studied/, day(-1), true);
+  await record("Grammar video", /^Watched/, day(-1));
+  await record("Old lecture", /^Attended/, day(-20));
+
+  await page.goto("/journal");
+  // Two days, newest first; both of yesterday's entries under one heading.
+  const yesterday = page.getByRole("region", { name: "Yesterday" });
+  await expect(yesterday.getByRole("listitem")).toHaveCount(2);
+  await expect(page.getByRole("heading", { level: 2 })).toHaveCount(2);
+
+  // Filter: only "Watched".
+  await page.getByText("Filter entries").click();
+  await page.getByLabel("What you did").selectOption({ label: "Watched" });
+  await page.getByRole("button", { name: "Apply filters" }).click();
+  await expect(page).toHaveURL(/type=WATCHED/);
+  await expect(page.getByRole("link", { name: "Grammar video" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Amharic vocabulary" })).toHaveCount(0);
+  await expectNoViolations(page);
+
+  // A date range that matches nothing says so.
+  await page.goto(`/journal?from=${day(-5)}&to=${day(-3)}`);
+  await expect(page.getByText("No entries match these filters.")).toBeVisible();
+  await page.getByRole("link", { name: "Clear filters" }).first().click();
+  await expect(page.getByRole("link", { name: "Old lecture" })).toBeVisible();
+
+  // The space page lists its entries and links to the filtered Journal.
+  await page.goto("/learn");
+  await page.getByRole("link", { name: "Languages" }).first().click();
+  const card = page.getByRole("region", { name: "Journal" });
+  await expect(card.getByRole("link", { name: "Amharic vocabulary" })).toBeVisible();
+  await expect(card.getByRole("link", { name: "Grammar video" })).toHaveCount(0);
+  await card.getByRole("link", { name: "See all" }).click();
+  await expect(page).toHaveURL(/space=/);
+  await expect(page.getByRole("link", { name: "Amharic vocabulary" })).toBeVisible();
+
+  // The dashboard's Recent activity card.
+  await page.goto("/dashboard");
+  const recent = page.getByRole("region", { name: "Recent activity" });
+  await expect(recent.getByRole("link", { name: "Amharic vocabulary" })).toBeVisible();
+  await expect(recent.getByRole("link", { name: "Old lecture" })).toBeVisible();
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dateAndTimeIn, formatDuration, formatOccurredAt, occurredAtFrom } from "./journal";
+import { dateAndTimeIn, formatDuration, formatOccurredAt, groupByDay, occurredAtFrom } from "./journal";
 
 describe("journal dates", () => {
   it("stores a date-only entry at noon in the student's zone, so it stays on that day", () => {
@@ -25,5 +25,28 @@ describe("journal dates", () => {
 
   it("formats durations", () => {
     expect([formatDuration(45), formatDuration(60), formatDuration(135)]).toEqual(["45 min", "1 h", "2 h 15 min"]);
+  });
+});
+
+describe("groupByDay", () => {
+  it("groups by the student's calendar day, with Today and Yesterday", () => {
+    const tz = "Africa/Addis_Ababa";
+    const now = new Date("2026-12-13T17:00:00Z");
+    const at = (iso: string, title: string) => ({ occurredAt: new Date(iso), title });
+    const groups = groupByDay(
+      [
+        at("2026-12-13T09:00:00Z", "a"),
+        at("2026-12-12T22:30:00Z", "b"), // 01:30 on the 13th in Addis Ababa
+        at("2026-12-12T09:00:00Z", "c"),
+        at("2026-12-08T09:00:00Z", "d"),
+      ],
+      tz,
+      now,
+    );
+    expect(groups.map((g) => [g.label, g.items.map((i) => i.title)])).toEqual([
+      ["Today", ["a", "b"]],
+      ["Yesterday", ["c"]],
+      ["Tuesday, December 8, 2026", ["d"]],
+    ]);
   });
 });
