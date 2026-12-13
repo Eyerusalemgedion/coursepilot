@@ -8,7 +8,9 @@ import type { TopicInput } from "./schema";
 // course (L3). Ownership: every query filters by `userId`; a topic is only
 // created in a space or course the user owns, and a parent must be the same
 // user's top-level topic in the same place. Only the student changes
-// `understanding`; nothing else in the app writes it.
+// `understanding`; nothing else in the app writes it. Every level a topic has
+// is logged in `TopicUnderstandingChange` (H1, ADR-039): a first row when the
+// topic is created, then one per change, from the outline or a journal entry.
 
 /** Where an outline lives. */
 export type TopicScope = { kind: "space"; id: string } | { kind: "course"; id: string };
@@ -84,7 +86,8 @@ export async function addTopic(userId: string, requested: TopicScope, input: Top
       }
       if (await siblingNameTaken(tx, userId, scope, input.parentId, input.name)) return { ok: false as const, reason: "duplicate-name" as const };
       const owner = scope.kind === "space" ? { learningSpaceId: scope.id } : { courseId: scope.id };
-      const topic = await tx.topic.create({ data: { userId, ...owner, parentId: input.parentId, name: input.name }, select: { id: true } });
+      const topic = await tx.topic.create({ data: { userId, ...owner, parentId: input.parentId, name: input.name }, select: { id: true, understanding: true, understandingUpdatedAt: true } });
+      await tx.topicUnderstandingChange.create({ data: { userId, topicId: topic.id, from: null, to: topic.understanding, changedAt: topic.understandingUpdatedAt } });
       if (scope.kind === "space") await tx.learningSpace.update({ where: { id: scope.id }, data: { updatedAt: new Date() } });
       return { ok: true as const, id: topic.id, scope };
     });
@@ -116,14 +119,42 @@ export async function renameTopic(userId: string, topicId: string, name: string)
   }
 }
 
-/** The student's own judgement. `understandingUpdatedAt` moves only when the level actually changes. */
+/**
+ * Moves a topic the caller has already checked is the user's to `level` and
+ * logs the change. Nothing happens when the level is the same. Call inside a
+ * transaction so the level and its log row are written together.
+ */
+export async function changeUnderstanding(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  topic: { id: string; understanding: Understanding },
+  level: Understanding,
+  now: Date,
+  activityId: string | null = null,
+) {
+  if (topic.understanding === level) return false;
+  await tx.topic.updateMany({ where: { id: topic.id, userId }, data: { understanding: level, understandingUpdatedAt: now } });
+  await tx.topicUnderstandingChange.create({ data: { userId, topicId: topic.id, from: topic.understanding, to: level, activityId, changedAt: now } });
+  return true;
+}
+
+/** The student's own judgement. `understandingUpdatedAt` moves (and a log row is added) only when the level actually changes. */
 export async function setUnderstanding(userId: string, topicId: string, level: Understanding, now: Date = new Date()): Promise<TopicWriteResult> {
-  const topic = await ownTopic(db, userId, topicId);
-  if (!topic) return { ok: false, reason: "not-found" };
-  if (topic.understanding !== level) {
-    await db.topic.updateMany({ where: { id: topic.id, userId }, data: { understanding: level, understandingUpdatedAt: now } });
-  }
-  return { ok: true, id: topic.id, scope: topic.scope };
+  return db.$transaction(async (tx) => {
+    const topic = await ownTopic(tx, userId, topicId);
+    if (!topic) return { ok: false as const, reason: "not-found" as const };
+    await changeUnderstanding(tx, userId, topic, level, now);
+    return { ok: true as const, id: topic.id, scope: topic.scope };
+  });
+}
+
+/** A topic's understanding over time, oldest first (H1). Empty if the topic isn't the user's. */
+export async function listUnderstandingChanges(userId: string, topicId: string) {
+  return db.topicUnderstandingChange.findMany({
+    where: { userId, topicId },
+    orderBy: [{ changedAt: "asc" }, { id: "asc" }],
+    select: { id: true, from: true, to: true, changedAt: true, activity: { select: { id: true, title: true } } },
+  });
 }
 
 /** Deletes the topic and its subtopics (database cascade). */

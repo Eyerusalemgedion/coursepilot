@@ -1,6 +1,6 @@
 # Learning History (Phase 4) — Audit and Plan
 
-> **Status: Approved 2026-12-13 with the owner's decisions in §7.** Nothing in this file is built yet. Increments ship one small PR at a time, each reviewed and merged by the owner before the next starts. `DEVELOPMENT_ROADMAP.md` (section "Phase 4") stays the status list.
+> **Status: Approved 2026-12-13 with the owner's decisions in §7.** H1 built. Increments ship one small PR at a time, each reviewed and merged by the owner before the next starts. `DEVELOPMENT_ROADMAP.md` (section "Phase 4") stays the status list.
 >
 > _Audited against `main` @ `7a8eb0e` (after PR #37, Phase 3 complete)._
 
@@ -25,7 +25,7 @@ Phases 2 and 3 record **what a student has** (courses, deadlines, spaces, topics
 
 | # | Item | Roadmap | Depends on | Size |
 |---|---|---|---|---|
-| H1 | **Record a learning activity.** Type (Studied, Watched, Read, Attended, Practiced, Created, Reviewed, Questioned, Assessed), title, date (default today in the student's time zone) and optional time, optional duration, optional course and/or space, any number of topics and Library resources, and the four reflection fields. Optionally update the understanding of each linked topic from the same form; every understanding change (here or on the topic outline) is logged. `/journal` list (newest first, paged), `/journal/new`, entry page, edit, delete with confirmation. "Record learning" button on the dashboard, course pages, space pages and topics, pre-filling that context. The "Journal" nav item goes live; "History" leaves the menu and `/history` redirects to `/journal` (§7, 2). Evidence: the form links existing Library resources, and "Upload a file" saves the file to the Library first, then links it (§7, 7). | 4.1 | Phase 3 | L |
+| H1 ✅ | **Record a learning activity.** Type (Studied, Watched, Read, Attended, Practiced, Created, Reviewed, Questioned, Assessed), title, date (default today in the student's time zone) and optional time, optional duration, optional course and/or space, any number of topics and Library resources, and the four reflection fields. Optionally update the understanding of each linked topic from the same form; every understanding change (here or on the topic outline) is logged. `/journal` list (newest first, paged), `/journal/new`, entry page, edit, delete with confirmation. "Record learning" button on the dashboard, course pages, space pages and topics, pre-filling that context. The "Journal" nav item goes live; "History" leaves the menu and `/history` redirects to `/journal` (§7, 2). Evidence: the form links existing Library resources, and "Upload a file" saves the file to the Library first, then links it (§7, 7). | 4.1 | Phase 3 | L |
 | H2 | **Timeline with filters.** Entries grouped by day, filters for date range, course, space, topic and type (combined with AND, kept in the URL so a filtered view can be bookmarked), cursor paging. Dashboard "Recent activity" card. Activities listed on course and space pages. | 4.3 | H1 | M |
 | H3 | **Topic history.** A page per topic: every activity, note and resource linked to it, its understanding changes over time (from the H1 log), and its open questions. Linked from the topic outline and the timeline. | 4.4 | H1, H2 | S |
 | H4 | **Notes in Markdown.** Library notes get a Markdown body with a preview and a safe renderer (no raw HTML, links open as plain links), a longer limit, and can be linked to activities (and written from an activity's page). Existing notes and their links to spaces, courses and topics stay exactly as they are; plain text is already valid Markdown (§7, 3). | 4.2 | H1 | M |
@@ -48,7 +48,7 @@ Each increment: Prisma migration, service with cross-user authorization tests, Z
 
 ## 5. Decisions to make (ADRs written when answered)
 
-- **ADR-039 Journal entries and the understanding log**: what an entry stores, date handling, and why understanding changes are logged (append-only) rather than inferred.
+- **ADR-039 Journal entries and the understanding log** (accepted, built in H1): what an entry stores, date handling, and why understanding changes are logged (append-only) rather than inferred.
 - **ADR-040 Notes live in the Library**: one note type, Markdown rendered without raw HTML.
 - **ADR-041 Full-text search**: `simple` configuration with prefix matching, Ethiopic punctuation handling, what is indexed, how results are ranked.
 - Projects and skills: no ADR now (deferred).

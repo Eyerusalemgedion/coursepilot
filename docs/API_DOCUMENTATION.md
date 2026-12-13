@@ -60,7 +60,9 @@ Sessions are HTTP-only, `SameSite=Lax`, `Secure` in production. See the Better A
 | reminders | `dismissReminderAction`, `snoozeReminderAction` (`snooze` = `1h`/`1d`), `deleteReminderAction` (formData) | `id`, `returnTo` (app paths only) | redirect to `returnTo` | 2 | Done |
 | learn | `createSpace`, `createGoal`, `createTopic` … | | | 3 | Planned |
 | library | `createResource`, `updateResource`, `linkResource` | | `Resource` | 3 | Planned |
-| journal | `recordActivity`, `updateActivity`, `resolveQuestion` | | `LearningActivity` | 4 | Planned |
+| journal | `saveActivityAction(prev, formData)` | `id?`, `type, title, description, date` (YYYY-MM-DD, not in the future in the student's zone), `time?` (HH:MM), `durationMinutes?` (1–1440), `courseId?`, `learningSpaceId?`, `learned, practiced, confusedBy, nextSteps`, repeated `topicId` and `resourceId`, `understanding:<topicId>` (new level, linked topics only), `evidence` (optional file, saved to the Library first) (`modules/journal/schema.ts`) | redirect to `/journal/[id]`; errors echo the typed values | 4 | Done (H1) |
+| journal | `deleteActivityAction(formData)` | `id` | redirect to `/journal` | 4 | Done (H1) |
+| journal | `resolveQuestion` | | | 4 | Planned (H6) |
 | ai | `askAssistant`, `decideAction` | | | 5 | Planned |
 | account | `exportData`, `deleteAccount` | | | 6 | Planned |
 

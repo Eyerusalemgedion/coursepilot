@@ -31,40 +31,44 @@ model User {
   accounts Account[]
   profile  Profile?
 
-  terms               Term[]
-  courses             Course[]
-  assignments         Assignment[]
-  assessments         Assessment[]
-  assessmentResults   AssessmentResult[]
-  tasks               Task[]
-  institutions        Institution[]
-  programs            Program[]
-  academicYears       AcademicYear[]
-  reminders           Reminder[]
-  sourceMessages      SourceMessage[]
-  announcements       Announcement[]
-  announcementFacts   AnnouncementFact[]
-  announcementCourses AnnouncementCourse[]
-  telegramLink        TelegramLink?
-  telegramLinkCode    TelegramLinkCode?
-  calendarFeeds       CalendarFeed[]
-  googleConnection    GoogleConnection?
-  googleOAuthStates   GoogleOAuthState[]
-  classroomCourses    ClassroomCourse[]
-  suggestedActions    SuggestedAction[]
-  courseChanges       CourseChange[]
-  relevanceChanges    AnnouncementRelevanceChange[]
-  feeItems            FeeItem[]
-  feePayments         FeePayment[]
-  storedFiles         StoredFile[]
-  sourceFiles         SourceFile[]
-  feeReceipts         FeeReceipt[]
-  learningSpaces      LearningSpace[]
-  learningGoals       LearningGoal[]
-  topics              Topic[]
-  spaceCourses        SpaceCourse[]
-  resources           Resource[]
-  resourceLinks       ResourceLink[]
+  terms                Term[]
+  courses              Course[]
+  assignments          Assignment[]
+  assessments          Assessment[]
+  assessmentResults    AssessmentResult[]
+  tasks                Task[]
+  institutions         Institution[]
+  programs             Program[]
+  academicYears        AcademicYear[]
+  reminders            Reminder[]
+  sourceMessages       SourceMessage[]
+  announcements        Announcement[]
+  announcementFacts    AnnouncementFact[]
+  announcementCourses  AnnouncementCourse[]
+  telegramLink         TelegramLink?
+  telegramLinkCode     TelegramLinkCode?
+  calendarFeeds        CalendarFeed[]
+  googleConnection     GoogleConnection?
+  googleOAuthStates    GoogleOAuthState[]
+  classroomCourses     ClassroomCourse[]
+  suggestedActions     SuggestedAction[]
+  courseChanges        CourseChange[]
+  relevanceChanges     AnnouncementRelevanceChange[]
+  feeItems             FeeItem[]
+  feePayments          FeePayment[]
+  storedFiles          StoredFile[]
+  sourceFiles          SourceFile[]
+  feeReceipts          FeeReceipt[]
+  learningSpaces       LearningSpace[]
+  learningGoals        LearningGoal[]
+  topics               Topic[]
+  spaceCourses         SpaceCourse[]
+  resources            Resource[]
+  resourceLinks        ResourceLink[]
+  learningActivities   LearningActivity[]
+  activityTopics       ActivityTopic[]
+  activityResources    ActivityResource[]
+  understandingChanges TopicUnderstandingChange[]
 
   @@map("user")
 }
@@ -231,6 +235,7 @@ model Course {
   topics            Topic[]
   spaceLinks        SpaceCourse[]
   resourceLinks     ResourceLink[]
+  activities        LearningActivity[]
 
   @@index([userId, status])
   @@index([termId])
@@ -1069,6 +1074,7 @@ model LearningSpace {
   topics        Topic[]
   courseLinks   SpaceCourse[]
   resourceLinks ResourceLink[]
+  activities    LearningActivity[]
 
   // One space per name per student (the service also checks case-insensitively).
   @@unique([userId, title])
@@ -1118,23 +1124,25 @@ enum Understanding {
 // lower(name) is created in the migration (Prisma can't express it).
 // A topic belongs to exactly one space or one course (CHECK in the migration, L3).
 model Topic {
-  id                     String         @id @default(cuid())
+  id                     String                     @id @default(cuid())
   userId                 String
-  user                   User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user                   User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
   learningSpaceId        String?
-  learningSpace          LearningSpace? @relation(fields: [learningSpaceId], references: [id], onDelete: Cascade)
+  learningSpace          LearningSpace?             @relation(fields: [learningSpaceId], references: [id], onDelete: Cascade)
   courseId               String?
-  course                 Course?        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  course                 Course?                    @relation(fields: [courseId], references: [id], onDelete: Cascade)
   parentId               String?
-  parent                 Topic?         @relation("TopicTree", fields: [parentId], references: [id], onDelete: Cascade)
-  children               Topic[]        @relation("TopicTree")
+  parent                 Topic?                     @relation("TopicTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children               Topic[]                    @relation("TopicTree")
   resourceLinks          ResourceLink[]
+  activityLinks          ActivityTopic[]
+  understandingChanges   TopicUnderstandingChange[]
   name                   String
-  understanding          Understanding  @default(ENCOUNTERED)
-  understandingUpdatedAt DateTime       @default(now())
-  origin                 Origin         @default(USER)
-  createdAt              DateTime       @default(now())
-  updatedAt              DateTime       @updatedAt
+  understanding          Understanding              @default(ENCOUNTERED)
+  understandingUpdatedAt DateTime                   @default(now())
+  origin                 Origin                     @default(USER)
+  createdAt              DateTime                   @default(now())
+  updatedAt              DateTime                   @updatedAt
 
   @@index([learningSpaceId, parentId])
   @@index([courseId, parentId])
@@ -1220,7 +1228,8 @@ model Resource {
   createdAt     DateTime            @default(now())
   updatedAt     DateTime            @updatedAt
 
-  links ResourceLink[]
+  links         ResourceLink[]
+  activityLinks ActivityResource[]
 
   @@index([userId, type])
   @@index([userId, updatedAt])
@@ -1252,4 +1261,113 @@ model ResourceLink {
   @@index([courseId])
   @@index([topicId])
   @@map("resource_link")
+}
+
+// ---- Learning History (Phase 4) -------------------------------------------
+
+enum ActivityType {
+  STUDIED
+  WATCHED
+  READ
+  ATTENDED
+  PRACTICED
+  CREATED
+  REVIEWED
+  QUESTIONED
+  ASSESSED
+}
+
+// A journal entry (H1, ADR-039): what the student did, when, about what, and
+// their reflection. `occurredAt` is a real instant. When the student gives no
+// time, it is noon on that day in their time zone (`hasTime` = false), so the
+// entry never slips to the day before or after. Deleting a course or space
+// keeps the entry and only clears the link.
+model LearningActivity {
+  id              String         @id @default(cuid())
+  userId          String
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type            ActivityType
+  title           String
+  description     String?
+  occurredAt      DateTime
+  hasTime         Boolean        @default(false)
+  durationMinutes Int?
+  courseId        String?
+  course          Course?        @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  learningSpaceId String?
+  learningSpace   LearningSpace? @relation(fields: [learningSpaceId], references: [id], onDelete: SetNull)
+  // Reflection (JOUR-3). All optional.
+  learned         String?
+  practiced       String?
+  confusedBy      String?
+  nextSteps       String?
+  origin          Origin         @default(USER)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  topics               ActivityTopic[]
+  resources            ActivityResource[]
+  understandingChanges TopicUnderstandingChange[]
+
+  @@index([userId, occurredAt(sort: Desc)])
+  @@index([userId, courseId])
+  @@index([userId, learningSpaceId])
+  @@map("learning_activity")
+}
+
+// An entry is about any number of the student's topics. Removing either side
+// removes only the link.
+model ActivityTopic {
+  id         String           @id @default(cuid())
+  userId     String
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activityId String
+  activity   LearningActivity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  topicId    String
+  topic      Topic            @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  createdAt  DateTime         @default(now())
+
+  @@unique([activityId, topicId])
+  @@index([topicId])
+  @@map("activity_topic")
+}
+
+// Library entries used in, or kept as evidence of, an entry (JOUR-4). Evidence
+// is always a Library resource: an upload from the entry form is saved to the
+// Library first, then linked here.
+model ActivityResource {
+  id         String           @id @default(cuid())
+  userId     String
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activityId String
+  activity   LearningActivity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  resourceId String
+  resource   Resource         @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  createdAt  DateTime         @default(now())
+
+  @@unique([activityId, resourceId])
+  @@index([resourceId])
+  @@map("activity_resource")
+}
+
+// Append-only log of a topic's understanding (ADR-039). The first row of each
+// topic has `from` = null: its level when it was created, or, for topics that
+// existed before this log, its level when the log started (back-filled in the
+// migration). Every later change by the student adds a row, with the journal
+// entry it was made from, if any. Deleting the entry keeps the row.
+model TopicUnderstandingChange {
+  id         String            @id @default(cuid())
+  userId     String
+  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topicId    String
+  topic      Topic             @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  from       Understanding?
+  to         Understanding
+  activityId String?
+  activity   LearningActivity? @relation(fields: [activityId], references: [id], onDelete: SetNull)
+  changedAt  DateTime          @default(now())
+
+  @@index([topicId, changedAt])
+  @@index([activityId])
+  @@map("topic_understanding_change")
 }

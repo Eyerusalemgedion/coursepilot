@@ -3,7 +3,7 @@ import { db } from "@/server/db";
 import { createTestUser, resetDatabase } from "../../../tests/db-helpers";
 import { SpaceSchema, TopicSchema, UnderstandingSchema } from "./schema";
 import { createSpace, deleteSpace, listSpaces } from "./service";
-import { addTopic, deleteTopic, listTopics, renameTopic, setUnderstanding, understandingCounts } from "./topics";
+import { addTopic, deleteTopic, listTopics, listUnderstandingChanges, renameTopic, setUnderstanding, understandingCounts } from "./topics";
 
 beforeEach(resetDatabase);
 afterAll(() => db.$disconnect());
@@ -79,6 +79,27 @@ describe("topics", () => {
     expect((await listSpaces(user.id))[0].needsReview).toBe(1);
     expect(understandingCounts(await listTopics(user.id, sp(spaceId))).NEEDS_REVIEW).toBe(1);
     expect(UnderstandingSchema.safeParse("EXPERT").success).toBe(false);
+  });
+
+  it("logs every understanding level, starting with the level at creation (ADR-039)", async () => {
+    const user = await createTestUser("a@example.com");
+    const other = await createTestUser("b@example.com");
+    const spaceId = await newSpace(user.id);
+    const t = await ok(addTopic(user.id, sp(spaceId), topic("Recursion")));
+    await ok(setUnderstanding(user.id, t.id, "STUDYING", new Date("2026-12-14T09:00:00Z")));
+    await ok(setUnderstanding(user.id, t.id, "STUDYING", new Date("2026-12-15T09:00:00Z")));
+    await ok(setUnderstanding(user.id, t.id, "PRACTICED", new Date("2026-12-16T09:00:00Z")));
+
+    const log = await listUnderstandingChanges(user.id, t.id);
+    expect(log.map((c) => [c.from, c.to])).toEqual([
+      [null, "ENCOUNTERED"],
+      ["ENCOUNTERED", "STUDYING"],
+      ["STUDYING", "PRACTICED"],
+    ]);
+    // Another student can neither change nor read it.
+    expect((await setUnderstanding(other.id, t.id, "DEMONSTRATED")).ok).toBe(false);
+    expect(await listUnderstandingChanges(other.id, t.id)).toEqual([]);
+    expect(await db.topicUnderstandingChange.count({ where: { topicId: t.id } })).toBe(3);
   });
 
   it("deleting a topic deletes its subtopics; deleting the space deletes all topics", async () => {

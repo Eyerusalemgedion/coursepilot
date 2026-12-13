@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Archive, ArchiveRestore, Check, Pencil, RotateCcw, Trash2, X } from "lucide-react";
+import { Archive, ArchiveRestore, Check, NotebookPen, Pencil, RotateCcw, Trash2, X } from "lucide-react";
 import { SpaceTile } from "@/components/learning/space-icon";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { buttonStyles } from "@/components/ui/button-styles";
@@ -75,6 +75,10 @@ export default async function SpacePage({ params }: PageProps<"/learn/[spaceId]"
             </div>
           </div>
           <div className="flex flex-wrap gap-1">
+            <Link href={`/journal/new?space=${space.id}`} className={buttonStyles.primary}>
+              <NotebookPen className="size-4" />
+              Record learning
+            </Link>
             <Link href={`/learn/${space.id}/edit`} className={buttonStyles.secondary}>
               <Pencil className="size-4" />
               Edit

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { History, Pencil } from "lucide-react";
+import { History, NotebookPen, Pencil } from "lucide-react";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { Badge, Card } from "@/components/ui/card";
@@ -73,7 +73,11 @@ export default async function CoursePage({ params }: PageProps<"/academic/course
             </p>
             {course.description && <p className="mt-3 max-w-2xl whitespace-pre-line text-sm">{course.description}</p>}
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/journal/new?course=${course.id}`} className={buttonStyles.primary}>
+              <NotebookPen className="size-4" />
+              Record learning
+            </Link>
             <Link href={`/academic/courses/${course.id}/edit`} className={buttonStyles.secondary}>
               <Pencil className="size-4" />
               Edit course

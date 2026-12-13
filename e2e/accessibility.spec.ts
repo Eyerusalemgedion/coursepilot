@@ -25,7 +25,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByRole("button", { name: "Create account" }).click();
       await expect(page).toHaveURL(/\/dashboard$/);
 
-      for (const path of ["/dashboard", "/settings", "/academic", "/academic/deadlines", "/academic/courses/new", "/tasks", "/tasks/calendar", "/academic/studies", "/reminders", "/inbox", "/setup", "/fees", "/learn", "/learn/new", "/library", "/library/new"]) {
+      for (const path of ["/dashboard", "/settings", "/academic", "/academic/deadlines", "/academic/courses/new", "/tasks", "/tasks/calendar", "/academic/studies", "/reminders", "/inbox", "/setup", "/fees", "/learn", "/learn/new", "/library", "/library/new", "/journal", "/journal/new"]) {
         await page.goto(path);
         await expectNoViolations(page);
       }
@@ -97,7 +97,17 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByRole("button", { name: "Upload to Library" }).click();
       await expect(page.getByText("Text ready")).toBeVisible({ timeout: 15_000 });
       const filePath = new URL(page.url()).pathname;
-      for (const path of [filePath, `${filePath}/edit`, "/library", "/inbox", "/inbox?view=all", spacePath, `${spacePath}/edit`, "/learn", inboxItemPath, "/academic/studies", "/academic/courses/history", coursePath, `${coursePath}/edit`, examPath, "/academic", "/academic/deadlines", "/tasks", taskPath, "/tasks/calendar", "/tasks/calendar?view=week", "/dashboard"]) {
+      // A journal entry linked to the topic and the file, with a new understanding level.
+      await page.goto("/journal/new");
+      await page.getByLabel("Title").fill("Read chapter one");
+      await page.getByRole("checkbox", { name: "Chapter one", exact: true }).check();
+      await page.getByLabel("Understanding now for Chapter one").selectOption({ label: "Studying" });
+      await page.getByRole("checkbox", { name: "notes", exact: true }).check();
+      await page.getByLabel("What confused me").fill("Two of the key terms.");
+      await page.getByRole("button", { name: "Save entry" }).click();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Read chapter one");
+      const entryPath = new URL(page.url()).pathname;
+      for (const path of [entryPath, `${entryPath}/edit`, "/journal", filePath, `${filePath}/edit`, "/library", "/inbox", "/inbox?view=all", spacePath, `${spacePath}/edit`, "/learn", inboxItemPath, "/academic/studies", "/academic/courses/history", coursePath, `${coursePath}/edit`, examPath, "/academic", "/academic/deadlines", "/tasks", taskPath, "/tasks/calendar", "/tasks/calendar?view=week", "/dashboard"]) {
         await page.goto(path);
         await expectNoViolations(page);
       }

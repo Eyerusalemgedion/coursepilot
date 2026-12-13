@@ -49,7 +49,7 @@ src/
     (marketing)/       # public pages: landing, privacy, terms
     (auth)/            # sign-in, sign-up
     (app)/             # signed-in area with sidebar shell
-      dashboard/ academic/ learn/ library/ journal/ history/ knowledge/ tasks/ skills/ settings/
+      dashboard/ academic/ learn/ library/ journal/ history/ (redirects to journal) tasks/ settings/ …
     api/auth/[...all]/ # Better Auth handler
   components/
     ui/                # buttons, cards, inputs (design system)
