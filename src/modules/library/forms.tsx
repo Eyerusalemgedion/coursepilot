@@ -9,7 +9,7 @@ import { formKey } from "@/lib/action-result";
 import { formatBytes } from "@/lib/file-types";
 import { LIBRARY_FILE_ACCEPT, LIBRARY_MAX_FILE_BYTES, RESOURCE_TYPE_LABELS, RESOURCE_TYPES, type ResourceTypeName } from "@/lib/resources";
 import { cn } from "@/lib/utils";
-import { linkResourceAction, saveResourceAction, type LibraryFormState } from "./actions";
+import { linkResourceAction, quickCaptureAction, saveResourceAction, type LibraryFormState, type QuickCaptureState } from "./actions";
 
 export type ResourceValues = { type: string; title: string; url: string; author: string; description: string };
 export type TargetGroup = { label: string; options: { value: string; label: string }[] };
@@ -238,6 +238,51 @@ export function LinkTargetForm({ resourceId, groups }: { resourceId: string; gro
       {state?.ok && (
         <p role="status" className="text-xs text-success sm:mt-9">
           Linked.
+        </p>
+      )}
+    </form>
+  );
+}
+
+/** The dashboard's Quick Capture box (L6). Saves straight to the Library and confirms in place. */
+export function QuickCaptureForm() {
+  const [state, action, pending] = useActionState<QuickCaptureState, FormData>(quickCaptureAction, undefined);
+  const errors = state && !state.ok ? state.fieldErrors?.text : undefined;
+  const saved = state?.ok ? state.data : null;
+  return (
+    <form key={formKey(state)} action={action} className="space-y-2" noValidate>
+      <label htmlFor="quick-capture" className="sr-only">
+        Paste a link or type a title
+      </label>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <input
+          id="quick-capture"
+          name="text"
+          type="text"
+          inputMode="url"
+          autoComplete="off"
+          maxLength={2000}
+          defaultValue={state && !state.ok ? (state.values?.text ?? "") : ""}
+          placeholder="Paste a link or type a title"
+          aria-invalid={errors ? true : undefined}
+          aria-describedby={errors ? "quick-capture-error" : "quick-capture-hint"}
+          className={inputStyles}
+        />
+        <button type="submit" disabled={pending} className={cn(buttonStyles.primary, "shrink-0")}>
+          {pending ? "Saving…" : "Save"}
+        </button>
+      </div>
+      <FieldMessage id="quick-capture" errors={errors} hint={saved ? undefined : "Links and YouTube videos are recognised. Anything else is kept as text you can sort out later."} />
+      {saved && (
+        <p role="status" className="text-sm">
+          <span className="text-success">Saved to your Library{saved.type === "YOUTUBE" ? " as a video" : saved.type === "LINK" ? " as a link" : ""}:</span>{" "}
+          <Link href={`/library/${saved.id}`} className="font-medium text-primary hover:underline">
+            {saved.title}
+          </Link>
+          <span className="text-muted-foreground"> · </span>
+          <Link href={`/library/${saved.id}/edit`} className="text-primary hover:underline">
+            Add details
+          </Link>
         </p>
       )}
     </form>

@@ -86,3 +86,29 @@ export const LibraryFilterSchema = z.object({
   type: z.enum(RESOURCE_TYPES).optional().catch(undefined),
   q: z.string().trim().max(100).optional().catch(undefined),
 });
+
+// Quick Capture (L6): one box on the dashboard. A web address becomes a link
+// (or a YouTube video); anything else is kept as text to sort out later. A
+// bare "example.com/page" is read as https. Nothing is fetched (ADR-037).
+const BARE_DOMAIN = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(?::\d{1,5})?(\/\S*)?$/i;
+// Addresses that aren't web pages are refused rather than kept as text, so it's clear they weren't saved as links.
+const OTHER_SCHEME = /^(javascript|data|vbscript|file|ftp|mailto|tel|blob):/i;
+
+export const QuickCaptureSchema = z
+  .string()
+  .trim()
+  .min(1, { error: "Paste a link or type something to save." })
+  .max(MAX_URL_LENGTH, { error: `Keep it to ${MAX_URL_LENGTH.toLocaleString("en")} characters, or add a note in the Library.` })
+  .transform((text, ctx): ResourceInput => {
+    const url = parseWebUrl(text) ?? (BARE_DOMAIN.test(text) ? parseWebUrl(`https://${text}`) : null);
+    if (url) {
+      const link = ResourceFormSchema.safeParse({ type: "LINK", title: "", url: url.toString(), author: "", description: "" });
+      if (link.success) return link.data;
+    }
+    if (OTHER_SCHEME.test(text)) {
+      ctx.addIssue({ code: "custom", message: "Only web links starting with http:// or https:// can be saved." });
+      return z.NEVER;
+    }
+    if (text.length <= 200) return { type: "OTHER", title: text, url: null, domain: null, youtubeId: null, author: null, description: null };
+    return { type: "NOTE", title: `${text.slice(0, 80).trimEnd()}…`, url: null, domain: null, youtubeId: null, author: null, description: text };
+  });

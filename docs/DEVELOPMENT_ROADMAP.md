@@ -99,7 +99,7 @@ Helps a student understand CoursePilot before signing up, set up their studies q
 **M2C:** a new student understands the product before signing up, can describe their term and courses in a few minutes without being forced to, records fees and receipts privately, and the Inbox explains its sorting using their batch, term and course changes.
 
 ## Phase 3 — Learning Hub
-Plan and open questions: [`LEARNING_HUB.md`](LEARNING_HUB.md) (approved 2026-12-12 with the owner's decisions; increments L1–L6 map to the items below, each reviewed before the next).
+Plan and open questions: [`LEARNING_HUB.md`](LEARNING_HUB.md) (approved 2026-12-12 with the owner's decisions; increments L1–L6 map to the items below, each reviewed before the next). **All six built** (L6 = 2026-12-13).
 
 | # | Item | Status |
 |---|---|---|
@@ -109,8 +109,8 @@ Plan and open questions: [`LEARNING_HUB.md`](LEARNING_HUB.md) (approved 2026-12-
 | 3.4 | Library: URL, YouTube, book, course, note entries | ✅ L4: plain preview tiles (ADR-037), type filter + search, links to spaces/courses/topics, resources on space and course pages |
 | 3.5 | Object storage + file upload | ✅ L5 (local storage driver from O8b, ADR-033): Library uploads of PDF, Word, PNG, JPEG, WebP, TXT and Markdown up to 20 MB, image preview, download, "Save to Library" from an Inbox file. S3-compatible driver still waits for hosting (6.7) |
 | 3.6 | Processing jobs + status display (text extraction) | ✅ L5 (ADR-038): text read with `after()` (no job table yet), states Reading / Text ready / No text found / Couldn't read / Not read (images), Try again. A job queue (ADR-021) can replace `queueReading()` later |
-| 3.7 | Quick Capture from dashboard | ⬜ |
-| 3.8 | Dashboard personal-learning cards wired to real data | ⬜ |
+| 3.7 | Quick Capture from dashboard | ✅ L6: one box on the dashboard; a web address (or bare `example.com/page`, read as https) becomes a link or YouTube video, other text is kept as an "Other" entry (a long one as a note); non-web schemes are refused; nothing is fetched (ADR-037) |
+| 3.8 | Dashboard personal-learning cards wired to real data | ✅ L6: Learning Spaces and goals (L1), Goals due soon (open goals overdue or due within 14 days, archived spaces left out), Saved resources (5 newest), Topics that need review (only what the student marked). Recent activity and projects stay Phase 4 |
 
 ## Phase 4 — Learning History
 | # | Item | Status |
