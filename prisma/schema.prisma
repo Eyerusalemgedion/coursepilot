@@ -242,6 +242,8 @@ model Course {
   resourceLinks     ResourceLink[]
   activities        LearningActivity[]
 
+  suggestions SuggestedAction[]
+
   @@index([userId, status])
   @@index([termId])
   @@map("course")
@@ -932,41 +934,75 @@ model TelegramLinkCode {
 }
 
 // A change CoursePilot proposes and the student confirms or dismisses
-// (ADR-008, ADR-025). Nothing is created until the student accepts; then the
-// normal task/assignment/exam services create the record, so ownership checks
-// still apply. Made by rules now ("rules@1"), later also by AI.
+// (ADR-008, ADR-025, ADR-044). One table for rules and AI. Nothing is created
+// until the student accepts, except that with "Auto for low-risk" an AI link
+// addition (LOW risk) runs at once and is listed under "Done by AI" with Undo.
+// Accepting runs the normal services, so ownership checks still apply.
+// Made by rules ("rules@1") and by AI ("ai").
 enum SuggestedActionKind {
   ADD_TASK
   ADD_ASSIGNMENT
   ADD_EXAM
+  CREATE_TOPIC
+  LINK_RESOURCE_TOPIC
+  LINK_ACTIVITY_TOPIC
 }
 
 enum SuggestionStatus {
   PROPOSED
   ACCEPTED
   DISMISSED
+  // Accepting was tried and the normal service refused (e.g. the topic was deleted meanwhile).
+  FAILED
+  // An accepted link addition the student took back.
+  UNDONE
+}
+
+// LOW = a link addition, reversible with Undo; the only kind that may run
+// without asking. The database refuses LOW on any other kind.
+enum SuggestionRisk {
+  LOW
+  NORMAL
 }
 
 model SuggestedAction {
-  id             String              @id @default(cuid())
-  userId         String
-  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  announcementId String?
-  announcement   Announcement?       @relation(fields: [announcementId], references: [id], onDelete: Cascade)
-  kind           SuggestedActionKind
-  // What was proposed: { title, date, time, courseId, dateEvidence, timeEvidence }.
-  payload        Json
-  proposedBy     String
-  status         SuggestionStatus    @default(PROPOSED)
-  decidedAt      DateTime?
-  // What accepting created, e.g. "assignment" + its id.
-  resultType     String?
-  resultId       String?
-  createdAt      DateTime            @default(now())
-  updatedAt      DateTime            @updatedAt
+  id              String              @id @default(cuid())
+  userId          String
+  user            User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Where the suggestion came from (at most a few are set): an Inbox
+  // announcement, a Library item, a Learning Space or a course.
+  announcementId  String?
+  announcement    Announcement?       @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  resourceId      String?
+  resource        Resource?           @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  learningSpaceId String?
+  learningSpace   LearningSpace?      @relation(fields: [learningSpaceId], references: [id], onDelete: Cascade)
+  courseId        String?
+  course          Course?             @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  kind            SuggestedActionKind
+  // What was proposed, checked against the kind's schema (src/modules/suggestions/schema.ts).
+  payload         Json
+  proposedBy      String
+  riskLevel       SuggestionRisk      @default(NORMAL)
+  status          SuggestionStatus    @default(PROPOSED)
+  decidedAt       DateTime?
+  // Ran without asking (AUTO_LOW_RISK).
+  autoRun         Boolean             @default(false)
+  executedAt      DateTime?
+  undoneAt        DateTime?
+  // Why accepting failed, in words for the student.
+  error           String?
+  // What accepting created, e.g. "assignment" + its id, or "resource_link" + its id.
+  resultType      String?
+  resultId        String?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
 
   @@index([userId, status])
   @@index([announcementId])
+  @@index([resourceId])
+  @@index([learningSpaceId])
+  @@index([courseId])
   @@map("suggested_action")
 }
 
@@ -1082,6 +1118,8 @@ model LearningSpace {
   activities    LearningActivity[]
 
   // One space per name per student (the service also checks case-insensitively).
+  suggestions SuggestedAction[]
+
   @@unique([userId, title])
   @@index([userId, archivedAt])
   @@map("learning_space")
@@ -1236,6 +1274,8 @@ model Resource {
   links         ResourceLink[]
   activityLinks ActivityResource[]
   summary       ResourceSummary?
+
+  suggestions SuggestedAction[]
 
   @@index([userId, type])
   @@index([userId, updatedAt])

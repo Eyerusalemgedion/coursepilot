@@ -48,7 +48,8 @@ export async function addAnnouncementAction(_prev: PasteFormState, formData: For
 function back(formData: FormData) {
   const value = formText(formData, "returnTo");
   revalidatePath("/", "layout");
-  redirect(/^\/inbox(\/[A-Za-z0-9]+)?(\?[^\s]*)?$/.test(value) ? value : "/inbox");
+  // Back to the Inbox page it came from, or to the Suggestions page (ADR-044).
+  redirect(/^\/inbox(\/[A-Za-z0-9]+)?(\?[^\s]*)?$/.test(value) || value === "/suggestions" ? value : "/inbox");
 }
 
 export async function setReadAction(formData: FormData) {

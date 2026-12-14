@@ -11,6 +11,7 @@ import {
   Inbox,
   LayoutDashboard,
   Library,
+  Lightbulb,
   Menu,
   NotebookPen,
   Settings,
@@ -37,9 +38,11 @@ const SECTION_ICONS: Record<string, LucideIcon> = {
   journal: NotebookPen,
   settings: Settings,
   fees: Wallet,
+  suggestions: Lightbulb,
 };
 
-function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+// `counts`: how many things wait in a section (pending suggestions), shown next to its name.
+function NavLinks({ onNavigate, counts }: { onNavigate?: () => void; counts?: Record<string, number> }) {
   const pathname = usePathname();
   return (
     <ul className="space-y-0.5">
@@ -62,6 +65,12 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
                 {Icon && <Icon className="size-4 shrink-0" />}
                 {section.label}
               </span>
+              {(counts?.[section.slug] ?? 0) > 0 && (
+                <span className="rounded-full bg-primary px-1.5 text-[11px] font-medium text-primary-foreground">
+                  {counts![section.slug]}
+                  <span className="sr-only"> waiting</span>
+                </span>
+              )}
               {section.status === "planned" && (
                 <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Soon</span>
               )}
@@ -74,7 +83,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 // Desktop: fixed sidebar. Mobile: top bar with a menu button.
-export function AppNav({ footer, theme }: { footer: React.ReactNode; theme: ThemeChoice }) {
+export function AppNav({ footer, theme, counts }: { footer: React.ReactNode; theme: ThemeChoice; counts?: Record<string, number> }) {
   const [open, setOpen] = useState(false);
   const [themeChoice, setThemeChoice] = useThemeChoice(theme, setThemeAction);
   return (
@@ -82,7 +91,7 @@ export function AppNav({ footer, theme }: { footer: React.ReactNode; theme: Them
       <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-surface px-3 py-5 md:flex">
         <Brand />
         <nav aria-label="Main" className="mt-6 flex-1">
-          <NavLinks />
+          <NavLinks counts={counts} />
         </nav>
         <ThemeToggle value={themeChoice} onChange={setThemeChoice} className="mx-3 mb-4 self-start" />
         {footer}
@@ -105,7 +114,7 @@ export function AppNav({ footer, theme }: { footer: React.ReactNode; theme: Them
         </div>
         {open && (
           <nav id="mobile-nav" aria-label="Main" className="border-t border-border px-3 py-3">
-            <NavLinks onNavigate={() => setOpen(false)} />
+            <NavLinks onNavigate={() => setOpen(false)} counts={counts} />
             <div className="mt-3 border-t border-border pt-3">{footer}</div>
           </nav>
         )}

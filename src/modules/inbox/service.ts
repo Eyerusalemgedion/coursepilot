@@ -5,7 +5,7 @@ import type { Prisma, RelevanceTrigger } from "@/generated/prisma/client";
 import { parseDateOnly } from "@/lib/dates";
 import { extract, normalizeForHash, RULES_EXTRACTOR } from "@/lib/inbox/extract";
 import { matchAnnouncement, type Reason } from "@/lib/inbox/match";
-import { SUGGESTION_RULES, suggestActions, type SuggestionPayload } from "@/lib/inbox/suggest";
+import { INBOX_KINDS, SUGGESTION_RULES, suggestActions, type InboxKind, type SuggestionPayload } from "@/lib/inbox/suggest";
 import { getAcademicProfile } from "@/modules/studies/service";
 import { db } from "@/server/db";
 import type { InboxCategory, ListFilter, PasteInput } from "./schema";
@@ -253,7 +253,7 @@ export async function getAnnouncement(userId: string, id: string) {
       },
       facts: { orderBy: [{ name: "asc" }, { createdAt: "asc" }] },
       courses: { orderBy: { createdAt: "asc" }, include: { course: { select: { id: true, title: true, code: true } } } },
-      suggestions: { where: { status: { not: "DISMISSED" } }, orderBy: { createdAt: "asc" } },
+      suggestions: { where: { status: { not: "DISMISSED" }, kind: { in: [...INBOX_KINDS] } }, orderBy: { createdAt: "asc" } },
       relevanceChanges: { orderBy: { createdAt: "desc" }, take: 20 },
     },
   });
@@ -261,7 +261,7 @@ export async function getAnnouncement(userId: string, id: string) {
     ? {
         ...row,
         relevanceReasons: row.relevanceReasons as unknown as Reason[],
-        suggestions: row.suggestions.map((sg) => ({ ...sg, payload: sg.payload as unknown as SuggestionPayload })),
+        suggestions: row.suggestions.map((sg) => ({ ...sg, kind: sg.kind as InboxKind, payload: sg.payload as unknown as SuggestionPayload })),
         relevanceChanges: row.relevanceChanges.map((c) => ({ ...c, reasons: c.reasons as unknown as Reason[] })),
       }
     : null;

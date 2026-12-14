@@ -6,6 +6,10 @@
 import type { Category, ExtractedFact } from "./extract";
 
 export const SUGGESTION_RULES = "rules@1";
+
+/** The kinds the Inbox rules propose (AI kinds are in src/modules/suggestions/schema.ts). */
+export const INBOX_KINDS = ["ADD_TASK", "ADD_ASSIGNMENT", "ADD_EXAM"] as const;
+export type InboxKind = (typeof INBOX_KINDS)[number];
 const MAX_SUGGESTIONS = 3;
 
 export type SuggestionKind = "ADD_TASK" | "ADD_ASSIGNMENT" | "ADD_EXAM";

@@ -66,12 +66,14 @@ async function ownTarget(tx: Prisma.TransactionClient, userId: string, target: L
   return (await tx.topic.count({ where: { id: target.id, userId } })) === 1 ? { topicId: target.id } : null;
 }
 
+/** Adds one link (the caller has checked the resource is the user's). Null if the target isn't the user's. */
 export async function addLink(tx: Prisma.TransactionClient, userId: string, resourceId: string, target: LinkTarget) {
   const column = await ownTarget(tx, userId, target);
-  if (!column) return false;
+  if (!column) return null;
   const existing = await tx.resourceLink.findFirst({ where: { resourceId, ...column }, select: { id: true } });
-  if (!existing) await tx.resourceLink.create({ data: { userId, resourceId, ...column } });
-  return true;
+  if (existing) return { id: existing.id, created: false };
+  const link = await tx.resourceLink.create({ data: { userId, resourceId, ...column }, select: { id: true } });
+  return { id: link.id, created: true };
 }
 
 /**
@@ -123,14 +125,15 @@ export async function deleteResource(userId: string, id: string) {
   return count === 1;
 }
 
-export async function linkResource(userId: string, resourceId: string, target: LinkTarget): Promise<ResourceWriteResult> {
+export async function linkResource(userId: string, resourceId: string, target: LinkTarget): Promise<ResourceWriteResult & { link?: { id: string; created: boolean } }> {
   try {
     return await db.$transaction(async (tx) => {
       const resource = await tx.resource.findFirst({ where: { id: resourceId, userId }, select: { id: true } });
       if (!resource) return { ok: false as const, reason: "not-found" as const };
-      if (!(await addLink(tx, userId, resource.id, target))) return { ok: false as const, reason: "target-not-found" as const };
+      const link = await addLink(tx, userId, resource.id, target);
+      if (!link) return { ok: false as const, reason: "target-not-found" as const };
       await tx.resource.update({ where: { id: resource.id }, data: { updatedAt: new Date() } });
-      return { ok: true as const, id: resource.id };
+      return { ok: true as const, id: resource.id, link };
     });
   } catch (error) {
     // Linked twice at the same moment: the unique index kept one link.

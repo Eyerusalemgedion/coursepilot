@@ -5,6 +5,7 @@ import { buttonStyles } from "@/components/ui/button-styles";
 import { signOut } from "@/modules/auth/actions";
 import { getProfile } from "@/modules/profile/service";
 import { countDueReminders } from "@/modules/reminders/service";
+import { countPendingSuggestions } from "@/modules/suggestions/service";
 import { requireUser } from "@/server/session";
 import { themeFromProfile } from "@/lib/theme";
 
@@ -12,7 +13,7 @@ import { themeFromProfile } from "@/lib/theme";
 // a layout check alone does not re-run on every client-side navigation.
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser();
-  const [profile, dueReminders] = await Promise.all([getProfile(user.id), countDueReminders(user.id, new Date())]);
+  const [profile, dueReminders, pendingSuggestions] = await Promise.all([getProfile(user.id), countDueReminders(user.id, new Date()), countPendingSuggestions(user.id)]);
 
   return (
     <div
@@ -20,6 +21,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     >
       <AppNav
         theme={themeFromProfile(profile.theme)}
+        counts={{ suggestions: pendingSuggestions }}
         footer={
           <div className="space-y-2 px-3">
             <p className="truncate text-sm font-medium">{profile.displayName ?? user.name}</p>
