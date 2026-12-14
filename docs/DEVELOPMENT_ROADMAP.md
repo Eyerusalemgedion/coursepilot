@@ -2,7 +2,7 @@
 
 Status legend: ✅ Done · 🟡 In progress · ⬜ Planned. Update this file in the same commit as the work.
 
-_Last updated: 2026-12-14 (Phase 4 H6 built: Phase 4 complete except 4.8, deferred)_
+_Last updated: 2026-12-14 (Phase 5 plan proposed in `AI_FOUNDATION.md`; Phase 4 complete except 4.8, deferred)_
 
 ## Phase overview
 
@@ -127,6 +127,8 @@ Plan and open questions: [`LEARNING_HISTORY.md`](LEARNING_HISTORY.md) (approved 
 | 4.8 | Skills, projects, evidence (minimal) | ⬜ deferred until after Phase 5 (owner, 2026-12-13); evidence on entries comes with H1 as linked Library resources |
 
 ## Phase 5 — AI Foundation
+Plan and open questions: [`AI_FOUNDATION.md`](AI_FOUNDATION.md) (proposed 2026-12-14, waiting for the owner's decisions; increments A1–A6 map to the items below: A1 = 5.1, A2 = 5.2, A3 = 5.5 + 5.6, A4 = 5.3, A5 = 5.4, A6 = 5.7). Nothing is built yet.
+
 | # | Item | Status |
 |---|---|---|
 | 5.1 | Provider-independent `AIService` + config + usage logging | ⬜ |
