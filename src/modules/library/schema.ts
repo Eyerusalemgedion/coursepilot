@@ -1,5 +1,5 @@
 import * as z from "zod";
-import { displayDomain, MAX_URL_LENGTH, parseWebUrl, RESOURCE_TYPES, titleFromUrl, TYPED_RESOURCE_TYPES, youtubeVideoId } from "@/lib/resources";
+import { DESCRIPTION_MAX_LENGTH, displayDomain, MAX_URL_LENGTH, NOTE_MAX_LENGTH, parseWebUrl, RESOURCE_TYPES, titleFromUrl, TYPED_RESOURCE_TYPES, youtubeVideoId } from "@/lib/resources";
 
 // One form for every Library entry type. Rules per type:
 // - LINK and COURSE need a web address; BOOK and OTHER may have one; NOTE has none.
@@ -15,9 +15,14 @@ export const ResourceFormSchema = z
     title: z.string().trim().max(200, { error: "Title must be 200 characters or fewer." }),
     url: z.string().trim().max(MAX_URL_LENGTH, { error: `Web address must be ${MAX_URL_LENGTH} characters or fewer.` }),
     author: z.string().trim().max(150, { error: "Must be 150 characters or fewer." }),
-    description: z.string().trim().max(5000, { error: "Must be 5,000 characters or fewer." }),
+    description: z.string().trim().max(NOTE_MAX_LENGTH, { error: "Must be 50,000 characters or fewer for a note, 5,000 for anything else." }),
   })
   .transform((v, ctx) => {
+    // A note's text is Markdown and may be long (H4, ADR-040); other descriptions stay short.
+    if (v.type !== "NOTE" && v.description.length > DESCRIPTION_MAX_LENGTH) {
+      ctx.addIssue({ code: "custom", path: ["description"], message: "Must be 5,000 characters or fewer." });
+      return z.NEVER;
+    }
     const needsUrl = v.type === "LINK" || v.type === "COURSE" || v.type === "YOUTUBE";
     const url = v.type === "NOTE" || v.url === "" ? null : parseWebUrl(v.url);
     if (v.type !== "NOTE" && v.url !== "" && !url) {

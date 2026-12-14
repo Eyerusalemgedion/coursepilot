@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, Pencil, Trash2 } from "lucide-react";
+import { ArrowRight, Pencil, StickyNote, Trash2 } from "lucide-react";
 import { ActivityTypeTile, activityTypeLabel } from "@/components/journal/activity-type";
 import { SpaceTile } from "@/components/learning/space-icon";
 import { ResourceTile, resourceMeta } from "@/components/library/resource-tile";
@@ -148,7 +148,15 @@ export default async function ActivityPage({ params }: PageProps<"/journal/[acti
         )}
       </Card>
 
-      <Card title="Library entries and evidence">
+      <Card
+        title="Library entries and evidence"
+        action={
+          <Link href={`/library/new?type=NOTE&activity=${a.id}`} className={buttonStyles.secondary}>
+            <StickyNote className="size-4" />
+            Write a note
+          </Link>
+        }
+      >
         {a.resources.length > 0 ? (
           <ul className="divide-y divide-border rounded-lg border border-border">
             {a.resources.map(({ resource: r }) => (
@@ -164,7 +172,7 @@ export default async function ActivityPage({ params }: PageProps<"/journal/[acti
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted-foreground">None linked. Edit the entry to link Library entries or upload a file as evidence.</p>
+          <p className="text-sm text-muted-foreground">None linked. Write a note, or edit the entry to link Library entries or upload a file as evidence.</p>
         )}
       </Card>
     </div>

@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Download, ExternalLink, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { CompactActivityList } from "@/components/journal/activity-list";
 import { SpaceTile } from "@/components/learning/space-icon";
 import { RefreshWhileReading } from "@/components/library/refresh-while-reading";
 import { ResourceTile, resourceMeta } from "@/components/library/resource-tile";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/card";
+import { Markdown } from "@/components/markdown";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { formatDateOnly } from "@/lib/dates";
 import { isImageType } from "@/lib/file-types";
@@ -15,7 +17,9 @@ import { shownTextStatus, TEXT_STATUS_LABELS, textStatusHint } from "@/lib/resou
 import { cn } from "@/lib/utils";
 import { deleteResourceAction, retryReadingAction, unlinkResourceAction } from "@/modules/library/actions";
 import { LinkTargetForm } from "@/modules/library/forms";
+import { entriesUsingResource } from "@/modules/journal/service";
 import { getResource, listLinkTargets } from "@/modules/library/service";
+import { getProfile } from "@/modules/profile/service";
 import { allTargetGroups } from "@/modules/library/targets";
 import { requireUser } from "@/server/session";
 
@@ -27,7 +31,8 @@ export async function generateMetadata({ params }: PageProps<"/library/[resource
 
 export default async function ResourcePage({ params }: PageProps<"/library/[resourceId]">) {
   const user = await requireUser();
-  const [r, targets] = await Promise.all([getResource(user.id, (await params).resourceId), listLinkTargets(user.id)]);
+  const resourceId = (await params).resourceId;
+  const [r, targets, entries, profile] = await Promise.all([getResource(user.id, resourceId), listLinkTargets(user.id), entriesUsingResource(user.id, resourceId), getProfile(user.id)]);
   if (!r) notFound();
   const linkedValues = new Set(r.links.map((l) => (l.learningSpaceId ? `space:${l.learningSpaceId}` : l.courseId ? `course:${l.courseId}` : `topic:${l.topicId}`)));
   const groups = allTargetGroups(targets, linkedValues);
@@ -120,7 +125,7 @@ export default async function ResourcePage({ params }: PageProps<"/library/[reso
 
       {r.description && (
         <Card title={r.type === "NOTE" ? "Note" : "Description"}>
-          <p className="whitespace-pre-line text-sm">{r.description}</p>
+          {r.type === "NOTE" ? <Markdown>{r.description}</Markdown> : <p className="whitespace-pre-line text-sm">{r.description}</p>}
         </Card>
       )}
 
@@ -165,6 +170,16 @@ export default async function ResourcePage({ params }: PageProps<"/library/[reso
         ) : (
           <p className="text-sm text-muted-foreground">
             {r.links.length ? "It's linked everywhere it can be." : <>Create a <Link href="/learn/new" className="font-medium text-primary hover:underline">Learning Space</Link> or a course to link it to.</>}
+          </p>
+        )}
+      </Card>
+
+      <Card title="Journal entries" description="Learning you recorded that used this entry.">
+        {entries.length > 0 ? (
+          <CompactActivityList items={entries} timeZone={profile.timezone} />
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Not used in your journal yet. Add it to an entry under &quot;Library entries&quot; when you <Link href="/journal/new" className="font-medium text-primary hover:underline">record learning</Link>.
           </p>
         )}
       </Card>

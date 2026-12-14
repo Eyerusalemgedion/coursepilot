@@ -74,12 +74,21 @@ export async function addLink(tx: Prisma.TransactionClient, userId: string, reso
   return true;
 }
 
-/** Creates the entry and its links together: if any link target isn't the user's, nothing is saved. */
-export async function createResource(userId: string, input: ResourceInput, targets: LinkTarget[] = []): Promise<ResourceWriteResult> {
+/**
+ * Creates the entry and its links together: if any link target isn't the
+ * user's, nothing is saved. With `activityId` (a note written from a journal
+ * entry, H4) the new entry is also attached to that journal entry, which must
+ * be the user's too.
+ */
+export async function createResource(userId: string, input: ResourceInput, targets: LinkTarget[] = [], opts: { activityId?: string } = {}): Promise<ResourceWriteResult> {
   return db.$transaction(async (tx) => {
     const row = await tx.resource.create({ data: { ...input, userId }, select: { id: true } });
     for (const target of targets) {
       if (!(await addLink(tx, userId, row.id, target))) throw new TargetNotFound();
+    }
+    if (opts.activityId) {
+      if ((await tx.learningActivity.count({ where: { id: opts.activityId, userId } })) !== 1) throw new TargetNotFound();
+      await tx.activityResource.create({ data: { userId, activityId: opts.activityId, resourceId: row.id } });
     }
     return { ok: true as const, id: row.id };
   }).catch((error) => {

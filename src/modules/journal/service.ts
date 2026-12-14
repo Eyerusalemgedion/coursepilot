@@ -196,6 +196,16 @@ export async function recentActivities(userId: string, scope: { course?: string;
   return page!.items;
 }
 
+/** Journal entries that use a Library entry (shown on that entry's page, H4). Newest first. */
+export async function entriesUsingResource(userId: string, resourceId: string, take = 20) {
+  return db.learningActivity.findMany({
+    where: { userId, resources: { some: { userId, resourceId } } },
+    orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
+    take,
+    include: { ...listInclude, topics: { ...listInclude.topics, where: { userId } } },
+  });
+}
+
 /** The timeline's filter choices: the student's courses, spaces and topics. */
 export async function listFilterOptions(userId: string) {
   const [courses, spaces, topics] = await Promise.all([

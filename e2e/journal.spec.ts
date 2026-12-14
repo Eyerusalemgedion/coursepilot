@@ -191,3 +191,47 @@ test("each topic has a history: understanding over time, entries, confusions and
   await expect(page.getByRole("heading", { level: 1, name: "Projectiles" })).toBeVisible();
   await expect(page.getByText("Subtopic of")).toBeVisible();
 });
+
+test("a note written from an entry is Markdown, attached to the entry, and shows raw HTML as text", async ({ page }) => {
+  await signUp(page, "Notes Tester");
+  await page.goto("/journal/new");
+  await page.getByLabel("Title").fill("Recursion lecture");
+  await page.getByRole("button", { name: "Save entry" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Recursion lecture" })).toBeVisible();
+  const entryUrl = page.url();
+
+  await page.getByRole("link", { name: "Write a note" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Write a note" })).toBeVisible();
+  await page.getByLabel("Title").fill("Recursion summary");
+  const md = "# Base case\n\nAlways **stop** at n = 0.\n\n- factorial\n- fibonacci\n\nሰላም ዓለም፡ ትምህርት።\n\n<script>window.hacked = true</script>";
+  await page.getByRole("textbox", { name: "Note" }).fill(md);
+  await page.getByRole("button", { name: "Preview" }).click();
+  const preview = page.getByRole("region", { name: "Preview of the note" });
+  await expect(preview.getByRole("heading", { name: "Base case" })).toBeVisible();
+  await expect(preview.locator("strong")).toHaveText("stop");
+  await expect(preview.getByText("<script>window.hacked = true</script>")).toBeVisible();
+  await expectNoViolations(page);
+  await page.getByRole("button", { name: "Write" }).click();
+  await page.getByRole("button", { name: "Save to Library" }).click();
+
+  // Back on the entry, with the note attached.
+  await expect(page).toHaveURL(entryUrl);
+  await page.getByRole("link", { name: "Recursion summary" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Recursion summary" })).toBeVisible();
+  const noteCard = page.getByRole("region", { name: "Note" });
+  await expect(noteCard.getByRole("heading", { level: 4, name: "Base case" })).toBeVisible();
+  await expect(noteCard.getByRole("listitem")).toHaveText(["factorial", "fibonacci"]);
+  await expect(noteCard.getByText("ሰላም ዓለም፡ ትምህርት።")).toBeVisible();
+  await expect(noteCard.getByText("<script>window.hacked = true</script>")).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { hacked?: boolean }).hacked)).toBeUndefined();
+  await expect(page.getByRole("region", { name: "Journal entries" }).getByRole("link", { name: "Recursion lecture" })).toBeVisible();
+  await expectNoViolations(page);
+
+  // Editing shows the Markdown as typed.
+  await page.getByRole("link", { name: "Edit" }).click();
+  await expect(page.getByRole("textbox", { name: "Note" })).toHaveValue(md);
+
+  // Someone else's entry can't be written to.
+  await page.goto("/library/new?type=NOTE&activity=notanentry");
+  await expect(page.getByRole("heading", { name: /not found/i })).toBeVisible();
+});

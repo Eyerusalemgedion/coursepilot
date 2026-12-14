@@ -107,11 +107,20 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByRole("button", { name: "Save entry" }).click();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Read chapter one");
       const entryPath = new URL(page.url()).pathname;
+      // A Markdown note written from the entry (H4).
+      await page.getByRole("link", { name: "Write a note" }).click();
+      const notePagePath = new URL(page.url()).pathname + new URL(page.url()).search;
+      await page.getByLabel("Title").fill("Chapter one summary");
+      await page.getByRole("textbox", { name: "Note" }).fill("# Key terms\n\n- **Term** and `code`\n\n> A quote\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n- [x] done\n\n[A link](https://example.com)");
+      await page.getByRole("button", { name: "Save to Library" }).click();
+      await page.getByRole("link", { name: "Chapter one summary" }).click();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Chapter one summary");
+      const notePath = new URL(page.url()).pathname;
       await page.goto("/journal/topics");
       await page.getByRole("link", { name: "Chapter one", exact: true }).click();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Chapter one");
       const topicPath = new URL(page.url()).pathname;
-      for (const path of [entryPath, `${entryPath}/edit`, "/journal", "/journal/topics", topicPath, "/journal?type=READ&from=2026-01-01", filePath, `${filePath}/edit`, "/library", "/inbox", "/inbox?view=all", spacePath, `${spacePath}/edit`, "/learn", inboxItemPath, "/academic/studies", "/academic/courses/history", coursePath, `${coursePath}/edit`, examPath, "/academic", "/academic/deadlines", "/tasks", taskPath, "/tasks/calendar", "/tasks/calendar?view=week", "/dashboard"]) {
+      for (const path of [entryPath, `${entryPath}/edit`, notePagePath, notePath, `${notePath}/edit`, "/journal", "/journal/topics", topicPath, "/journal?type=READ&from=2026-01-01", filePath, `${filePath}/edit`, "/library", "/inbox", "/inbox?view=all", spacePath, `${spacePath}/edit`, "/learn", inboxItemPath, "/academic/studies", "/academic/courses/history", coursePath, `${coursePath}/edit`, examPath, "/academic", "/academic/deadlines", "/tasks", taskPath, "/tasks/calendar", "/tasks/calendar?view=week", "/dashboard"]) {
         await page.goto(path);
         await expectNoViolations(page);
       }

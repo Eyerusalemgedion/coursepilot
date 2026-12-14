@@ -17,6 +17,9 @@ export type QuickCaptureState = FormState<{ id: string; title: string; type: str
 
 const TARGET_GONE = "One of the places you chose to link it to was not found. Please check the list and try again.";
 
+const ENTRY_GONE = "The journal entry this note was for was not found, or one of the places you chose to link it to. Please check and try again.";
+const ID = /^[A-Za-z0-9]{1,64}$/;
+
 // Only these pages may be returned to after saving; anything else goes to the entry itself.
 const RETURN_TO = /^\/(learn|academic\/courses)\/[A-Za-z0-9]{1,64}$/;
 
@@ -37,17 +40,22 @@ export async function saveResourceAction(_prev: LibraryFormState, formData: Form
   const parsed = ResourceFormSchema.safeParse(values);
   if (!parsed.success) return { ...fail("Please fix the highlighted fields.", z.flattenError(parsed.error).fieldErrors), values };
 
+  // A note written from a journal entry's page is attached to that entry (H4).
+  const activityId = id ? "" : formText(formData, "activityId");
+  if (activityId && !ID.test(activityId)) return { ...fail(ENTRY_GONE), values };
+
   let resourceId: string;
   try {
     // Links are chosen when adding; on the edit page they are managed on the entry's page.
-    const result = id ? await updateResource(user.id, id, parsed.data) : await createResource(user.id, parsed.data, targets);
-    if (!result.ok) return { ...fail(result.reason === "not-found" ? "That Library entry was not found." : TARGET_GONE), values };
+    const result = id ? await updateResource(user.id, id, parsed.data) : await createResource(user.id, parsed.data, targets, { activityId: activityId || undefined });
+    if (!result.ok) return { ...fail(result.reason === "not-found" ? "That Library entry was not found." : activityId ? ENTRY_GONE : TARGET_GONE), values };
     resourceId = result.id;
   } catch (error) {
     console.error("saveResource failed", error);
     return { ...fail("Could not save it to your Library. Please try again."), values };
   }
   revalidatePath("/", "layout");
+  if (activityId) redirect(`/journal/${activityId}`);
   const returnTo = formText(formData, "returnTo");
   redirect(!id && RETURN_TO.test(returnTo) ? returnTo : `/library/${resourceId}`);
 }
