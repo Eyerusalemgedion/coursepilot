@@ -2,7 +2,7 @@
 
 Status legend: ✅ Done · 🟡 In progress · ⬜ Planned. Update this file in the same commit as the work.
 
-_Last updated: 2026-12-13 (Phase 4 H4 Markdown notes built)_
+_Last updated: 2026-12-14 (Phase 4 H5 search built)_
 
 ## Phase overview
 
@@ -121,7 +121,7 @@ Plan and open questions: [`LEARNING_HISTORY.md`](LEARNING_HISTORY.md) (approved 
 | 4.2 | Notes (Markdown) linked to topics/resources/activities | ✅ H4: Library notes are Markdown (up to 50,000 characters) with Write/Preview, rendered safely (raw HTML shown as text, no images loaded, ADR-040); "Write a note" on a journal entry saves the note to the Library and attaches it; a Library entry page lists the journal entries that used it. Existing notes unchanged |
 | 4.3 | Chronological timeline with filters | ✅ H2: day groups in the student's zone, filters by type, course, space, topic (incl. subtopics) and date range in the URL, keyset paging, dashboard "Recent activity", Journal cards on course and space pages |
 | 4.4 | Topic-based history | ✅ H3: Journal tabs (Timeline · Topics); `/journal/topics` lists every topic by space/course with entry count and last entry; `/journal/topics/[id]` shows understanding over time (the H1 log), entries about the topic or its subtopics, what confused you, subtopics, and Library entries linked to it or used in its entries. Linked from outlines, entries and timeline topic chips |
-| 4.5 | Full-text search (Postgres) | ⬜ |
+| 4.5 | Full-text search (Postgres) | ✅ H5: Journal → Search (`/journal/search?q=`) over journal entries, Library entries (notes and text read from files included) and topics; language-neutral (`simple`) with prefix matching, every word required, Ethiopic punctuation treated as spaces, ranked; shows which field matched with the word marked; timeline filters narrow entries (ADR-041) |
 | 4.6 | Unresolved questions + topics needing practice | ⬜ |
 | 4.7 | Continue Learning / resume | ⬜ |
 | 4.8 | Skills, projects, evidence (minimal) | ⬜ deferred until after Phase 5 (owner, 2026-12-13); evidence on entries comes with H1 as linked Library resources |
@@ -161,7 +161,7 @@ These came from three social-media lists of common site features. They are ideas
 | Password show/hide toggle, form validation, error and success states | Auth forms, every form | 1 onward |
 | Loading states / skeletons, hover states, progress bars | Design system | 1 onward |
 | Confirm modals for destructive actions | Deletes, AI approvals | 2 onward |
-| Site search | Global search over learning records | 4 (4.5) |
+| Site search | Global search over everything (tasks, courses, inbox); learning records are searchable since H5 | 4 (4.5) partly |
 | Copy buttons | Notes/code snippets, AI answers | 4–5 |
 | "Updated" dates | Notes, resources, activities | 3–4 |
 | Breadcrumbs | Institution → Program → Term → Course | 2 |

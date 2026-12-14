@@ -131,7 +131,7 @@ export async function getActivity(userId: string, id: string) {
 
 export const JOURNAL_PAGE_SIZE = 20;
 
-const listInclude = {
+export const listInclude = {
   course: { select: { id: true, title: true, code: true } },
   learningSpace: { select: { id: true, title: true, icon: true, color: true } },
   topics: { orderBy: { createdAt: "asc" }, select: { topic: { select: { id: true, name: true } } } },

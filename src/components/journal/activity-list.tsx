@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { Clock, Paperclip } from "lucide-react";
 import { SpaceTile } from "@/components/learning/space-icon";
@@ -17,8 +18,8 @@ export type ActivityListItem = {
   _count: { resources: number };
 };
 
-/** One journal entry as a card (Journal timeline). */
-export function ActivityCard({ a, timeZone, headingLevel = 3 }: { a: ActivityListItem; timeZone: string; headingLevel?: 2 | 3 }) {
+/** One journal entry as a card (Journal timeline; search results add `children` below). */
+export function ActivityCard({ a, timeZone, headingLevel = 3, children }: { a: ActivityListItem; timeZone: string; headingLevel?: 2 | 3; children?: ReactNode }) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
     <div className="rounded-xl border border-border bg-surface p-4 shadow-sm">
@@ -69,6 +70,7 @@ export function ActivityCard({ a, timeZone, headingLevel = 3 }: { a: ActivityLis
               ))}
             </ul>
           )}
+          {children}
         </div>
       </div>
     </div>

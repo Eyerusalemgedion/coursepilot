@@ -235,3 +235,67 @@ test("a note written from an entry is Markdown, attached to the entry, and shows
   await page.goto("/library/new?type=NOTE&activity=notanentry");
   await expect(page.getByRole("heading", { name: /not found/i })).toBeVisible();
 });
+
+test("search finds entries, notes and topics by the start of a word, in English and Amharic", async ({ page }) => {
+  await signUp(page, "Search Tester");
+  await page.goto("/learn/new");
+  await page.getByLabel("Name").fill("Algorithms");
+  await page.getByRole("button", { name: "Create space" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Algorithms" })).toBeVisible();
+  await page.getByRole("region", { name: "Topics" }).getByLabel("Topic", { exact: true }).fill("Recursion");
+  await page.getByRole("button", { name: "Add topic" }).click();
+  await expect(page.getByText("Topic added.")).toBeVisible();
+
+  await page.goto("/journal/new");
+  await page.getByRole("radio", { name: /Practiced/ }).check({ force: true });
+  await page.getByLabel("Title").fill("Sorting practice");
+  await page.getByLabel("What confused me").fill("Why recursion overflows the stack.");
+  await page.getByRole("button", { name: "Save entry" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Sorting practice" })).toBeVisible();
+
+  await page.goto("/journal/new");
+  await page.getByLabel("Title").fill("የአማርኛ ማስታወሻ");
+  await page.getByLabel("What I learned").fill("ዛሬ፡ስለ፡ተደጋጋሚነት፡ተማርኩ።");
+  await page.getByRole("button", { name: "Save entry" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "የአማርኛ ማስታወሻ" })).toBeVisible();
+
+  await page.goto("/library/new?type=NOTE");
+  await page.getByRole("radio", { name: "Note" }).check({ force: true });
+  await page.getByLabel("Title").fill("Call stacks");
+  await page.getByRole("textbox", { name: "Note" }).fill("Each recursive call gets its own **frame**.");
+  await page.getByRole("button", { name: "Save to Library" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Call stacks" })).toBeVisible();
+
+  // The Search tab.
+  await page.goto("/journal");
+  await page.getByRole("link", { name: "Search" }).click();
+  await expect(page.getByText("Type a word above to search")).toBeVisible();
+  await page.getByLabel("Search for").fill("recur");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page).toHaveURL(/\/journal\/search\?q=recur/);
+  await expect(page.getByRole("status")).toHaveText(/3 results for "recur"/);
+  const entries = page.getByRole("region", { name: /Journal entries/ });
+  await expect(entries.getByRole("link", { name: "Sorting practice" })).toBeVisible();
+  await expect(entries.getByText("What confused me:")).toBeVisible();
+  await expect(entries.locator("mark")).toHaveText("recursion");
+  await expect(page.getByRole("region", { name: /Library/ }).getByRole("link", { name: "Call stacks" })).toBeVisible();
+  await expect(page.getByRole("region", { name: /Topics/ }).getByRole("link", { name: "Recursion" })).toBeVisible();
+  await expectNoViolations(page);
+
+  // Amharic, by the start of a word separated with ፡.
+  await page.getByLabel("Search for").fill("ተደጋ");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page.getByRole("link", { name: "የአማርኛ ማስታወሻ" })).toBeVisible();
+  await expect(page.locator("mark")).toHaveText("ተደጋጋሚነት");
+
+  // Filters narrow journal entries and keep the words.
+  await page.getByLabel("Search for").fill("recursion");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByText("Filter entries").click();
+  await page.getByLabel("What you did").selectOption({ label: "Studied" });
+  await page.getByRole("button", { name: "Apply filters" }).click();
+  await expect(page).toHaveURL(/q=recursion/);
+  await expect(page.getByText('Nothing matches "recursion" with these filters.')).toBeVisible();
+  await page.getByRole("link", { name: "Search without filters" }).click();
+  await expect(page.getByRole("link", { name: "Sorting practice" })).toBeVisible();
+});
