@@ -6,6 +6,7 @@ import { SpaceTile } from "@/components/learning/space-icon";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { EmptyState } from "@/components/ui/empty-state";
 import { formatOccurredAt } from "@/lib/journal";
+import { needsPractice, PRACTICE_AFTER_DAYS } from "@/modules/journal/questions";
 import { listTopicIndex } from "@/modules/journal/topics";
 import { UnderstandingBadge } from "@/modules/learning/parts";
 import { getProfile } from "@/modules/profile/service";
@@ -21,10 +22,11 @@ function outlineOrder(topics: TopicRow[]) {
 }
 
 // Topics tab (H3): every topic, where it lives, how well you understand it, and
-// how much of your journal is about it. Each opens its topic history.
+// how much of your journal is about it. Each opens its topic history. Topics
+// that need practice (H6) are listed first.
 export default async function JournalTopicsPage() {
   const user = await requireUser();
-  const [index, profile] = await Promise.all([listTopicIndex(user.id), getProfile(user.id)]);
+  const [index, profile, practice] = await Promise.all([listTopicIndex(user.id), getProfile(user.id), needsPractice(user.id)]);
   const groups = [
     ...index.spaces.map((s) => ({
       key: `space-${s.id}`,
@@ -58,6 +60,41 @@ export default async function JournalTopicsPage() {
       </header>
 
       <JournalTabs current="topics" />
+
+      {practice.length > 0 && (
+        <section aria-labelledby="practice-heading" className="rounded-xl border border-border bg-surface p-5 shadow-sm">
+          <h2 id="practice-heading" className="text-sm font-semibold">Needs practice</h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Topics you marked &quot;Needs review&quot;, and topics that have been &quot;Studying&quot; for {PRACTICE_AFTER_DAYS} days or more with no Practiced entry in that time. Worked out from your own records only.
+          </p>
+          <ul className="mt-3 divide-y divide-border">
+            {practice.map((t) => {
+              const where = t.learningSpace ? t.learningSpace.title : t.course ? (t.course.code ? `${t.course.code} ${t.course.title}` : t.course.title) : "";
+              return (
+                <li key={t.id} className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <Link href={`/journal/topics/${t.id}`} className="text-sm font-medium hover:underline">
+                      {t.parent ? `${t.parent.name} › ` : ""}
+                      {t.name}
+                    </Link>
+                    <p className="text-xs text-muted-foreground">
+                      {where} ·{" "}
+                      {t.reason === "needs-review"
+                        ? "You marked it Needs review"
+                        : t.lastPracticed
+                          ? `Last practiced ${formatOccurredAt(t.lastPracticed.occurredAt, t.lastPracticed.hasTime, profile.timezone)}`
+                          : "Not practiced yet"}
+                    </p>
+                  </div>
+                  <Link href={`/journal/new?topic=${t.id}&type=PRACTICED`} className={buttonStyles.secondary}>
+                    Record practice<span className="sr-only"> for {t.name}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       {groups.length === 0 ? (
         <EmptyState message="No topics yet. Add topics to a Learning Space or a course, then record what you learn about them." actionLabel="Open Learning Spaces" actionHref="/learn" />

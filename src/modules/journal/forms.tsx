@@ -47,7 +47,7 @@ const split = (v: string | undefined) => (v ? v.split(",").filter(Boolean) : [])
  * (activityFormSchema + ownership in the service); showing the understanding
  * picker only for ticked topics is a convenience.
  */
-export function ActivityForm({ id, initial, options, today, cancelHref }: { id?: string; initial: ActivityValues; options: JournalOptions; today: string; cancelHref: string }) {
+export function ActivityForm({ id, initial, options, today, cancelHref, continuesId }: { id?: string; initial: ActivityValues; options: JournalOptions; today: string; cancelHref: string; continuesId?: string }) {
   const [state, action, pending] = useActionState<JournalFormState, FormData>(saveActivityAction, undefined);
   const echoed = state && !state.ok ? state.values : undefined;
   const v: ActivityValues = echoed
@@ -55,7 +55,7 @@ export function ActivityForm({ id, initial, options, today, cancelHref }: { id?:
     : initial;
   const levels = echoed?.understanding ? (JSON.parse(echoed.understanding) as Record<string, string>) : {};
   const errors = state && !state.ok ? state.fieldErrors : undefined;
-  return <Fields key={formKey(state)} {...{ id, v, levels, action, pending, state, errors, options, today, cancelHref }} />;
+  return <Fields key={formKey(state)} {...{ id, v, levels, action, pending, state, errors, options, today, cancelHref, continuesId }} />;
 }
 
 function Fields({
@@ -69,8 +69,10 @@ function Fields({
   options,
   today,
   cancelHref,
+  continuesId,
 }: {
   id?: string;
+  continuesId?: string;
   v: ActivityValues;
   levels: Record<string, string>;
   action: (fd: FormData) => void;
@@ -90,6 +92,7 @@ function Fields({
   return (
     <form action={action} className="space-y-6" noValidate>
       {id && <input type="hidden" name="id" value={id} />}
+      {continuesId && !id && <input type="hidden" name="continuesId" value={continuesId} />}
       {state && !state.ok && <FormAlert tone="error">{state.error}</FormAlert>}
 
       <fieldset className="space-y-2">

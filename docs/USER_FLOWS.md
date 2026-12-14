@@ -67,14 +67,16 @@ The entry page shows the reading status and refreshes itself while reading. Imag
 2. Choose what you did (Studied, Watched, Read, Attended, Practiced, Created, Reviewed, Questioned, Assessed), title, date (default today, not in the future), optional time and duration.
 3. Optionally pick a course and a space, tick topics (grouped by space and course) and Library entries, and upload a file as evidence (saved to the Library first, then linked).
 4. Reflection: what I learned, practiced, what confused me, what's next. For each ticked topic, optionally pick a new understanding level; the change is logged with the entry.
-5. Save → the entry page. It appears at the top of the Journal. (Under each linked topic in H3; in "Open questions" when "what confused me" is filled, in H6.) Topics can't be created from the form yet; add them on the space or course page.
+5. Save → the entry page. It appears at the top of the Journal. (Under each linked topic, and in Journal → Questions when "What confused me" is filled.) Topics can't be created from the form yet; add them on the space or course page.
 
 ## 7. Learning history retrieval (Phase 4)
 
 - **Timeline** (H2 built): `/journal` lists entries newest first, grouped by day, with "Filter entries" (what you did, course, space, topic, date range); the URL keeps the filters. Course pages, space pages and the dashboard show recent entries. A search box comes with H5.
 - **Write a note from an entry** (H4 built): on a journal entry, "Write a note" opens the Library note form with the entry's space or course pre-ticked. Write in Markdown, check it under Preview, save: the note is in the Library, attached to the entry, and you return to the entry. The note's page shows it rendered and lists the entries that used it.
 - **Search** (H5 built): Journal → Search, type one or more words (or their beginnings) and press Search. Results come grouped as journal entries, Library and topics, each with the matching text marked; open one to go to it. "Filter entries" narrows journal entries by type, course, space, topic and dates and keeps the words.
-- **Topic view** (H3 built): Journal → Topics lists every topic; `/journal/topics/[id]` shows its understanding over time, every entry about it (or its subtopics), what confused you, and its Library entries (notes included). Reached from the Topics tab, the History button on a topic outline, an entry's topic list or a topic chip on the timeline. Marking confusions resolved comes with H6.
+- **Resolve a question** (H6 built): Journal → Questions → "Mark resolved" on an entry, optionally write what you found out, Save as resolved. It moves to Resolved; "Reopen" puts it back.
+- **Continue** (H6 built): on an entry (or the dashboard's Continue learning card) press Continue. The form opens with the same links ticked and "Where you left off" above it; save, and the two entries link to each other.
+- **Topic view** (H3 built): Journal → Topics lists every topic; `/journal/topics/[id]` shows its understanding over time, every entry about it (or its subtopics), what confused you, and its Library entries (notes included). Reached from the Topics tab, the History button on a topic outline, an entry's topic list or a topic chip on the timeline. Confusions are resolved from Journal → Questions or the entry page.
 - **Resume:** each activity has "Continue" which opens linked notes/resources and pre-fills a new activity.
 - Example "What was I learning about React three weeks ago?" → filter topic = React, date = that week. In Phase 5 the AI assistant runs the same query and cites the results.
 

@@ -63,7 +63,9 @@ Sessions are HTTP-only, `SameSite=Lax`, `Secure` in production. See the Better A
 | library | `saveResourceAction(prev, formData)` (H4 addition) | as before, plus `activityId?` (new entries only): attach the new entry to that journal entry, checked to be the student's in the same transaction. NOTE `description` is Markdown, ≤ 50,000 characters (others ≤ 5,000) | redirect to `/journal/[activityId]` when given | 4 | Done (H4) |
 | journal | `saveActivityAction(prev, formData)` | `id?`, `type, title, description, date` (YYYY-MM-DD, not in the future in the student's zone), `time?` (HH:MM), `durationMinutes?` (1–1440), `courseId?`, `learningSpaceId?`, `learned, practiced, confusedBy, nextSteps`, repeated `topicId` and `resourceId`, `understanding:<topicId>` (new level, linked topics only), `evidence` (optional file, saved to the Library first) (`modules/journal/schema.ts`) | redirect to `/journal/[id]`; errors echo the typed values | 4 | Done (H1) |
 | journal | `deleteActivityAction(formData)` | `id` | redirect to `/journal` | 4 | Done (H1) |
-| journal | `resolveQuestion` | | | 4 | Planned (H6) |
+| journal | `resolveQuestionAction(prev, formData)` | `id`, `answer?` (≤ 4,000) | stays on the page; only entries with "What confused me" (`modules/journal/questions.ts`) | 4 | Done (H6) |
+| journal | `reopenQuestionAction(formData)` | `id` | stays on the page; clears the answer | 4 | Done (H6) |
+| journal | `saveActivityAction` (H6 addition) | `continuesId?` (new entries only; must be the student's entry) | | 4 | Done (H6) |
 | journal | Search page `GET /journal/search` (a page, not an action) | `q` (≤ 200 characters; up to 8 words used), plus the timeline filters `type, course, space, topic, from, to` | journal entries, Library entries and topics matching every word as a prefix, ranked (`modules/journal/search.ts`, ADR-041) | 4 | Done (H5) |
 | ai | `askAssistant`, `decideAction` | | | 5 | Planned |
 | account | `exportData`, `deleteAccount` | | | 6 | Planned |

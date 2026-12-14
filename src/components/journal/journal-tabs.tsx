@@ -2,10 +2,11 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 // The Journal's views (owner's decision 2: one "Journal" section holds the
-// timeline, topics, questions and search). Questions join in H6.
+// timeline, topics, questions and search).
 const TABS = [
   { key: "timeline", label: "Timeline", href: "/journal" },
   { key: "topics", label: "Topics", href: "/journal/topics" },
+  { key: "questions", label: "Questions", href: "/journal/questions" },
   { key: "search", label: "Search", href: "/journal/search" },
 ] as const;
 

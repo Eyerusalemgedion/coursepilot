@@ -22,6 +22,7 @@ async function checkTargets(tx: Prisma.TransactionClient, userId: string, input:
   const topics = await tx.topic.findMany({ where: { id: { in: input.topicIds }, userId }, select: { id: true, understanding: true } });
   if (topics.length !== input.topicIds.length) throw new TargetNotFound();
   if ((await tx.resource.count({ where: { id: { in: input.resourceIds }, userId } })) !== input.resourceIds.length) throw new TargetNotFound();
+  if (input.continuesId && (await tx.learningActivity.count({ where: { id: input.continuesId, userId } })) !== 1) throw new TargetNotFound();
   return topics;
 }
 
@@ -67,7 +68,7 @@ export async function createActivity(userId: string, input: ActivityInput, now: 
   try {
     return await db.$transaction(async (tx) => {
       const topics = await checkTargets(tx, userId, input);
-      const row = await tx.learningActivity.create({ data: { userId, ...activityData(input) }, select: { id: true } });
+      const row = await tx.learningActivity.create({ data: { userId, ...activityData(input), continuesId: input.continuesId }, select: { id: true } });
       await syncLinks(tx, userId, row.id, input);
       await applyUnderstanding(tx, userId, row.id, topics, input, now);
       return { ok: true as const, id: row.id };
@@ -82,8 +83,11 @@ export async function updateActivity(userId: string, id: string, input: Activity
     return await db.$transaction(async (tx) => {
       const existing = await tx.learningActivity.findFirst({ where: { id, userId }, select: { id: true } });
       if (!existing) return { ok: false as const, reason: "not-found" as const };
-      const topics = await checkTargets(tx, userId, input);
-      await tx.learningActivity.updateMany({ where: { id: existing.id, userId }, data: activityData(input) });
+      // Which entry this one continues is set once, when it is created.
+      const topics = await checkTargets(tx, userId, { ...input, continuesId: null });
+      // Removing "What confused me" removes the question, so its resolution goes too (CHECK in the H6 migration).
+      const question = input.confusedBy ? {} : { questionResolvedAt: null, questionAnswer: null };
+      await tx.learningActivity.updateMany({ where: { id: existing.id, userId }, data: { ...activityData(input), ...question } });
       await syncLinks(tx, userId, existing.id, input);
       await applyUnderstanding(tx, userId, existing.id, topics, input, now);
       return { ok: true as const, id: existing.id };
@@ -125,6 +129,8 @@ export async function getActivity(userId: string, id: string) {
         select: { resource: { select: { id: true, type: true, title: true, domain: true, author: true, file: { select: fileSelect } } } },
       },
       understandingChanges: { where: { userId }, orderBy: { changedAt: "asc" }, select: { id: true, from: true, to: true, topic: { select: { id: true, name: true } } } },
+      continues: { select: { id: true, title: true, userId: true } },
+      continuedBy: { where: { userId }, orderBy: [{ occurredAt: "asc" }, { id: "asc" }], select: { id: true, title: true } },
     },
   });
 }

@@ -120,7 +120,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByRole("link", { name: "Chapter one", exact: true }).click();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Chapter one");
       const topicPath = new URL(page.url()).pathname;
-      for (const path of [entryPath, `${entryPath}/edit`, notePagePath, notePath, `${notePath}/edit`, "/journal", "/journal/topics", topicPath, "/journal/search", "/journal/search?q=chapter", "/journal/search?q=key&type=READ", "/journal?type=READ&from=2026-01-01", filePath, `${filePath}/edit`, "/library", "/inbox", "/inbox?view=all", spacePath, `${spacePath}/edit`, "/learn", inboxItemPath, "/academic/studies", "/academic/courses/history", coursePath, `${coursePath}/edit`, examPath, "/academic", "/academic/deadlines", "/tasks", taskPath, "/tasks/calendar", "/tasks/calendar?view=week", "/dashboard"]) {
+      for (const path of [entryPath, `${entryPath}/edit`, notePagePath, notePath, `${notePath}/edit`, "/journal", "/journal/topics", topicPath, "/journal/search", "/journal/search?q=chapter", "/journal/questions", "/journal/questions?status=resolved", `/journal/new?continue=${entryPath.split("/").pop()}`, "/journal/search?q=key&type=READ", "/journal?type=READ&from=2026-01-01", filePath, `${filePath}/edit`, "/library", "/inbox", "/inbox?view=all", spacePath, `${spacePath}/edit`, "/learn", inboxItemPath, "/academic/studies", "/academic/courses/history", coursePath, `${coursePath}/edit`, examPath, "/academic", "/academic/deadlines", "/tasks", taskPath, "/tasks/calendar", "/tasks/calendar?view=week", "/dashboard"]) {
         await page.goto(path);
         await expectNoViolations(page);
       }
