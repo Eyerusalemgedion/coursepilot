@@ -42,7 +42,7 @@ CoursePilot is a Personal Learning Management System (Next.js 16 App Router, Typ
 - Only services touch Prisma. Server-only files `import "server-only"`.
 - Every private table has `userId`; every query on private data filters by the session user's ID (`where: { id, userId }`). Never trust IDs or user IDs from the client.
 - Validate every action input with Zod on the server. Return `{ ok, data | error, fieldErrors }`, never fake success.
-- AI-created content carries `origin = AI`; AI changes go through `AIAction` proposals and user approval.
+- AI-created content carries `origin = AI`; AI changes go through `SuggestedAction` proposals (`src/modules/suggestions`, ADR-044) and user approval; only link additions may auto-run, with Undo.
 - No hardcoded mock data standing in for real features; use honest empty states or "Coming soon" pages.
 
 ## Development rules

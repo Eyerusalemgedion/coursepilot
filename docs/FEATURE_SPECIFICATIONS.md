@@ -82,7 +82,7 @@ Plan: `AI_FOUNDATION.md`.
 - **Summaries (A2 built):** "Summarize with AI" on a Library note or an uploaded file whose text was read. Every key point quotes the text; points whose quote isn't in the text are dropped and counted, and if none is left nothing is saved. Links, videos, books, images, scans, files still being read and texts under 200 characters are never sent and say why. The summary is labelled AI with model and date, says "first part only" for files cut at 20,000 characters and "out of date" after the text changes, and can be regenerated or deleted. It never changes understanding.
 - **Topic suggestions:** stored as `origin=AI` unconfirmed until accepted.
 - **Assistant:** retrieval over user's own records; each answer includes citations.
-- **Actions:** `AIAction` proposals; approve/reject UI; executed through normal services; full audit log.
+- **Suggestions and autonomy (A3 built):** one Suggestions page (nav item with the number waiting) lists everything proposed, from Inbox rules and AI. Each can be accepted, changed first (a topic's name; an Inbox suggestion's whole form) or dismissed, one by one or selected together (Inbox ones are never batch-accepted). Accepting runs the normal services. AI can only propose adding a topic or a link. With "Auto for low-risk" and AI on, only link additions happen on their own; they are listed under "Done by AI" for 30 days with Undo, which removes just that link. Every row stays as a record of what was proposed and decided.
 - **Acceptance:** an AI action cannot modify data before approval (tested); AI cannot create AssessmentResult (tested).
 
 ## Phase 6 — Release (outline)

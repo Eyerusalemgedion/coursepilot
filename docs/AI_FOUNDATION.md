@@ -111,3 +111,12 @@ API key: the owner will confirm separately before live API testing. Development 
 - **Library entry page:** an "AI summary" card when AI is set up on the server: "AI is off" with a link to Settings; "Summarize with AI"; the summary with the AI badge, model and date, each key point with the quote it rests on, how many points were dropped, "first part only" for long files, "out of date" when the text changed; Regenerate and Delete summary. Entries without text say why and send nothing.
 - **Settings:** "Your AI use" names these requests "Library summary".
 - **Not yet:** summaries of photos and scans (needs reading images, deferred until after A6, §7.7).
+
+## 10. What A3 built (2026-12-14)
+
+- **Where the code is:** `src/modules/suggestions/` (schema = the allow-list of AI kinds, service = propose / accept / batch / dismiss / undo / list, actions, page parts) and `src/app/(app)/suggestions/page.tsx`. Decision record: ADR-044.
+- **Data:** migration `suggestions_generalised`: new kinds `CREATE_TOPIC`, `LINK_RESOURCE_TOPIC`, `LINK_ACTIVITY_TOPIC`; source columns `resourceId` / `learningSpaceId` / `courseId`; `riskLevel`, `autoRun`, `executedAt`, `undoneAt`, `error`; statuses `FAILED`, `UNDONE`; CHECKs that only links are `LOW` risk and only `LOW` risk can run automatically. No `AIAction` table.
+- **Services reused:** `addTopic` (now takes `origin`), `linkResource` / `addLink` (now say which link they made), and new `addActivityTopic` / `removeActivityTopic` in the journal service.
+- **Suggestions page** (`/suggestions`, nav item with the number waiting): Waiting for you (Inbox and AI suggestions; AI ones carry the AI badge, the reason and the quote), Accept selected / Dismiss selected, Done by AI with Undo, Couldn't be done, Recently decided.
+- **Autonomy:** as decided in §7.4; *Ask each time* behaves like *Suggest only* until the assistant (A5) can show proposals in its replies.
+- **Not yet:** nothing produces AI suggestions until A4 ("Suggest topics"); the page shows Inbox suggestions until then.

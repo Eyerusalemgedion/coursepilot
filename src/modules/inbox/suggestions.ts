@@ -8,6 +8,7 @@ import { createAssignment } from "@/modules/assignments/service";
 import { taskSchema } from "@/modules/tasks/schema";
 import { createTask } from "@/modules/tasks/service";
 import { db } from "@/server/db";
+import { INBOX_KINDS } from "@/lib/inbox/suggest";
 
 // Accepting or dismissing a suggested action (ADR-025). Accepting goes through
 // the same schemas and services as the normal forms, so validation and
@@ -33,7 +34,8 @@ export type AcceptResult =
 const flat = (e: z.ZodError) => z.flattenError(e).fieldErrors as FieldErrors;
 
 export async function acceptSuggestion(userId: string, input: AcceptInput, timeZone: string, now = new Date()): Promise<AcceptResult> {
-  const suggestion = await db.suggestedAction.findFirst({ where: { id: input.id, userId, status: "PROPOSED" }, select: { id: true } });
+  // Only the Inbox kinds are accepted here; topic and link suggestions go through src/modules/suggestions.
+  const suggestion = await db.suggestedAction.findFirst({ where: { id: input.id, userId, status: "PROPOSED", kind: { in: [...INBOX_KINDS] } }, select: { id: true } });
   if (!suggestion) return { ok: false, error: "That suggestion was not found or was already handled." };
   const when = `${input.date}T${input.time}`;
 

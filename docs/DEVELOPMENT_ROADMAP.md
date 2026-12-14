@@ -66,7 +66,7 @@ Collects announcements from sources the student authorizes (Telegram, email, Moo
 | I1 | Inbox data model + `/inbox` UI + "Paste an announcement" + rules extractor + matching with reasons + Needs review | I0 | ✅ `/inbox` (For me / Needs review / All / Saved, search and filters), detail page with original + stated/guessed facts + reasons, corrections (relevance, category, course links), save, read/unread, duplicate check, dashboard card |
 | I2 | Ingestion foundation: one `ingestMessage` for every source, idempotent by source message ID, same-text merging; `Job` table + worker (ADR-021) | I1 | 🟡 ingest done; `Job` table deferred until file downloads or scheduled syncs need it (ADR-024) |
 | I3 | Telegram forward-to-bot (account linking, webhook/polling, original links, attachments ≤ 20 MB) | I2, storage (3.5) | ✅ linking with one-time code, webhook with secret check, dev polling script, original links, file names recorded (files not downloaded until storage exists). Setup: `TELEGRAM_SETUP.md` |
-| I4 | Suggestions via `AIAction` + approval UI, deadline-change diffs, save attachments to Library | I3, 5.5, 3.4 | 🟡 suggestions done: `SuggestedAction` table (ADR-025), rules propose an assignment, exam or to-do from a dated announcement; the student edits and confirms each one. Saving an announcement's file to the Library is done (L5). Not yet: deadline-change diffs (needs I5) |
+| I4 | Suggestions via `SuggestedAction` (ADR-044) + approval UI, deadline-change diffs, save attachments to Library | I3, 5.5, 3.4 | 🟡 suggestions done: `SuggestedAction` table (ADR-025), rules propose an assignment, exam or to-do from a dated announcement; the student edits and confirms each one. Saving an announcement's file to the Library is done (L5). Not yet: deadline-change diffs (needs I5) |
 | I5 | AI extraction and summaries (stated vs inferred, quotes), duplicate/conflict hints | I4, 5.1 | ⬜ |
 | I6 | Email forwarding address, Moodle calendar `.ics` URL, RSS/iCal web feeds | I2 | 🟡 Moodle calendar link (any iCal link works) done: added in Settings, stored encrypted, checked on add, with "Check now", and again when the Inbox is opened if older than 6 hours (ADR-026). Not yet: email forwarding (needs an inbound email provider), RSS feeds, background sync without opening the app (needs the job runner, ADR-021) |
 | I7 | Telegram automatic collection where an admin adds the bot | I3, deployment | ⬜ |
@@ -127,7 +127,7 @@ Plan and open questions: [`LEARNING_HISTORY.md`](LEARNING_HISTORY.md) (approved 
 | 4.8 | Skills, projects, evidence (minimal) | ⬜ deferred until after Phase 5 (owner, 2026-12-13); evidence on entries comes with H1 as linked Library resources |
 
 ## Phase 5 — AI Foundation
-Plan and open questions: [`AI_FOUNDATION.md`](AI_FOUNDATION.md) (approved 2026-12-14 with the owner's decisions in §7: Sonnet 5.5 default, AI off by default, one PR at a time; increments A1–A6 map to the items below: A1 = 5.1, A2 = 5.2, A3 = 5.5 + 5.6, A4 = 5.3, A5 = 5.4, A6 = 5.7). A1 and A2 built 2026-12-14.
+Plan and open questions: [`AI_FOUNDATION.md`](AI_FOUNDATION.md) (approved 2026-12-14 with the owner's decisions in §7: Sonnet 5.5 default, AI off by default, one PR at a time; increments A1–A6 map to the items below: A1 = 5.1, A2 = 5.2, A3 = 5.5 + 5.6, A4 = 5.3, A5 = 5.4, A6 = 5.7). A1, A2 and A3 built 2026-12-14.
 
 | # | Item | Status |
 |---|---|---|
@@ -135,8 +135,8 @@ Plan and open questions: [`AI_FOUNDATION.md`](AI_FOUNDATION.md) (approved 2026-1
 | 5.2 | Resource summaries (honest about inaccessible content) | ✅ A2: "Summarize with AI" on notes and read files; every key point's quote checked against the text, unmatched points dropped, nothing saved if none match; links/images/scans say why they can't be summarized; stored apart in `ResourceSummary`, labelled AI, marked out of date when the text changes (ADR-043) |
 | 5.3 | Topic suggestions (unconfirmed until accepted) | ⬜ |
 | 5.4 | Study assistant with retrieval + citations | ⬜ |
-| 5.5 | `AIAction` proposals + approval UI + executor | ⬜ |
-| 5.6 | Autonomy setting enforced | ⬜ |
+| 5.5 | `AIAction` proposals + approval UI + executor | ✅ A3: proposals are `SuggestedAction` rows (no `AIAction` table); one Suggestions page for Inbox and AI suggestions with accept, edit, dismiss and batch; the executor runs only add-only kinds through the normal services (ADR-044) |
+| 5.6 | Autonomy setting enforced | ✅ A3: only link additions may run without asking ("Auto for low-risk", AI on), listed under "Done by AI" with Undo; everything else waits; enforced in the service and by database checks (ADR-044) |
 | 5.7 | Dashboard AI recommendations | ⬜ |
 
 ## Phase 6 — Testing and Release

@@ -116,7 +116,7 @@ flowchart TB
   AIS --> Prov["Provider adapter<br/>(e.g. Anthropic, OpenAI)"]
   AIS --> Ret["Retrieval<br/>(Postgres full-text first, pgvector later)"]
   AIS --> Log["AIConversation / AIMessage logging"]
-  Feature --> Act["AIAction proposals"]
+  Feature --> Act["SuggestedAction proposals"]
   Act -->|user approves| Exec["Action executor<br/>(calls normal module services)"]
 ```
 
@@ -124,7 +124,7 @@ Built in A1 (ADR-042): `src/server/ai/` holds the provider-independent types, th
 
 Rules:
 - Features depend on an `AIService` interface, not a vendor SDK. Swapping providers is a config change.
-- **Agent actions are proposals.** The AI writes `AIAction` rows with status `PROPOSED`. Nothing changes until the user approves; then the executor calls the same services a human would use, so ownership checks still apply.
+- **Agent actions are proposals.** The AI writes `SuggestedAction` rows with status `PROPOSED` through `proposeSuggestions` (A3, ADR-044; only add-only kinds exist). Nothing changes until the user approves; then the executor calls the same services a human would use, so ownership checks still apply.
 - AI-generated content is stored with `origin = AI` (or `suggested` flags) so the UI can label it.
 - Answers cite records: retrieval returns record IDs and the UI links to them.
 - The AI is told when content was not accessible (e.g. no transcript) and must say so.

@@ -102,6 +102,31 @@ export async function updateActivity(userId: string, id: string, input: Activity
  * and so do topic levels set from it: their log rows keep the change, without
  * the link to the entry.
  */
+/**
+ * Adds one topic to an entry, without changing anything else (used by an
+ * accepted suggestion, ADR-044). Both must be the user's. `created` is false
+ * when the entry already had the topic.
+ */
+export async function addActivityTopic(userId: string, activityId: string, topicId: string) {
+  return db.$transaction(async (tx) => {
+    const [activity, topic] = await Promise.all([
+      tx.learningActivity.count({ where: { id: activityId, userId } }),
+      tx.topic.count({ where: { id: topicId, userId } }),
+    ]);
+    if (activity !== 1 || topic !== 1) return null;
+    const existing = await tx.activityTopic.findFirst({ where: { activityId, topicId, userId }, select: { id: true } });
+    if (existing) return { id: existing.id, created: false };
+    const link = await tx.activityTopic.create({ data: { userId, activityId, topicId }, select: { id: true } });
+    return { id: link.id, created: true };
+  });
+}
+
+/** Removes one entry–topic link (Undo of an AI link). False if it isn't the user's or is already gone. */
+export async function removeActivityTopic(userId: string, linkId: string) {
+  const { count } = await db.activityTopic.deleteMany({ where: { id: linkId, userId } });
+  return count === 1;
+}
+
 export async function deleteActivity(userId: string, id: string) {
   const { count } = await db.learningActivity.deleteMany({ where: { id, userId } });
   return count === 1;

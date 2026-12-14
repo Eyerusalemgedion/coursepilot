@@ -1,6 +1,6 @@
 import "server-only";
 import { Prisma } from "@/generated/prisma/client";
-import type { Understanding } from "@/generated/prisma/client";
+import type { Origin, Understanding } from "@/generated/prisma/client";
 import { db } from "@/server/db";
 import type { TopicInput } from "./schema";
 
@@ -74,7 +74,8 @@ async function siblingNameTaken(tx: Prisma.TransactionClient, userId: string, sc
   return clash !== null;
 }
 
-export async function addTopic(userId: string, requested: TopicScope, input: TopicInput): Promise<TopicWriteResult> {
+/** `origin: "AI"` only from an accepted AI suggestion (ADR-044); the topic then shows the AI badge. */
+export async function addTopic(userId: string, requested: TopicScope, input: TopicInput, opts: { origin?: Origin } = {}): Promise<TopicWriteResult> {
   try {
     return await db.$transaction(async (tx) => {
       const scope = await ownScope(tx, userId, requested);
@@ -86,7 +87,7 @@ export async function addTopic(userId: string, requested: TopicScope, input: Top
       }
       if (await siblingNameTaken(tx, userId, scope, input.parentId, input.name)) return { ok: false as const, reason: "duplicate-name" as const };
       const owner = scope.kind === "space" ? { learningSpaceId: scope.id } : { courseId: scope.id };
-      const topic = await tx.topic.create({ data: { userId, ...owner, parentId: input.parentId, name: input.name }, select: { id: true, understanding: true, understandingUpdatedAt: true } });
+      const topic = await tx.topic.create({ data: { userId, ...owner, parentId: input.parentId, name: input.name, origin: opts.origin ?? "USER" }, select: { id: true, understanding: true, understandingUpdatedAt: true } });
       await tx.topicUnderstandingChange.create({ data: { userId, topicId: topic.id, from: null, to: topic.understanding, changedAt: topic.understandingUpdatedAt } });
       if (scope.kind === "space") await tx.learningSpace.update({ where: { id: scope.id }, data: { updatedAt: new Date() } });
       return { ok: true as const, id: topic.id, scope };
