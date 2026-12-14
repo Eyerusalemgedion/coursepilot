@@ -20,7 +20,7 @@ type Props = {
   usage: { today: number; monthRequests: number; monthCost: string; monthTokens: number; recent: AIUsageRow[] };
 };
 
-const FEATURE_LABELS: Record<string, string> = { CONNECTION_CHECK: "Check AI" };
+const FEATURE_LABELS: Record<string, string> = { CONNECTION_CHECK: "Check AI", RESOURCE_SUMMARY: "Library summary" };
 const STATUS_LABELS: Record<string, string> = {
   PENDING: "Running",
   SUCCEEDED: "Answered",

@@ -39,7 +39,7 @@ export const DATA_WE_COLLECT: DataEntry[] = [
     what: "AI use, if you turn AI on",
     why: "To keep AI within its daily and monthly limits and show you what it cost.",
     detail:
-      "For each AI request: when, which feature, which model answered, how many tokens it used, its estimated cost, and whether it worked. Not the text that was sent or the answer. Also the date you turned AI on.",
+      "For each AI request: when, which feature, which model answered, how many tokens it used, its estimated cost, and whether it worked. Not the text that was sent or the answer. Also the date you turned AI on, and the AI summaries you ask for, kept with their Library entry, labelled AI, and deleted with it or whenever you choose.",
   },
 ];
 

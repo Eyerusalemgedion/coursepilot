@@ -11,7 +11,7 @@ import { buttonStyles } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/card";
 import { Markdown } from "@/components/markdown";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
-import { formatDateOnly } from "@/lib/dates";
+import { formatDateOnly, formatDateTime } from "@/lib/dates";
 import { isImageType } from "@/lib/file-types";
 import { shownTextStatus, TEXT_STATUS_LABELS, textStatusHint } from "@/lib/resources";
 import { cn } from "@/lib/utils";
@@ -22,6 +22,11 @@ import { getResource, listLinkTargets } from "@/modules/library/service";
 import { getProfile } from "@/modules/profile/service";
 import { allTargetGroups } from "@/modules/library/targets";
 import { requireUser } from "@/server/session";
+import { getAIStatus } from "@/modules/ai/service";
+import { summarySource, UNAVAILABLE_MESSAGES } from "@/modules/summaries/schema";
+import { getSummary } from "@/modules/summaries/service";
+import { SummaryCard } from "@/modules/summaries/summary-card";
+
 
 export async function generateMetadata({ params }: PageProps<"/library/[resourceId]">): Promise<Metadata> {
   const user = await requireUser();
@@ -32,12 +37,20 @@ export async function generateMetadata({ params }: PageProps<"/library/[resource
 export default async function ResourcePage({ params }: PageProps<"/library/[resourceId]">) {
   const user = await requireUser();
   const resourceId = (await params).resourceId;
-  const [r, targets, entries, profile] = await Promise.all([getResource(user.id, resourceId), listLinkTargets(user.id), entriesUsingResource(user.id, resourceId), getProfile(user.id)]);
+  const [r, targets, entries, profile, ai, summary] = await Promise.all([
+    getResource(user.id, resourceId),
+    listLinkTargets(user.id),
+    entriesUsingResource(user.id, resourceId),
+    getProfile(user.id),
+    getAIStatus(user.id),
+    getSummary(user.id, resourceId),
+  ]);
   if (!r) notFound();
   const linkedValues = new Set(r.links.map((l) => (l.learningSpaceId ? `space:${l.learningSpaceId}` : l.courseId ? `course:${l.courseId}` : `topic:${l.topicId}`)));
   const groups = allTargetGroups(targets, linkedValues);
   const isImage = !!r.file && isImageType(r.file.mimeType);
   const textStatus = r.textStatus ? shownTextStatus(r.textStatus, r.textUpdatedAt) : null;
+  const source = summarySource({ ...r, isImage });
   const deleteMessage = r.file
     ? `Delete "${r.title}" and its file from your Library? This can't be undone. Your spaces, courses and topics stay.`
     : `Delete "${r.title}" from your Library? Its links are removed too; your spaces, courses and topics stay.`;
@@ -127,6 +140,15 @@ export default async function ResourcePage({ params }: PageProps<"/library/[reso
         <Card title={r.type === "NOTE" ? "Note" : "Description"}>
           {r.type === "NOTE" ? <Markdown>{r.description}</Markdown> : <p className="whitespace-pre-line text-sm">{r.description}</p>}
         </Card>
+      )}
+
+      {ai.configured && (
+        <SummaryCard
+          resourceId={r.id}
+          aiEnabled={ai.enabled}
+          unavailable={source.ok ? null : UNAVAILABLE_MESSAGES[source.why]}
+          summary={summary ? { ...summary, createdAt: formatDateTime(summary.createdAt, profile.timezone) } : null}
+        />
       )}
 
       <Card title="Linked to" description="Spaces, courses and topics this entry belongs to. It exists once in your Library; links never copy it.">

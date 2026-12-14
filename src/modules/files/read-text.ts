@@ -2,12 +2,13 @@ import "server-only";
 import mammoth from "mammoth";
 import { extractText, getDocumentProxy } from "unpdf";
 import { DOCX } from "@/lib/file-types";
+import { MAX_TEXT_CHARS } from "@/lib/text-limits";
 
 // Reads the text inside PDFs, Word, plain text and Markdown files with ordinary
 // parsers, no AI (O8c, L5).
 // Scanned PDFs and photos have no text layer, so they need AI (I5) later.
 
-export const MAX_TEXT_CHARS = 20_000;
+export { MAX_TEXT_CHARS };
 const MAX_PDF_PAGES = 30;
 // A Word file is a ZIP; refuse ones that would unpack to more than this ("zip bomb").
 const MAX_UNZIPPED_BYTES = 50 * 1024 * 1024;

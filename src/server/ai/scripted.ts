@@ -9,6 +9,29 @@ export type ScriptStep = Partial<AIReply> | Error | ((input: AIRequestInput) => 
 
 export const SCRIPTED_MODEL_NOTE = "Scripted test reply: nothing was sent to an AI provider.";
 
+/**
+ * The default reply when no script is given (development, end-to-end tests).
+ * For a summary request it returns valid JSON whose quotes really are in the
+ * material, so the whole path (structured reply, quote check, saving) runs;
+ * the text says plainly that it is scripted.
+ */
+export function defaultScriptedText(input: AIRequestInput): string {
+  const props = (input.jsonSchema?.properties ?? {}) as Record<string, unknown>;
+  if ("keyPoints" in props) {
+    const material = /<material>\n(?:Title: [^\n]*\n\n)?([\s\S]*)\n<\/material>/.exec(input.messages.at(-1)?.content ?? "")?.[1] ?? "";
+    const sentences = material
+      .split(/(?<=[.!?\u1362])\s+|\n+/)
+      .map((t) => t.trim())
+      .filter((t) => t.length >= 20 && t.length <= 200)
+      .slice(0, 3);
+    return JSON.stringify({
+      summary: `${SCRIPTED_MODEL_NOTE} This stands in for an AI summary of the material.`,
+      keyPoints: sentences.map((quote, i) => ({ point: `Scripted point ${i + 1}, taken from the text.`, quote })),
+    });
+  }
+  return SCRIPTED_MODEL_NOTE;
+}
+
 export function createScriptedProvider(script: ScriptStep[] = []) {
   const queue = [...script];
   const received: { model: string; input: AIRequestInput }[] = [];
@@ -21,7 +44,7 @@ export function createScriptedProvider(script: ScriptStep[] = []) {
       const next = queue.shift();
       const step = typeof next === "function" ? next(input) : next;
       if (step instanceof Error) throw step;
-      const text = step?.text ?? SCRIPTED_MODEL_NOTE;
+      const text = step?.text ?? defaultScriptedText(input);
       return {
         text,
         stopReason: step?.stopReason ?? "done",

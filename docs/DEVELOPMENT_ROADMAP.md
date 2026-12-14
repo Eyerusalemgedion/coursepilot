@@ -2,7 +2,7 @@
 
 Status legend: ✅ Done · 🟡 In progress · ⬜ Planned. Update this file in the same commit as the work.
 
-_Last updated: 2026-12-14 (Phase 5 A1 built: AI service, limits, usage log, Settings switch)_
+_Last updated: 2026-12-14 (Phase 5 A2 built: Library summaries with checked quotes)_
 
 ## Phase overview
 
@@ -127,12 +127,12 @@ Plan and open questions: [`LEARNING_HISTORY.md`](LEARNING_HISTORY.md) (approved 
 | 4.8 | Skills, projects, evidence (minimal) | ⬜ deferred until after Phase 5 (owner, 2026-12-13); evidence on entries comes with H1 as linked Library resources |
 
 ## Phase 5 — AI Foundation
-Plan and open questions: [`AI_FOUNDATION.md`](AI_FOUNDATION.md) (approved 2026-12-14 with the owner's decisions in §7: Sonnet 5.5 default, AI off by default, one PR at a time; increments A1–A6 map to the items below: A1 = 5.1, A2 = 5.2, A3 = 5.5 + 5.6, A4 = 5.3, A5 = 5.4, A6 = 5.7). A1 built 2026-12-14.
+Plan and open questions: [`AI_FOUNDATION.md`](AI_FOUNDATION.md) (approved 2026-12-14 with the owner's decisions in §7: Sonnet 5.5 default, AI off by default, one PR at a time; increments A1–A6 map to the items below: A1 = 5.1, A2 = 5.2, A3 = 5.5 + 5.6, A4 = 5.3, A5 = 5.4, A6 = 5.7). A1 and A2 built 2026-12-14.
 
 | # | Item | Status |
 |---|---|---|
 | 5.1 | Provider-independent `AIService` + config + usage logging | ✅ A1: `runAI` with Anthropic and scripted adapters, off by default per student, daily limit + monthly budget checked before sending, `AIRequest` usage log (no content), Settings switch with disclosure, "Check AI" and "Your AI use" (ADR-042) |
-| 5.2 | Resource summaries (honest about inaccessible content) | ⬜ |
+| 5.2 | Resource summaries (honest about inaccessible content) | ✅ A2: "Summarize with AI" on notes and read files; every key point's quote checked against the text, unmatched points dropped, nothing saved if none match; links/images/scans say why they can't be summarized; stored apart in `ResourceSummary`, labelled AI, marked out of date when the text changes (ADR-043) |
 | 5.3 | Topic suggestions (unconfirmed until accepted) | ⬜ |
 | 5.4 | Study assistant with retrieval + citations | ⬜ |
 | 5.5 | `AIAction` proposals + approval UI + executor | ⬜ |

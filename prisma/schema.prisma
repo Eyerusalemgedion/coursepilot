@@ -70,6 +70,7 @@ model User {
   activityResources    ActivityResource[]
   understandingChanges TopicUnderstandingChange[]
   aiRequests           AIRequest[]
+  resourceSummaries    ResourceSummary[]
 
   @@map("user")
 }
@@ -1234,6 +1235,7 @@ model Resource {
 
   links         ResourceLink[]
   activityLinks ActivityResource[]
+  summary       ResourceSummary?
 
   @@index([userId, type])
   @@index([userId, updatedAt])
@@ -1395,6 +1397,8 @@ model TopicUnderstandingChange {
 enum AIFeature {
   // "Check AI" in Settings: a tiny request that proves the setup works.
   CONNECTION_CHECK
+  // "Summarize with AI" on a Library entry (A2, ADR-043).
+  RESOURCE_SUMMARY
 }
 
 enum AIRequestStatus {
@@ -1433,4 +1437,31 @@ model AIRequest {
   @@index([userId, createdAt])
   @@index([createdAt])
   @@map("ai_request")
+}
+
+// An AI summary of one Library entry's text (A2, ADR-043). Everything in this
+// table was written by AI and is always shown labelled as AI; the student's
+// own records never change because of it. Made only on request, from text
+// CoursePilot already has (a note, or text read from an uploaded file).
+model ResourceSummary {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resourceId    String   @unique
+  resource      Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  summary       String
+  // [{ point, quote }]. Every quote was found in the source text by the
+  // server before saving; points whose quote wasn't found are dropped.
+  keyPoints     Json
+  droppedPoints Int      @default(0)
+  // SHA-256 of the exact text summarized, to tell when the text changed since.
+  sourceHash    String
+  // True when the text was cut (files are read up to 20,000 characters).
+  partial       Boolean  @default(false)
+  // The model that wrote it.
+  model         String
+  createdAt     DateTime @default(now())
+
+  @@index([userId])
+  @@map("resource_summary")
 }
