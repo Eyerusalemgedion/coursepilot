@@ -19,6 +19,12 @@ function refresh() {
   revalidatePath("/", "layout");
 }
 
+/** Pages a decision may return to: the Suggestions page, or the page that shows it in context (A4). */
+function returnTo(formData: FormData): string {
+  const v = formText(formData, "returnTo");
+  return /^\/(learn|academic\/courses|library)\/[A-Za-z0-9]{1,64}$/.test(v) ? v : "/suggestions";
+}
+
 /** Accept or dismiss one AI suggestion from its card. */
 export async function decideSuggestionAction(_prev: SuggestionActionState, formData: FormData): Promise<NonNullable<SuggestionActionState>> {
   const user = await requireUser();
@@ -33,7 +39,8 @@ export async function decideSuggestionAction(_prev: SuggestionActionState, formD
     refresh();
     if (n !== 1) return fail(ACCEPT_FAILURE_MESSAGES["not-found"]);
     // The card leaves the list, so the result is shown at the top of the page.
-    redirect("/suggestions?done=dismissed");
+    const back = returnTo(formData);
+    redirect(back === "/suggestions" ? "/suggestions?done=dismissed" : back);
   }
 
   const parsed = AcceptEditSchema.safeParse({ id: formText(formData, "id"), name: typeof rawName === "string" ? rawName : undefined });
@@ -51,7 +58,8 @@ export async function decideSuggestionAction(_prev: SuggestionActionState, formD
   }
   refresh();
   if (!r.ok) return { ...fail(ACCEPT_FAILURE_MESSAGES[r.reason], r.reason === "duplicate-name" ? { name: [ACCEPT_FAILURE_MESSAGES[r.reason]] } : undefined), values };
-  redirect("/suggestions?done=accepted");
+  const back = returnTo(formData);
+  redirect(back === "/suggestions" ? "/suggestions?done=accepted" : back);
 }
 
 /**

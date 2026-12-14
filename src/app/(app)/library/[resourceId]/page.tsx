@@ -26,6 +26,8 @@ import { getAIStatus } from "@/modules/ai/service";
 import { summarySource, UNAVAILABLE_MESSAGES } from "@/modules/summaries/schema";
 import { getSummary } from "@/modules/summaries/service";
 import { SummaryCard } from "@/modules/summaries/summary-card";
+import { listSuggestionsFor } from "@/modules/suggestions/service";
+import { AISuggestionsCard } from "@/modules/topic-suggestions/ai-suggestions-card";
 
 
 export async function generateMetadata({ params }: PageProps<"/library/[resourceId]">): Promise<Metadata> {
@@ -37,13 +39,14 @@ export async function generateMetadata({ params }: PageProps<"/library/[resource
 export default async function ResourcePage({ params }: PageProps<"/library/[resourceId]">) {
   const user = await requireUser();
   const resourceId = (await params).resourceId;
-  const [r, targets, entries, profile, ai, summary] = await Promise.all([
+  const [r, targets, entries, profile, ai, summary, suggestions] = await Promise.all([
     getResource(user.id, resourceId),
     listLinkTargets(user.id),
     entriesUsingResource(user.id, resourceId),
     getProfile(user.id),
     getAIStatus(user.id),
     getSummary(user.id, resourceId),
+    listSuggestionsFor(user.id, { resourceId }),
   ]);
   if (!r) notFound();
   const linkedValues = new Set(r.links.map((l) => (l.learningSpaceId ? `space:${l.learningSpaceId}` : l.courseId ? `course:${l.courseId}` : `topic:${l.topicId}`)));
@@ -150,6 +153,8 @@ export default async function ResourcePage({ params }: PageProps<"/library/[reso
           summary={summary ? { ...summary, createdAt: formatDateTime(summary.createdAt, profile.timezone) } : null}
         />
       )}
+
+      {ai.configured && <AISuggestionsCard mode="matches" resourceId={r.id} aiEnabled={ai.enabled} returnTo={`/library/${r.id}`} suggestions={suggestions} />}
 
       <Card title="Linked to" description="Spaces, courses and topics this entry belongs to. It exists once in your Library; links never copy it.">
         {r.links.length > 0 ? (

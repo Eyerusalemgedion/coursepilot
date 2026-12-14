@@ -1439,6 +1439,9 @@ enum AIFeature {
   CONNECTION_CHECK
   // "Summarize with AI" on a Library entry (A2, ADR-043).
   RESOURCE_SUMMARY
+  // A4: "Suggest topics" on a space or course, and "Find matching topics" on a Library item.
+  TOPIC_SUGGESTION
+  TOPIC_MATCH
 }
 
 enum AIRequestStatus {

@@ -23,6 +23,9 @@ import { listResourcesFor } from "@/modules/library/service";
 import { JournalCard } from "@/modules/journal/journal-card";
 import { recentActivities } from "@/modules/journal/service";
 import { getProfile } from "@/modules/profile/service";
+import { getAIStatus } from "@/modules/ai/service";
+import { listSuggestionsFor } from "@/modules/suggestions/service";
+import { AISuggestionsCard } from "@/modules/topic-suggestions/ai-suggestions-card";
 import { requireUser } from "@/server/session";
 
 export async function generateMetadata({ params }: PageProps<"/learn/[spaceId]">): Promise<Metadata> {
@@ -49,7 +52,7 @@ function StatusButton({ id, status, label, icon }: { id: string; status: "OPEN" 
 export default async function SpacePage({ params }: PageProps<"/learn/[spaceId]">) {
   const user = await requireUser();
   const spaceId = (await params).spaceId;
-  const [space, topics, linked, courses, resources, activities, profile] = await Promise.all([
+  const [space, topics, linked, courses, resources, activities, profile, ai, suggestions] = await Promise.all([
     getSpace(user.id, spaceId),
     listTopics(user.id, { kind: "space", id: spaceId }),
     listSpaceCourses(user.id, spaceId),
@@ -57,6 +60,8 @@ export default async function SpacePage({ params }: PageProps<"/learn/[spaceId]"
     listResourcesFor(user.id, { kind: "space", id: spaceId }),
     recentActivities(user.id, { space: spaceId }),
     getProfile(user.id),
+    getAIStatus(user.id),
+    listSuggestionsFor(user.id, { learningSpaceId: spaceId }),
   ]);
   if (!space) notFound();
   const allTopics = topics.flatMap((t) => [t, ...t.children]);
@@ -180,6 +185,10 @@ export default async function SpacePage({ params }: PageProps<"/learn/[spaceId]"
         description="Your outline for this space. Set how well you understand each topic; CoursePilot never changes it for you."
         emptyMessage='No topics yet. Add the main things to learn, like "HTML", "CSS" and "JavaScript", then subtopics under them.'
       />
+
+      {ai.configured && (
+        <AISuggestionsCard mode="topics" scope={{ kind: "space", id: space.id }} aiEnabled={ai.enabled} returnTo={`/learn/${space.id}`} suggestions={suggestions} />
+      )}
 
       <Card title="Linked courses" description="Courses this space relates to. Linking changes nothing in either; it lets you move between them.">
         {linked.length > 0 && (

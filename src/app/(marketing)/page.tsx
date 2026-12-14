@@ -12,8 +12,8 @@ const PILLARS = [
 ] as const;
 
 const AI_POINTS = [
-  ["What it does today", "AI is off until you turn it on in Settings, and then only runs when you press an AI button. It uses Anthropic's Claude, which doesn't train on what CoursePilot sends. The Inbox still sorts announcements with plain rules and always shows why."],
-  ["What's planned", "Summaries of your Library items that quote the text they used, topic suggestions you accept or dismiss, and an assistant that answers questions from your own records with links to them."],
+  ["What it does today", "AI is off until you turn it on in Settings, and then only runs when you press an AI button. It uses Anthropic's Claude, which doesn't train on what CoursePilot sends. It summarizes Library items with quotes from their text, and suggests topics and topic links that you accept or dismiss. The Inbox still sorts announcements with plain rules and always shows why."],
+  ["What's planned", "An assistant that answers questions from your own records, with links to them."],
   ["Rules it will follow", "It proposes and you approve. Anything it writes is labelled. It never invents grades, deadlines or courses, and it says so when it couldn't read something."],
 ] as const;
 

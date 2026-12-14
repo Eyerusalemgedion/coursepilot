@@ -11,19 +11,37 @@ export const SCRIPTED_MODEL_NOTE = "Scripted test reply: nothing was sent to an 
 
 /**
  * The default reply when no script is given (development, end-to-end tests).
- * For a summary request it returns valid JSON whose quotes really are in the
+ * For a summary, topic or topic-match request it returns valid JSON whose quotes really are in the
  * material, so the whole path (structured reply, quote check, saving) runs;
  * the text says plainly that it is scripted.
  */
 export function defaultScriptedText(input: AIRequestInput): string {
   const props = (input.jsonSchema?.properties ?? {}) as Record<string, unknown>;
-  if ("keyPoints" in props) {
-    const material = /<material>\n(?:Title: [^\n]*\n\n)?([\s\S]*)\n<\/material>/.exec(input.messages.at(-1)?.content ?? "")?.[1] ?? "";
-    const sentences = material
+  const content = input.messages.at(-1)?.content ?? "";
+  const sentencesOf = (material: string) =>
+    material
       .split(/(?<=[.!?\u1362])\s+|\n+/)
       .map((t) => t.trim())
-      .filter((t) => t.length >= 20 && t.length <= 200)
-      .slice(0, 3);
+      .filter((t) => t.length >= 20 && t.length <= 200);
+  // A4 "Suggest topics": one topic per material block, named after its first sentence, quoting it.
+  if ("topics" in props) {
+    const blocks = [...content.matchAll(/<material id="([^"]+)">\n(?:Title: [^\n]*\n\n)?([\s\S]*?)\n<\/material>/g)];
+    const topics = blocks.slice(0, 3).flatMap(([, id, text]) => {
+      const quote = sentencesOf(text)[0];
+      return quote ? [{ name: `Scripted: ${quote.split(/\s+/).slice(0, 4).join(" ")}`, reason: SCRIPTED_MODEL_NOTE, source: id, quote }] : [];
+    });
+    return JSON.stringify({ topics });
+  }
+  // A4 "Find matching topics": the first topic in the list, quoting the first sentence.
+  if ("matches" in props) {
+    const key = /<topics>\n(t\d+):/.exec(content)?.[1];
+    const material = /<material>\n(?:Title: [^\n]*\n\n)?([\s\S]*)\n<\/material>/.exec(content)?.[1] ?? "";
+    const quote = sentencesOf(material)[0];
+    return JSON.stringify({ matches: key && quote ? [{ topic: key, reason: SCRIPTED_MODEL_NOTE, quote }] : [] });
+  }
+  if ("keyPoints" in props) {
+    const material = /<material>\n(?:Title: [^\n]*\n\n)?([\s\S]*)\n<\/material>/.exec(content)?.[1] ?? "";
+    const sentences = sentencesOf(material).slice(0, 3);
     return JSON.stringify({
       summary: `${SCRIPTED_MODEL_NOTE} This stands in for an AI summary of the material.`,
       keyPoints: sentences.map((quote, i) => ({ point: `Scripted point ${i + 1}, taken from the text.`, quote })),
