@@ -299,3 +299,74 @@ test("search finds entries, notes and topics by the start of a word, in English 
   await page.getByRole("link", { name: "Search without filters" }).click();
   await expect(page.getByRole("link", { name: "Sorting practice" })).toBeVisible();
 });
+
+test("questions can be resolved and reopened, topics that need practice are listed, and entries can be continued", async ({ page }) => {
+  await signUp(page, "Questions Tester");
+  await page.goto("/learn/new");
+  await page.getByLabel("Name").fill("Data Structures");
+  await page.getByRole("button", { name: "Create space" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Data Structures" })).toBeVisible();
+  await page.getByRole("region", { name: "Topics" }).getByLabel("Topic", { exact: true }).fill("Heaps");
+  await page.getByRole("button", { name: "Add topic" }).click();
+  await expect(page.getByText("Topic added.")).toBeVisible();
+  await page.getByLabel("Understanding of Heaps").selectOption("NEEDS_REVIEW");
+  await page.getByRole("button", { name: "Set understanding of Heaps" }).click();
+  await expect(page.getByLabel("Understanding of Heaps")).toHaveValue("NEEDS_REVIEW");
+
+  // An entry with a question and next steps.
+  await page.getByRole("link", { name: "Record learning", exact: true }).first().click();
+  await page.getByLabel("Title").fill("Heaps lecture");
+  await page.getByRole("checkbox", { name: "Heaps" }).check();
+  await page.getByLabel("What confused me").fill("Why is building a heap O(n)?");
+  await page.getByLabel("What's next").fill("Do exercises 1 to 5.");
+  await page.getByRole("button", { name: "Save entry" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Heaps lecture" })).toBeVisible();
+  await expect(page.getByText("Open question")).toBeVisible();
+  const entryUrl = page.url();
+
+  // Questions tab: open, then resolved with an answer, then reopened.
+  await page.goto("/journal/questions");
+  await expect(page.getByRole("link", { name: "Open (1)" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByText("Why is building a heap O(n)?")).toBeVisible();
+  await expectNoViolations(page);
+  await page.getByText("Mark resolved").click();
+  await page.getByLabel("What you found out").fill("Most nodes are near the bottom, so sift-down is cheap.");
+  await page.getByRole("button", { name: "Save as resolved" }).click();
+  await expect(page.getByText(/No open questions/)).toBeVisible();
+  await page.getByRole("link", { name: "Resolved (1)" }).click();
+  await expect(page.getByText("Most nodes are near the bottom, so sift-down is cheap.")).toBeVisible();
+  await expect(page.getByText(/^Resolved \w{3}, /)).toBeVisible();
+  await expectNoViolations(page);
+  await page.getByRole("button", { name: /Reopen/ }).click();
+  await expect(page.getByText("Nothing resolved yet.")).toBeVisible();
+
+  // Needs practice on the Topics tab, with a shortcut to record practice.
+  await page.goto("/journal/topics");
+  const practice = page.getByRole("region", { name: "Needs practice" });
+  await expect(practice.getByRole("link", { name: "Heaps", exact: true })).toBeVisible();
+  await expect(practice.getByText(/You marked it Needs review/)).toBeVisible();
+  await practice.getByRole("link", { name: "Record practice for Heaps" }).click();
+  await expect(page.getByRole("radio", { name: /Practiced/ })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Heaps" })).toBeChecked();
+
+  // Continue learning on the dashboard, then Continue.
+  await page.goto("/dashboard");
+  const cont = page.getByRole("region", { name: "Continue learning" });
+  await expect(cont.getByRole("link", { name: "Heaps lecture", exact: true })).toBeVisible();
+  await expect(cont.getByText(/Do exercises 1 to 5\./)).toBeVisible();
+  await cont.getByRole("link", { name: "Continue Heaps lecture" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Continue learning" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Where you left off" }).getByText("Do exercises 1 to 5.")).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Heaps" })).toBeChecked();
+  await expectNoViolations(page);
+  await page.getByRole("radio", { name: /Practiced/ }).check({ force: true });
+  await page.getByLabel("Title").fill("Heap exercises");
+  await page.getByRole("button", { name: "Save entry" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Heap exercises" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Heaps lecture", exact: true })).toBeVisible();
+  await page.goto(entryUrl);
+  await expect(page.getByText("Continued in")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Heap exercises", exact: true })).toBeVisible();
+  await page.goto("/dashboard");
+  await expect(page.getByRole("region", { name: "Continue learning" }).getByText(/it waits here until you continue it/)).toBeVisible();
+});

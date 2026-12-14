@@ -1283,33 +1283,42 @@ enum ActivityType {
 // entry never slips to the day before or after. Deleting a course or space
 // keeps the entry and only clears the link.
 model LearningActivity {
-  id              String         @id @default(cuid())
-  userId          String
-  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  type            ActivityType
-  title           String
-  description     String?
-  occurredAt      DateTime
-  hasTime         Boolean        @default(false)
-  durationMinutes Int?
-  courseId        String?
-  course          Course?        @relation(fields: [courseId], references: [id], onDelete: SetNull)
-  learningSpaceId String?
-  learningSpace   LearningSpace? @relation(fields: [learningSpaceId], references: [id], onDelete: SetNull)
+  id                 String             @id @default(cuid())
+  userId             String
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type               ActivityType
+  title              String
+  description        String?
+  occurredAt         DateTime
+  hasTime            Boolean            @default(false)
+  durationMinutes    Int?
+  courseId           String?
+  course             Course?            @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  learningSpaceId    String?
+  learningSpace      LearningSpace?     @relation(fields: [learningSpaceId], references: [id], onDelete: SetNull)
   // Reflection (JOUR-3). All optional.
-  learned         String?
-  practiced       String?
-  confusedBy      String?
-  nextSteps       String?
-  origin          Origin         @default(USER)
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+  learned            String?
+  practiced          String?
+  confusedBy         String?
+  nextSteps          String?
+  // An entry with "What confused me" is an open question until resolved (H6).
+  questionResolvedAt DateTime?
+  questionAnswer     String?
+  // Set when this entry was started with "Continue" on an earlier one (H6).
+  continuesId        String?
+  continues          LearningActivity?  @relation("ActivityContinues", fields: [continuesId], references: [id], onDelete: SetNull)
+  continuedBy        LearningActivity[] @relation("ActivityContinues")
+  origin             Origin             @default(USER)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
 
   topics               ActivityTopic[]
   resources            ActivityResource[]
   understandingChanges TopicUnderstandingChange[]
 
   @@index([userId, occurredAt(sort: Desc)])
+  @@index([userId, questionResolvedAt])
+  @@index([continuesId])
   @@index([userId, courseId])
   @@index([userId, learningSpaceId])
   @@map("learning_activity")

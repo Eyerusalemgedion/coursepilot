@@ -28,6 +28,8 @@ import { todayDateOnly, formatDateOnly } from "@/lib/dates";
 import { goalDueLabel } from "@/lib/learning-spaces";
 import { CompactActivityList } from "@/components/journal/activity-list";
 import { recentActivities } from "@/modules/journal/service";
+import { continueLearning } from "@/modules/journal/questions";
+import { formatOccurredAt } from "@/lib/journal";
 import { requireUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -42,7 +44,7 @@ export default async function DashboardPage() {
   const profile = await getProfile(user.id);
   const nextWeek = { from: now, to: new Date(now.getTime() + 7 * 86_400_000) };
   const today = todayDateOnly(now, profile.timezone);
-  const [activeCourses, pendingAssignments, upcomingExams, openTasks, weekItems, progress, inbox, learning, dueGoals, review, saved, activities] = await Promise.all([
+  const [activeCourses, pendingAssignments, upcomingExams, openTasks, weekItems, progress, inbox, learning, dueGoals, review, saved, activities, toContinue] = await Promise.all([
     listCourses(user.id, { status: "ACTIVE" }),
     listPendingAssignments(user.id, { limit: DASHBOARD_LIST_LIMIT }),
     listUpcomingAssessments(user.id, { now, limit: 3 }),
@@ -55,6 +57,7 @@ export default async function DashboardPage() {
     topicsToReview(user.id),
     recentResources(user.id),
     recentActivities(user.id, {}, DASHBOARD_LIST_LIMIT),
+    continueLearning(user.id),
   ]);
   const setup = await getSetupStatus(user.id, now);
   const showSetup = !setup.hidden && !setup.complete;
@@ -125,8 +128,28 @@ export default async function DashboardPage() {
       </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Continue learning" description="Pick up where you left off." badge="Phase 4">
-          <EmptyState message="Your recent learning sessions will appear here once you start recording them." />
+        <Card title="Continue learning" description="Entries where you wrote what's next and haven't continued yet.">
+          {toContinue.length === 0 ? (
+            <EmptyState message="When you write “What's next” in a journal entry, it waits here until you continue it." actionLabel="Record learning" actionHref="/journal/new" />
+          ) : (
+            <ul className="space-y-3">
+              {toContinue.map((a) => (
+                <li key={a.id} className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <Link href={`/journal/${a.id}`} className="block truncate text-sm font-medium hover:underline">
+                      {a.title}
+                    </Link>
+                    <p className="line-clamp-2 text-xs text-muted-foreground">
+                      <time dateTime={a.occurredAt.toISOString()}>{formatOccurredAt(a.occurredAt, a.hasTime, profile.timezone)}</time> · Next: {a.nextSteps}
+                    </p>
+                  </div>
+                  <Link href={`/journal/new?continue=${a.id}`} className={buttonStyles.secondary}>
+                    Continue<span className="sr-only"> {a.title}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
         <Card
           title="Upcoming tasks"
@@ -380,7 +403,7 @@ export default async function DashboardPage() {
               <EmptyState message="What you study, watch, read and practice will be listed here once you record it." actionLabel="Record learning" actionHref="/journal/new" />
             )}
           </Card>
-          <Card title="Recent projects" badge="Phase 4">
+          <Card title="Recent projects" badge="After Phase 5">
             <EmptyState message="Projects you build will be shown here as evidence of your skills." />
           </Card>
         </section>

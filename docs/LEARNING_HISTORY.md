@@ -1,6 +1,6 @@
 # Learning History (Phase 4) — Audit and Plan
 
-> **Status: Approved 2026-12-13 with the owner's decisions in §7.** H1–H5 built. Increments ship one small PR at a time, each reviewed and merged by the owner before the next starts. `DEVELOPMENT_ROADMAP.md` (section "Phase 4") stays the status list.
+> **Status: Approved 2026-12-13 with the owner's decisions in §7.** H1–H6 built: Phase 4 is complete (H7 deferred until after Phase 5). Increments ship one small PR at a time, each reviewed and merged by the owner before the next starts. `DEVELOPMENT_ROADMAP.md` (section "Phase 4") stays the status list.
 >
 > _Audited against `main` @ `7a8eb0e` (after PR #37, Phase 3 complete)._
 
@@ -30,7 +30,7 @@ Phases 2 and 3 record **what a student has** (courses, deadlines, spaces, topics
 | H3 ✅ | **Topic history.** A page per topic: every activity, note and resource linked to it, its understanding changes over time (from the H1 log), and its open questions. Linked from the topic outline and the timeline. | 4.4 | H1, H2 | S |
 | H4 ✅ | **Notes in Markdown.** Library notes get a Markdown body with a preview and a safe renderer (no raw HTML, links open as plain links), a longer limit, and can be linked to activities (and written from an activity's page). Existing notes and their links to spaces, courses and topics stay exactly as they are; plain text is already valid Markdown (§7, 3). | 4.2 | H1 | M |
 | H5 ✅ | **Full-text search.** One search box over journal entries (title, description, reflections), notes, Library entries (incl. text read from files) and topics, using Postgres full-text search with a GIN index; results show where the match came from and jump to the item. Works together with the H2 filters. Language-neutral with prefix matching, tested with Amharic text (§7, 4 and §4). | 4.5 | H1–H4 | M |
-| H6 | **Open questions, practice and Continue.** "What confused me" makes an entry an open question until the student marks it resolved (optionally writing the answer). A Questions view, a "Needs practice" view (topics marked Needs review, or Studying with no Practiced activity in a while — only from the student's own data), and **Continue** on an entry: opens its linked notes/resources and starts a new entry pre-filled with the same links. Dashboard "Continue learning" card. | 4.6, 4.7 | H1–H3 | M |
+| H6 ✅ | **Open questions, practice and Continue.** "What confused me" makes an entry an open question until the student marks it resolved (optionally writing the answer). A Questions view, a "Needs practice" view (topics marked Needs review, or Studying with no Practiced activity in a while — only from the student's own data), and **Continue** on an entry: opens its linked notes/resources and starts a new entry pre-filled with the same links. Dashboard "Continue learning" card. | 4.6, 4.7 | H1–H3 | M |
 | H7 | **Projects and skills (minimal).** **Deferred until after Phase 5** (§7, 6). The dashboard "Recent projects" card stays an honest "Coming soon". | 4.8 | — | — |
 
 Each increment: Prisma migration, service with cross-user authorization tests, Zod-validated actions returning `{ ok, data | error, fieldErrors }`, pages with axe tests (light and dark), docs updated, own `feature/…` branch → PR into `main`. Each PR explains what it adds and why before the next one starts.

@@ -9,7 +9,8 @@ import { LIBRARY_MAX_FILE_BYTES } from "@/lib/resources";
 import { getProfile } from "@/modules/profile/service";
 import { createFileResource, queueReading } from "@/modules/library/files";
 import { requireUser } from "@/server/session";
-import { activityFormSchema, activityFormValues } from "./schema";
+import { reopenQuestion, resolveQuestion } from "./questions";
+import { activityFormSchema, activityFormValues, ResolveQuestionSchema } from "./schema";
 import { createActivity, deleteActivity, updateActivity } from "./service";
 
 export type JournalFormState = FormState;
@@ -93,4 +94,22 @@ export async function deleteActivityAction(formData: FormData) {
   if (ID.test(id)) await deleteActivity(user.id, id);
   revalidatePath("/", "layout");
   redirect("/journal");
+}
+
+/** Marks an entry's question resolved, optionally with the answer (H6). Stays on the page it came from. */
+export async function resolveQuestionAction(_prev: JournalFormState, formData: FormData): Promise<JournalFormState> {
+  const user = await requireUser();
+  const values = { answer: formText(formData, "answer") };
+  const parsed = ResolveQuestionSchema.safeParse({ id: formText(formData, "id"), answer: values.answer });
+  if (!parsed.success) return { ...fail("Please fix the highlighted field.", z.flattenError(parsed.error).fieldErrors), values };
+  if (!(await resolveQuestion(user.id, parsed.data.id, parsed.data.answer))) return { ...fail("That question was not found. It may have been removed from the entry."), values };
+  revalidatePath("/", "layout");
+  return { ok: true, data: undefined };
+}
+
+export async function reopenQuestionAction(formData: FormData) {
+  const user = await requireUser();
+  const id = formText(formData, "id");
+  if (ID.test(id)) await reopenQuestion(user.id, id);
+  revalidatePath("/", "layout");
 }

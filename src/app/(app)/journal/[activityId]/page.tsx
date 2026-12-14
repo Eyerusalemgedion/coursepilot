@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, Pencil, StickyNote, Trash2 } from "lucide-react";
+import { ArrowRight, Pencil, StepForward, StickyNote, Trash2 } from "lucide-react";
 import { ActivityTypeTile, activityTypeLabel } from "@/components/journal/activity-type";
 import { SpaceTile } from "@/components/learning/space-icon";
 import { ResourceTile, resourceMeta } from "@/components/library/resource-tile";
@@ -12,6 +12,7 @@ import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { formatDuration, formatOccurredAt } from "@/lib/journal";
 import { UNDERSTANDING_LABELS } from "@/lib/learning-spaces";
 import { deleteActivityAction } from "@/modules/journal/actions";
+import { QuestionBlock } from "@/modules/journal/question-block";
 import { getActivity } from "@/modules/journal/service";
 import { UnderstandingBadge } from "@/modules/learning/parts";
 import { getProfile } from "@/modules/profile/service";
@@ -35,6 +36,8 @@ export default async function ActivityPage({ params }: PageProps<"/journal/[acti
     ["What confused me", a.confusedBy],
     ["What's next", a.nextSteps],
   ].filter((r): r is [string, string] => !!r[1]);
+  // The entry it continues is always the student's (checked on save); the userId check is belt and braces.
+  const continues = a.continues && a.continues.userId === user.id ? a.continues : null;
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -52,6 +55,10 @@ export default async function ActivityPage({ params }: PageProps<"/journal/[acti
             </div>
           </div>
           <div className="flex flex-wrap gap-1">
+            <Link href={`/journal/new?continue=${a.id}`} className={buttonStyles.primary}>
+              <StepForward className="size-4" />
+              Continue
+            </Link>
             <Link href={`/journal/${a.id}/edit`} className={buttonStyles.secondary}>
               <Pencil className="size-4" />
               Edit
@@ -85,6 +92,28 @@ export default async function ActivityPage({ params }: PageProps<"/journal/[acti
         </div>
       )}
 
+      {(continues || a.continuedBy.length > 0) && (
+        <div className="space-y-1 text-sm">
+          {continues && (
+            <p>
+              <span className="text-muted-foreground">Continues </span>
+              <Link href={`/journal/${continues.id}`} className="font-medium text-primary hover:underline">{continues.title}</Link>
+            </p>
+          )}
+          {a.continuedBy.length > 0 && (
+            <p>
+              <span className="text-muted-foreground">Continued in </span>
+              {a.continuedBy.map((c, i) => (
+                <span key={c.id}>
+                  {i > 0 && ", "}
+                  <Link href={`/journal/${c.id}`} className="font-medium text-primary hover:underline">{c.title}</Link>
+                </span>
+              ))}
+            </p>
+          )}
+        </div>
+      )}
+
       {a.description && (
         <Card title="Description">
           <p className="text-sm whitespace-pre-line">{a.description}</p>
@@ -97,7 +126,14 @@ export default async function ActivityPage({ params }: PageProps<"/journal/[acti
             {reflection.map(([label, text]) => (
               <div key={label}>
                 <dt className="font-medium">{label}</dt>
-                <dd className="mt-0.5 whitespace-pre-line text-muted-foreground">{text}</dd>
+                <dd className="mt-0.5 whitespace-pre-line text-muted-foreground">
+                  {text}
+                  {label === "What confused me" && (
+                    <div className="mt-2 text-foreground">
+                      <QuestionBlock q={a} timeZone={profile.timezone} showQuestion={false} />
+                    </div>
+                  )}
+                </dd>
               </div>
             ))}
           </dl>

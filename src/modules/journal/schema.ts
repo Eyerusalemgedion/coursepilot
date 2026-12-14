@@ -44,6 +44,8 @@ export function activityFormSchema(timeZone: string, now: Date = new Date()) {
       nextSteps: optionalText(REFLECTION_MAX, "What's next"),
       topicIds: idList("topics"),
       resourceIds: idList("Library entries"),
+      // The earlier entry this one continues (H6, "Continue"); only used when adding.
+      continuesId: optionalId.optional().transform((v) => v ?? null),
       // topicId -> new level. "" (no change) is dropped before parsing.
       understanding: z.record(z.string().regex(ID), z.enum(UNDERSTANDING_VALUES, { error: "Please choose a level." })),
     })
@@ -71,6 +73,7 @@ export function activityFormSchema(timeZone: string, now: Date = new Date()) {
         nextSteps: v.nextSteps,
         topicIds: v.topicIds,
         resourceIds: v.resourceIds,
+        continuesId: v.continuesId,
         understanding: new Map(understanding),
       };
     });
@@ -106,7 +109,7 @@ export function activityFormValues(formData: FormData) {
     if (key.startsWith("understanding:") && typeof value === "string" && value !== "") understanding[key.slice("understanding:".length)] = value;
   }
   const fields = Object.fromEntries(ACTIVITY_FIELDS.map((k) => [k, text(k)])) as Record<(typeof ACTIVITY_FIELDS)[number], string>;
-  return { ...fields, topicIds: all("topicId"), resourceIds: all("resourceId"), understanding };
+  return { ...fields, continuesId: text("continuesId"), topicIds: all("topicId"), resourceIds: all("resourceId"), understanding };
 }
 
 // ---- Timeline filters (H2) -------------------------------------------------
@@ -158,3 +161,14 @@ export function filterParams(f: JournalFilter, extra: Record<string, string> = {
   for (const [k, v] of Object.entries(extra)) p.set(k, v);
   return p.toString();
 }
+
+// ---- Open questions (H6) ---------------------------------------------------
+
+/** Marking a question resolved, with an optional answer in the student's words. */
+export const ResolveQuestionSchema = z.object({
+  id: z.string().regex(ID, { error: "That journal entry was not found." }),
+  answer: optionalText(REFLECTION_MAX, "The answer"),
+});
+
+export const QUESTION_STATUSES = ["open", "resolved"] as const;
+export const QuestionStatusSchema = z.enum(QUESTION_STATUSES).catch("open");

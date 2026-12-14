@@ -2,7 +2,7 @@
 
 Status legend: ✅ Done · 🟡 In progress · ⬜ Planned. Update this file in the same commit as the work.
 
-_Last updated: 2026-12-14 (Phase 4 H5 search built)_
+_Last updated: 2026-12-14 (Phase 4 H6 built: Phase 4 complete except 4.8, deferred)_
 
 ## Phase overview
 
@@ -110,7 +110,7 @@ Plan and open questions: [`LEARNING_HUB.md`](LEARNING_HUB.md) (approved 2026-12-
 | 3.5 | Object storage + file upload | ✅ L5 (local storage driver from O8b, ADR-033): Library uploads of PDF, Word, PNG, JPEG, WebP, TXT and Markdown up to 20 MB, image preview, download, "Save to Library" from an Inbox file. S3-compatible driver still waits for hosting (6.7) |
 | 3.6 | Processing jobs + status display (text extraction) | ✅ L5 (ADR-038): text read with `after()` (no job table yet), states Reading / Text ready / No text found / Couldn't read / Not read (images), Try again. A job queue (ADR-021) can replace `queueReading()` later |
 | 3.7 | Quick Capture from dashboard | ✅ L6: one box on the dashboard; a web address (or bare `example.com/page`, read as https) becomes a link or YouTube video, other text is kept as an "Other" entry (a long one as a note); non-web schemes are refused; nothing is fetched (ADR-037) |
-| 3.8 | Dashboard personal-learning cards wired to real data | ✅ L6: Learning Spaces and goals (L1), Goals due soon (open goals overdue or due within 14 days, archived spaces left out), Saved resources (5 newest), Topics that need review (only what the student marked). Recent activity followed in Phase 4 (H2); projects are deferred until after Phase 5 |
+| 3.8 | Dashboard personal-learning cards wired to real data | ✅ L6: Learning Spaces and goals (L1), Goals due soon (open goals overdue or due within 14 days, archived spaces left out), Saved resources (5 newest), Topics that need review (only what the student marked). Recent activity followed in Phase 4 (H2) and Continue learning in H6; projects are deferred until after Phase 5 (card badge "After Phase 5") |
 
 ## Phase 4 — Learning History
 Plan and open questions: [`LEARNING_HISTORY.md`](LEARNING_HISTORY.md) (approved 2026-12-13 with the owner's decisions in §7; increments H1–H6 map to the items below, each reviewed and merged before the next). One "Journal" section holds timeline, topics, questions and search.
@@ -122,8 +122,8 @@ Plan and open questions: [`LEARNING_HISTORY.md`](LEARNING_HISTORY.md) (approved 
 | 4.3 | Chronological timeline with filters | ✅ H2: day groups in the student's zone, filters by type, course, space, topic (incl. subtopics) and date range in the URL, keyset paging, dashboard "Recent activity", Journal cards on course and space pages |
 | 4.4 | Topic-based history | ✅ H3: Journal tabs (Timeline · Topics); `/journal/topics` lists every topic by space/course with entry count and last entry; `/journal/topics/[id]` shows understanding over time (the H1 log), entries about the topic or its subtopics, what confused you, subtopics, and Library entries linked to it or used in its entries. Linked from outlines, entries and timeline topic chips |
 | 4.5 | Full-text search (Postgres) | ✅ H5: Journal → Search (`/journal/search?q=`) over journal entries, Library entries (notes and text read from files included) and topics; language-neutral (`simple`) with prefix matching, every word required, Ethiopic punctuation treated as spaces, ranked; shows which field matched with the word marked; timeline filters narrow entries (ADR-041) |
-| 4.6 | Unresolved questions + topics needing practice | ⬜ |
-| 4.7 | Continue Learning / resume | ⬜ |
+| 4.6 | Unresolved questions + topics needing practice | ✅ H6: Journal → Questions (open / resolved; "Mark resolved" with an optional answer, Reopen; also on the entry page). "Needs practice" on the Topics tab: topics marked Needs review, or Studying for 14+ days with no Practiced entry in the last 14 days (archived spaces and dropped courses left out), with "Record practice" |
+| 4.7 | Continue Learning / resume | ✅ H6: "Continue" on an entry opens a new entry with the same course, space, topics and Library entries ticked, shows its next steps and Library entries, and records which entry it continues (`continuesId`); dashboard "Continue learning" lists entries with next steps not yet continued |
 | 4.8 | Skills, projects, evidence (minimal) | ⬜ deferred until after Phase 5 (owner, 2026-12-13); evidence on entries comes with H1 as linked Library resources |
 
 ## Phase 5 — AI Foundation
