@@ -79,7 +79,7 @@ Common rules for every feature:
 ## Phase 5 — AI Foundation (outline)
 Plan: `AI_FOUNDATION.md`.
 - **AI settings (A1 built):** Settings → AI shows whether AI is set up on the server, Off (default) or On; the disclosure of what is sent and to whom comes before the switch. "Check AI" sends one tiny request. "Your AI use" shows today's requests against the daily limit, this month's requests, tokens and estimated cost, and the last 10 requests (feature, result, model, tokens, cost; never content). Every AI request is refused before sending when AI isn't configured, the student has it off, today's limit is reached, or the month's app-wide budget would be passed, each with one plain message.
-- **Summaries:** only from extracted text we actually have; else return "content not accessible".
+- **Summaries (A2 built):** "Summarize with AI" on a Library note or an uploaded file whose text was read. Every key point quotes the text; points whose quote isn't in the text are dropped and counted, and if none is left nothing is saved. Links, videos, books, images, scans, files still being read and texts under 200 characters are never sent and say why. The summary is labelled AI with model and date, says "first part only" for files cut at 20,000 characters and "out of date" after the text changes, and can be regenerated or deleted. It never changes understanding.
 - **Topic suggestions:** stored as `origin=AI` unconfirmed until accepted.
 - **Assistant:** retrieval over user's own records; each answer includes citations.
 - **Actions:** `AIAction` proposals; approve/reject UI; executed through normal services; full audit log.
