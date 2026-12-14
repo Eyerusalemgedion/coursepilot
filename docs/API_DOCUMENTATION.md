@@ -64,6 +64,7 @@ Sessions are HTTP-only, `SameSite=Lax`, `Secure` in production. See the Better A
 | journal | `saveActivityAction(prev, formData)` | `id?`, `type, title, description, date` (YYYY-MM-DD, not in the future in the student's zone), `time?` (HH:MM), `durationMinutes?` (1–1440), `courseId?`, `learningSpaceId?`, `learned, practiced, confusedBy, nextSteps`, repeated `topicId` and `resourceId`, `understanding:<topicId>` (new level, linked topics only), `evidence` (optional file, saved to the Library first) (`modules/journal/schema.ts`) | redirect to `/journal/[id]`; errors echo the typed values | 4 | Done (H1) |
 | journal | `deleteActivityAction(formData)` | `id` | redirect to `/journal` | 4 | Done (H1) |
 | journal | `resolveQuestion` | | | 4 | Planned (H6) |
+| journal | Search page `GET /journal/search` (a page, not an action) | `q` (≤ 200 characters; up to 8 words used), plus the timeline filters `type, course, space, topic, from, to` | journal entries, Library entries and topics matching every word as a prefix, ranked (`modules/journal/search.ts`, ADR-041) | 4 | Done (H5) |
 | ai | `askAssistant`, `decideAction` | | | 5 | Planned |
 | account | `exportData`, `deleteAccount` | | | 6 | Planned |
 

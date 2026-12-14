@@ -1,6 +1,6 @@
 # Learning History (Phase 4) — Audit and Plan
 
-> **Status: Approved 2026-12-13 with the owner's decisions in §7.** H1–H4 built. Increments ship one small PR at a time, each reviewed and merged by the owner before the next starts. `DEVELOPMENT_ROADMAP.md` (section "Phase 4") stays the status list.
+> **Status: Approved 2026-12-13 with the owner's decisions in §7.** H1–H5 built. Increments ship one small PR at a time, each reviewed and merged by the owner before the next starts. `DEVELOPMENT_ROADMAP.md` (section "Phase 4") stays the status list.
 >
 > _Audited against `main` @ `7a8eb0e` (after PR #37, Phase 3 complete)._
 
@@ -29,7 +29,7 @@ Phases 2 and 3 record **what a student has** (courses, deadlines, spaces, topics
 | H2 ✅ | **Timeline with filters.** Entries grouped by day, filters for date range, course, space, topic and type (combined with AND, kept in the URL so a filtered view can be bookmarked), cursor paging. Dashboard "Recent activity" card. Activities listed on course and space pages. | 4.3 | H1 | M |
 | H3 ✅ | **Topic history.** A page per topic: every activity, note and resource linked to it, its understanding changes over time (from the H1 log), and its open questions. Linked from the topic outline and the timeline. | 4.4 | H1, H2 | S |
 | H4 ✅ | **Notes in Markdown.** Library notes get a Markdown body with a preview and a safe renderer (no raw HTML, links open as plain links), a longer limit, and can be linked to activities (and written from an activity's page). Existing notes and their links to spaces, courses and topics stay exactly as they are; plain text is already valid Markdown (§7, 3). | 4.2 | H1 | M |
-| H5 | **Full-text search.** One search box over journal entries (title, description, reflections), notes, Library entries (incl. text read from files) and topics, using Postgres full-text search with a GIN index; results show where the match came from and jump to the item. Works together with the H2 filters. Language-neutral with prefix matching, tested with Amharic text (§7, 4 and §4). | 4.5 | H1–H4 | M |
+| H5 ✅ | **Full-text search.** One search box over journal entries (title, description, reflections), notes, Library entries (incl. text read from files) and topics, using Postgres full-text search with a GIN index; results show where the match came from and jump to the item. Works together with the H2 filters. Language-neutral with prefix matching, tested with Amharic text (§7, 4 and §4). | 4.5 | H1–H4 | M |
 | H6 | **Open questions, practice and Continue.** "What confused me" makes an entry an open question until the student marks it resolved (optionally writing the answer). A Questions view, a "Needs practice" view (topics marked Needs review, or Studying with no Practiced activity in a while — only from the student's own data), and **Continue** on an entry: opens its linked notes/resources and starts a new entry pre-filled with the same links. Dashboard "Continue learning" card. | 4.6, 4.7 | H1–H3 | M |
 | H7 | **Projects and skills (minimal).** **Deferred until after Phase 5** (§7, 6). The dashboard "Recent projects" card stays an honest "Coming soon". | 4.8 | — | — |
 
@@ -43,14 +43,14 @@ Each increment: Prisma migration, service with cross-user authorization tests, Z
 - `ActivityTopic`, `ActivityResource` — join tables with `userId`; unique per pair; deleting the activity, topic or resource removes only the link. Both sides checked to belong to the user in one transaction (same rule as `SpaceCourse`).
 - `TopicUnderstandingChange` — `userId`, `topicId` (CASCADE), `from?`, `to`, `activityId?` (SET NULL), `changedAt`. Append-only. Back-filled with one row per existing topic (its current level, dated `understandingUpdatedAt`, marked as the starting point).
 - Notes (H4, if Q3 = a): `Resource.description` keeps holding a note's text, now read as Markdown, limit raised (e.g. 50,000 characters for `NOTE`); activity ↔ note goes through `ActivityResource`. No new table.
-- Search (H5): a generated `tsvector` column + GIN index on `learning_activity`, `resource` and `topic`, written as SQL in the migration (Prisma can't express it; same approach as the topic name index in L2). Text-search configuration `simple` (no stemming, no English stop words), so every language is indexed word for word; each typed word becomes a prefix query (`word:*`). Amharic needs checking rather than assuming: H5 adds tests that index and find Ethiopic-script text, including words separated by the Ethiopic word space `፡` (U+1361) and ended by the full stop `።` (U+1362), which Postgres may not treat as separators. If it doesn't, those marks are turned into spaces before indexing. Search terms go through `websearch_to_tsquery`-style parsing in code, never string-built SQL.
+- Search (H5, built as ADR-041 describes: GIN expression indexes over `IMMUTABLE` SQL functions instead of generated columns, and the Ethiopic marks are always turned into spaces because under `LC_CTYPE=C` Postgres does not split on them). Planned: a generated `tsvector` column + GIN index on `learning_activity`, `resource` and `topic`, written as SQL in the migration (Prisma can't express it; same approach as the topic name index in L2). Text-search configuration `simple` (no stemming, no English stop words), so every language is indexed word for word; each typed word becomes a prefix query (`word:*`). Amharic needs checking rather than assuming: H5 adds tests that index and find Ethiopic-script text, including words separated by the Ethiopic word space `፡` (U+1361) and ended by the full stop `።` (U+1362), which Postgres may not treat as separators. If it doesn't, those marks are turned into spaces before indexing. Search terms go through `websearch_to_tsquery`-style parsing in code, never string-built SQL.
 - Deleting a course or space keeps the student's journal entries (link set to null); dropping a course (O3) never touches them.
 
 ## 5. Decisions to make (ADRs written when answered)
 
 - **ADR-039 Journal entries and the understanding log** (accepted, built in H1): what an entry stores, date handling, and why understanding changes are logged (append-only) rather than inferred.
 - **ADR-040 Notes live in the Library** (accepted, built in H4): one note type, Markdown rendered without raw HTML.
-- **ADR-041 Full-text search**: `simple` configuration with prefix matching, Ethiopic punctuation handling, what is indexed, how results are ranked.
+- **ADR-041 Full-text search** (accepted, built in H5): `simple` configuration with prefix matching, Ethiopic punctuation handling, what is indexed, how results are ranked.
 - Projects and skills: no ADR now (deferred).
 
 ## 6. Questions for the owner (answered in §7)

@@ -86,9 +86,11 @@ describe("topics", () => {
     const other = await createTestUser("b@example.com");
     const spaceId = await newSpace(user.id);
     const t = await ok(addTopic(user.id, sp(spaceId), topic("Recursion")));
-    await ok(setUnderstanding(user.id, t.id, "STUDYING", new Date("2026-12-14T09:00:00Z")));
-    await ok(setUnderstanding(user.id, t.id, "STUDYING", new Date("2026-12-15T09:00:00Z")));
-    await ok(setUnderstanding(user.id, t.id, "PRACTICED", new Date("2026-12-16T09:00:00Z")));
+    // Later than the topic's creation (which uses the real clock), whatever today is.
+    const day = (n: number) => new Date(Date.now() + n * 86_400_000);
+    await ok(setUnderstanding(user.id, t.id, "STUDYING", day(1)));
+    await ok(setUnderstanding(user.id, t.id, "STUDYING", day(2)));
+    await ok(setUnderstanding(user.id, t.id, "PRACTICED", day(3)));
 
     const log = await listUnderstandingChanges(user.id, t.id);
     expect(log.map((c) => [c.from, c.to])).toEqual([
