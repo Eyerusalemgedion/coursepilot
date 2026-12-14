@@ -1,6 +1,6 @@
 # System Architecture — CoursePilot
 
-> Status: layers, authentication and theming are **implemented** (Phase 1). Storage, AI and background jobs are **Planned**. See `DEVELOPMENT_ROADMAP.md` for what is built.
+> Status: layers, authentication and theming are **implemented** (Phase 1). Storage is built (ADR-033); the AI service layer is built (Phase 5 A1, ADR-042); background jobs are **Planned**. See `DEVELOPMENT_ROADMAP.md` for what is built.
 
 ## 1. Style: modular monolith
 
@@ -120,6 +120,8 @@ flowchart TB
   Act -->|user approves| Exec["Action executor<br/>(calls normal module services)"]
 ```
 
+Built in A1 (ADR-042): `src/server/ai/` holds the provider-independent types, the Anthropic adapter and a scripted adapter; `src/modules/ai/service.ts` holds `runAI`, the single entry point that checks (configured → student turned AI on → daily limit → monthly budget), logs each request in `AIRequest` without its content, and records tokens and estimated cost. Retrieval, conversations and proposals arrive in A3–A5 (`AI_FOUNDATION.md`); proposals reuse `SuggestedAction` instead of a separate `AIAction` table (owner's decision 3).
+
 Rules:
 - Features depend on an `AIService` interface, not a vendor SDK. Swapping providers is a config change.
 - **Agent actions are proposals.** The AI writes `AIAction` rows with status `PROPOSED`. Nothing changes until the user approves; then the executor calls the same services a human would use, so ownership checks still apply.
@@ -143,7 +145,7 @@ Connectors (`src/modules/inbox/connectors/<kind>`) fetch from a source and hand 
 | PostgreSQL (local Docker in dev; Neon/Supabase/Railway in prod) | Primary database | 1 | Planned |
 | Better Auth (library, runs in-app) | Authentication | 1 | Planned |
 | S3-compatible storage | Uploaded files | 3 | Planned |
-| LLM provider | AI features | 5 | Planned |
+| LLM provider (Anthropic Claude, `AI_PROVIDER=anthropic`) | AI features | 5 | Adapter built (A1); needs an API key and `AI_MONTHLY_BUDGET_USD` to run |
 | Email provider (Resend or similar) | Password reset, reminders | 1/2 | Planned |
 | Hosting (Vercel or similar) | Deployment | 6 | Planned |
 | Telegram Bot API | Inbox: forward-to-bot (webhook `/api/telegram/webhook`, `TELEGRAM_SETUP.md`); later admin-added bots | 2B | Forwarding done (needs a bot token to run) |

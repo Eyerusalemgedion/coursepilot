@@ -12,8 +12,8 @@ const PILLARS = [
 ] as const;
 
 const AI_POINTS = [
-  ["What it does today", "The Inbox uses plain rules, not AI, to decide whether an announcement is for you, and always shows why. When an announcement states a date, it can suggest an assignment, exam or to-do that you check and add yourself."],
-  ["What's planned", "An assistant that summarizes your resources, answers questions from your own records with links to them, and helps fill in your courses from a registration slip."],
+  ["What it does today", "AI is off until you turn it on in Settings, and then only runs when you press an AI button. It uses Anthropic's Claude, which doesn't train on what CoursePilot sends. The Inbox still sorts announcements with plain rules and always shows why."],
+  ["What's planned", "Summaries of your Library items that quote the text they used, topic suggestions you accept or dismiss, and an assistant that answers questions from your own records with links to them."],
   ["Rules it will follow", "It proposes and you approve. Anything it writes is labelled. It never invents grades, deadlines or courses, and it says so when it couldn't read something."],
 ] as const;
 

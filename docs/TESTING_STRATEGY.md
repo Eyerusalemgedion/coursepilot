@@ -37,7 +37,7 @@ flowchart LR
 - Input validation: oversize strings, wrong types, script tags rendered as text.
 - Secrets: CI check that no `.env` file is committed; server-only modules import `server-only`.
 - Uploads (Phase 3): MIME/size limits, no path traversal in storage keys.
-- AI (Phase 5): proposals cannot execute without approval; AI cannot create assessment results; prompt-injection text in resources cannot trigger actions.
+- AI (Phase 5): no test calls a real provider: unit and integration tests use the scripted adapter (`src/server/ai/scripted.ts`), the Anthropic adapter is tested with a fake `fetch`, and E2E runs with `AI_PROVIDER=scripted`. A1 tests: nothing is sent while AI is off or unconfigured, the daily limit and monthly budget hold (also under parallel requests), usage logs never contain content, one student never sees or uses up another's usage. Later: proposals cannot execute without approval; AI cannot create assessment results; prompt-injection text in resources cannot trigger actions.
 
 ## Acceptance criteria
 Each feature in `FEATURE_SPECIFICATIONS.md` lists Given/When/Then style criteria; E2E tests are named after them so a failing test maps to a requirement.

@@ -69,6 +69,7 @@ model User {
   activityTopics       ActivityTopic[]
   activityResources    ActivityResource[]
   understandingChanges TopicUnderstandingChange[]
+  aiRequests           AIRequest[]
 
   @@map("user")
 }
@@ -158,6 +159,9 @@ model Profile {
   bio            String?
   theme          ThemePreference @default(SYSTEM)
   aiAutonomy     AIAutonomy      @default(SUGGEST_ONLY)
+  // When the student turned AI on (ADR-042). Null = off, the default: nothing
+  // is ever sent to an AI provider for this student while it is null.
+  aiEnabledAt    DateTime?
   onboardedAt    DateTime?
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
@@ -1379,4 +1383,54 @@ model TopicUnderstandingChange {
   @@index([topicId, changedAt])
   @@index([activityId])
   @@map("topic_understanding_change")
+}
+
+// ---------------------------------------------------------------------------
+// AI (Phase 5, ADR-042). One row per request sent (or about to be sent) to an
+// AI provider: what it was for, which model, how many tokens and what it cost.
+// Never the content: prompts and replies are not stored here. The rows drive
+// the per-student daily limit, the app-wide monthly budget and "Your AI use"
+// in Settings.
+
+enum AIFeature {
+  // "Check AI" in Settings: a tiny request that proves the setup works.
+  CONNECTION_CHECK
+}
+
+enum AIRequestStatus {
+  // Counted against the daily limit while the request is in flight.
+  PENDING
+  SUCCEEDED
+  // The model declined (stop reason "refusal").
+  REFUSED
+  // The reply was cut off at the token limit.
+  TRUNCATED
+  FAILED
+}
+
+model AIRequest {
+  id               String          @id @default(cuid())
+  userId           String
+  user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  feature          AIFeature
+  provider         String
+  // The model asked for; the model that answered can differ after a fallback.
+  model            String
+  answeredBy       String?
+  status           AIRequestStatus @default(PENDING)
+  inputTokens      Int             @default(0)
+  outputTokens     Int             @default(0)
+  cacheReadTokens  Int             @default(0)
+  cacheWriteTokens Int             @default(0)
+  // Estimated cost in millionths of a US dollar (src/server/ai/pricing.ts).
+  costMicros       Int             @default(0)
+  // A short code such as "rate_limited" or "timeout", never provider text.
+  errorCode        String?
+  durationMs       Int?
+  createdAt        DateTime        @default(now())
+  finishedAt       DateTime?
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@map("ai_request")
 }

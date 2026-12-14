@@ -60,7 +60,7 @@ Fields marked `?` are optional. All tables also have `id`, `createdAt`, `updated
 |---|---|---|
 | **User** | `email` (unique), `name`, `emailVerified`, `image?` | Shape required by Better Auth. |
 | **Session**, **Account**, **Verification** | Better Auth managed | `Account` stores the password hash for email/password login. |
-| **Profile** | `userId` (unique), `displayName?`, `timezone` (default `UTC`), `educationLevel?`, `bio?`, `theme` (`SYSTEM`/`LIGHT`/`DARK`), `aiAutonomy` (`SUGGEST_ONLY`/`ASK_EACH_TIME`/`AUTO_LOW_RISK`), `onboardedAt?` | 1:1 with User. Created on sign-up. `onboardedAt` = the student hid the "Set up your studies" card (O5); setup progress itself is computed, never stored. |
+| **Profile** | `userId` (unique), `displayName?`, `timezone` (default `UTC`), `educationLevel?`, `bio?`, `theme` (`SYSTEM`/`LIGHT`/`DARK`), `aiAutonomy` (`SUGGEST_ONLY`/`ASK_EACH_TIME`/`AUTO_LOW_RISK`), `aiEnabledAt?` (null = AI off, A1), `onboardedAt?` | 1:1 with User. Created on sign-up. `onboardedAt` = the student hid the "Set up your studies" card (O5); setup progress itself is computed, never stored. |
 
 ### Academic (Phase 2)
 
@@ -132,9 +132,10 @@ Full table list, fields and reasons are in [`ACADEMIC_INBOX.md` §5](ACADEMIC_IN
 ### AI (Phase 5)
 | Entity | Key fields | Notes |
 |---|---|---|
+| **AIRequest** (built, A1) | `userId`, `feature` (`CONNECTION_CHECK`, more per increment), `provider`, `model`, `answeredBy?`, `status` (`PENDING`/`SUCCEEDED`/`REFUSED`/`TRUNCATED`/`FAILED`), `inputTokens`, `outputTokens`, `cacheReadTokens`, `cacheWriteTokens`, `costMicros`, `errorCode?`, `durationMs?`, `finishedAt?` | Usage log without content (ADR-042). Indexes `(userId, createdAt)` for the daily limit and Settings, `(createdAt)` for the monthly budget. `Profile.aiEnabledAt` (null = AI off) is the per-student switch. |
 | **AIConversation** | `userId`, `title?`, `contextType?`, `contextId?` | |
 | **AIMessage** | `conversationId`, `role` (`USER`/`ASSISTANT`/`TOOL`), `content`, `citations` (JSON: list of `{type, id}`), `model?`, `tokensIn?`, `tokensOut?` | |
-| **AIAction** | `userId`, `conversationId?`, `kind` (e.g. `LINK_TOPIC`, `CREATE_NOTE_DRAFT`, `DELETE_RECORD`), `payload` (JSON), `status` (`PROPOSED`/`APPROVED`/`REJECTED`/`EXECUTED`/`FAILED`), `riskLevel` (`LOW`/`HIGH`), `decidedAt?`, `executedAt?`, `error?` | Audit trail of everything AI proposed and what the user decided. |
+| **AIAction** (replaced: proposals extend `SuggestedAction`, owner's decision 3 in `AI_FOUNDATION.md`) | `userId`, `conversationId?`, `kind` (e.g. `LINK_TOPIC`, `CREATE_NOTE_DRAFT`, `DELETE_RECORD`), `payload` (JSON), `status` (`PROPOSED`/`APPROVED`/`REJECTED`/`EXECUTED`/`FAILED`), `riskLevel` (`LOW`/`HIGH`), `decidedAt?`, `executedAt?`, `error?` | Audit trail of everything AI proposed and what the user decided. |
 
 ## 4. Indexes
 

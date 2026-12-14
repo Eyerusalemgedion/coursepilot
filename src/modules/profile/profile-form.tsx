@@ -35,7 +35,7 @@ const THEME_OPTIONS = [
 const AI_OPTIONS = [
   ["SUGGEST_ONLY", "Suggest only", "AI only makes suggestions. It never changes your records."],
   ["ASK_EACH_TIME", "Ask each time", "AI can prepare changes, and asks you before applying each one."],
-  ["AUTO_LOW_RISK", "Auto-apply low-risk changes", "AI may apply small organizing changes (like tagging). Deleting and academic changes still need your approval."],
+  ["AUTO_LOW_RISK", "Auto-apply low-risk changes", "AI may add links between your items (like a resource to a topic), each listed with Undo. Everything else, including deleting and academic changes, still needs your approval."],
 ] as const;
 
 export function ProfileForm({ profile, timeZones }: ProfileFormProps) {
@@ -64,7 +64,7 @@ export function ProfileForm({ profile, timeZones }: ProfileFormProps) {
         <SelectField label="Theme" name="theme" defaultValue={profile.theme} options={THEME_OPTIONS} errors={errors?.theme} />
         <div className="space-y-2">
           <p className="text-sm font-medium" id="ai-label">AI autonomy</p>
-          <p className="text-xs text-muted-foreground">AI features arrive in Phase 5. Your choice is saved now and applied then.</p>
+          <p className="text-xs text-muted-foreground">How far AI may go once AI suggestions arrive. Turning AI on or off is in the AI section below.</p>
           <div role="radiogroup" aria-labelledby="ai-label" className="space-y-2">
             {AI_OPTIONS.map(([value, label, description]) => (
               <label key={value} className="flex cursor-pointer gap-3 rounded-lg border border-border p-3 hover:bg-surface-muted has-[:checked]:border-primary has-[:checked]:bg-accent">

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DATA_PROMISES, DATA_WE_COLLECT } from "@/lib/privacy";
+import { AI_DISCLOSURE, DATA_PROMISES, DATA_WE_COLLECT } from "@/lib/privacy";
 import { getCurrentUser } from "@/server/session";
 import { MarketingFooter, MarketingHeader } from "../marketing-chrome";
 
@@ -43,10 +43,28 @@ export default async function PrivacyPage() {
             ))}
           </ul>
 
+          <h2 id="ai" className="mt-10 text-xl font-semibold">AI</h2>
+          <p className="mt-4 text-muted-foreground">
+            If you turn AI on, requests go to {AI_DISCLOSURE.provider}. What that means:
+          </p>
+          <ul className="mt-4 list-disc space-y-2 pl-5 text-muted-foreground">
+            {AI_DISCLOSURE.points.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+          <ul className="mt-4 space-y-1 text-sm">
+            {AI_DISCLOSURE.links.map((l) => (
+              <li key={l.href}>
+                <a href={l.href} className="font-medium text-primary underline-offset-4 hover:underline">{l.label}</a>
+              </li>
+            ))}
+          </ul>
+
           <h2 className="mt-10 text-xl font-semibold">Your control</h2>
           <ul className="mt-4 list-disc space-y-2 pl-5 text-muted-foreground">
             <li>You can edit or delete anything you added, at any time.</li>
             <li>You can disconnect Telegram, calendar links and Google Classroom in Settings; their stored credentials are removed.</li>
+            <li>You can turn AI on or off in Settings at any time, and see every AI request made for you there.</li>
             <li>
               Downloading all your data and deleting your whole account from Settings are planned but not built yet. Deleting your account
               will delete everything you added.

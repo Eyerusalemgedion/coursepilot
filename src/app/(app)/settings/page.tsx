@@ -12,17 +12,22 @@ import { TelegramCard } from "@/modules/telegram/telegram-card";
 import { getTelegramLink } from "@/modules/telegram/service";
 import { googleConfig, telegramConfig } from "@/server/env";
 import { requireUser } from "@/server/session";
+import { AISettingsCard } from "@/modules/ai/ai-settings-card";
+import { getAIStatus, getAIUsage } from "@/modules/ai/service";
+import { formatUsd } from "@/server/ai/pricing";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
   const user = await requireUser();
-  const [profile, telegramLink, feeds, classroom, courses] = await Promise.all([
+  const [profile, telegramLink, feeds, classroom, courses, aiStatus, aiUsage] = await Promise.all([
     getProfile(user.id),
     getTelegramLink(user.id),
     listFeeds(user.id),
     getClassroomState(user.id),
     listCourses(user.id),
+    getAIStatus(user.id),
+    getAIUsage(user.id),
   ]);
   const outcome = (await searchParams).classroom;
   const classroomFlash = typeof outcome === "string" ? (CONNECT_MESSAGES[outcome] ?? null) : null;
@@ -46,6 +51,29 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           aiAutonomy: profile.aiAutonomy,
         }}
         timeZones={timeZones}
+      />
+      <AISettingsCard
+        configured={aiStatus.configured}
+        scripted={aiStatus.scripted}
+        model={aiStatus.model}
+        enabled={aiStatus.enabled}
+        enabledSince={aiStatus.enabledAt ? formatDateTime(aiStatus.enabledAt, profile.timezone) : null}
+        dailyLimit={aiStatus.dailyLimit}
+        usage={{
+          today: aiUsage.today,
+          monthRequests: aiUsage.monthRequests,
+          monthCost: formatUsd(aiUsage.monthCostMicros),
+          monthTokens: aiUsage.monthTokens,
+          recent: aiUsage.recent.map((r) => ({
+            id: r.id,
+            when: formatDateTime(r.createdAt, profile.timezone),
+            feature: r.feature,
+            status: r.status,
+            model: r.answeredBy ?? r.model,
+            tokens: r.tokens,
+            cost: formatUsd(r.costMicros),
+          })),
+        }}
       />
       <section aria-labelledby="sources-heading" className="space-y-4 rounded-xl border border-border bg-surface p-5">
         <div>
