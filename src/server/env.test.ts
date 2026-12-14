@@ -41,3 +41,31 @@ describe("Telegram settings", () => {
     expect(() => parseEnv({ ...valid, ...telegram, TELEGRAM_WEBHOOK_SECRET: "short" })).toThrow(/TELEGRAM_WEBHOOK_SECRET/);
   });
 });
+
+describe("AI settings (ADR-042)", () => {
+  const key = "sk-ant-api03-abcdefghijklmnopqrstuvwxyz";
+
+  it("default to no AI, Sonnet 5.5 and 50 requests a day", () => {
+    const e = parseEnv(valid);
+    expect(e.AI_PROVIDER).toBe("none");
+    expect(e.AI_MODEL).toBe("claude-sonnet-5-5");
+    expect(e.AI_DAILY_LIMIT).toBe(50);
+  });
+
+  it("need a key and a monthly budget for Anthropic, so spending is never unlimited", () => {
+    expect(() => parseEnv({ ...valid, AI_PROVIDER: "anthropic", AI_MONTHLY_BUDGET_USD: "5" })).toThrow(/ANTHROPIC_API_KEY/);
+    expect(() => parseEnv({ ...valid, AI_PROVIDER: "anthropic", ANTHROPIC_API_KEY: key })).toThrow(/AI_MONTHLY_BUDGET_USD/);
+    expect(parseEnv({ ...valid, AI_PROVIDER: "anthropic", ANTHROPIC_API_KEY: key, AI_MONTHLY_BUDGET_USD: "5" }).AI_MONTHLY_BUDGET_USD).toBe(5);
+  });
+
+  it("refuse scripted replies in production unless a test flag says so", () => {
+    expect(() => parseEnv({ ...valid, NODE_ENV: "production", AI_PROVIDER: "scripted" })).toThrow(/development and tests only/);
+    expect(parseEnv({ ...valid, NODE_ENV: "production", AI_PROVIDER: "scripted", AI_SCRIPTED_FOR_TESTS: "true" }).AI_PROVIDER).toBe("scripted");
+  });
+
+  it("reject a malformed key, model or limit", () => {
+    expect(() => parseEnv({ ...valid, ANTHROPIC_API_KEY: "abc" })).toThrow(/ANTHROPIC_API_KEY/);
+    expect(() => parseEnv({ ...valid, AI_MODEL: "gpt-5" })).toThrow(/AI_MODEL/);
+    expect(() => parseEnv({ ...valid, AI_DAILY_LIMIT: "0" })).toThrow(/AI_DAILY_LIMIT/);
+  });
+});

@@ -67,6 +67,8 @@ Sessions are HTTP-only, `SameSite=Lax`, `Secure` in production. See the Better A
 | journal | `reopenQuestionAction(formData)` | `id` | stays on the page; clears the answer | 4 | Done (H6) |
 | journal | `saveActivityAction` (H6 addition) | `continuesId?` (new entries only; must be the student's entry) | | 4 | Done (H6) |
 | journal | Search page `GET /journal/search` (a page, not an action) | `q` (≤ 200 characters; up to 8 words used), plus the timeline filters `type, course, space, topic, from, to` | journal entries, Library entries and topics matching every word as a prefix, ranked (`modules/journal/search.ts`, ADR-041) | 4 | Done (H5) |
+| ai | `setAIEnabledAction(prev, formData)` | `ai` = `on`/`off` | `{ ok }`; turns AI on or off for the signed-in student only | 5 | Done (A1) |
+| ai | `checkAIAction()` | — | `{ ok, data: message }`: one tiny request through `runAI` (`CONNECTION_CHECK`), logged and counted like any other; errors are the plain messages in `modules/ai/schema.ts` | 5 | Done (A1) |
 | ai | `askAssistant`, `decideAction` | | | 5 | Planned |
 | account | `exportData`, `deleteAccount` | | | 6 | Planned |
 

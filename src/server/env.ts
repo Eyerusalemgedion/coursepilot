@@ -49,7 +49,39 @@ const EnvSchema = z.object({
   TELEGRAM_API_BASE_FOR_TESTS: z.url().optional(),
   // Tests only: send all Google requests to a fake server at this address.
   GOOGLE_API_BASE_FOR_TESTS: z.url().optional(),
+  // AI (Phase 5, ADR-042). "none" (the default) means no AI anywhere.
+  // "anthropic" sends requests to Claude and needs a key and a monthly budget.
+  // "scripted" returns canned replies without any network, for development
+  // and end-to-end tests; it is refused in production.
+  AI_PROVIDER: z.enum(["none", "anthropic", "scripted"]).default("none"),
+  ANTHROPIC_API_KEY: z
+    .string()
+    .regex(/^sk-ant-[A-Za-z0-9_-]{20,}$/, { error: "ANTHROPIC_API_KEY must look like sk-ant-... (from the Anthropic Console)" })
+    .optional(),
+  AI_MODEL: z
+    .string()
+    .regex(/^claude-[a-z0-9-]+$/, { error: "AI_MODEL must be a Claude model ID such as claude-sonnet-5-5" })
+    .default("claude-sonnet-5-5"),
+  // Requests one student may send per day (their own time zone).
+  AI_DAILY_LIMIT: z.coerce.number().int().min(1).max(10_000).default(50),
+  // Estimated spend for the whole app per calendar month (UTC), in US dollars.
+  // Required with AI_PROVIDER=anthropic, so there is never an unlimited default.
+  AI_MONTHLY_BUDGET_USD: z.coerce.number().positive().max(100_000).optional(),
+  // Tests only: allow AI_PROVIDER=scripted in a production build, which the
+  // end-to-end tests run. Never set this on a public server.
+  AI_SCRIPTED_FOR_TESTS: z.enum(["true", "false"]).optional(),
 }).superRefine((e, ctx) => {
+  if (e.AI_PROVIDER === "anthropic") {
+    if (!e.ANTHROPIC_API_KEY) {
+      ctx.addIssue({ code: "custom", path: ["ANTHROPIC_API_KEY"], message: "AI_PROVIDER=anthropic needs ANTHROPIC_API_KEY" });
+    }
+    if (e.AI_MONTHLY_BUDGET_USD === undefined) {
+      ctx.addIssue({ code: "custom", path: ["AI_MONTHLY_BUDGET_USD"], message: "AI_PROVIDER=anthropic needs AI_MONTHLY_BUDGET_USD (a spending limit in US dollars, e.g. 5)" });
+    }
+  }
+  if (e.AI_PROVIDER === "scripted" && e.NODE_ENV === "production" && e.AI_SCRIPTED_FOR_TESTS !== "true") {
+    ctx.addIssue({ code: "custom", path: ["AI_PROVIDER"], message: "AI_PROVIDER=scripted is for development and tests only" });
+  }
   const telegram = [e.TELEGRAM_BOT_TOKEN, e.TELEGRAM_BOT_USERNAME, e.TELEGRAM_WEBHOOK_SECRET];
   if (Boolean(e.GOOGLE_CLIENT_ID) !== Boolean(e.GOOGLE_CLIENT_SECRET)) {
     ctx.addIssue({ code: "custom", path: ["GOOGLE_CLIENT_ID"], message: "Set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither" });
@@ -107,6 +139,22 @@ export function googleConfig() {
 }
 
 export type GoogleConfig = NonNullable<ReturnType<typeof googleConfig>>;
+
+/** AI settings when a provider is configured, otherwise null (ADR-042). */
+export function aiConfig() {
+  const e = env();
+  if (e.AI_PROVIDER === "none") return null;
+  return {
+    provider: e.AI_PROVIDER,
+    apiKey: e.ANTHROPIC_API_KEY ?? null,
+    model: e.AI_MODEL,
+    dailyLimit: e.AI_DAILY_LIMIT,
+    // Scripted replies cost nothing; give them a budget so the same checks run.
+    monthlyBudgetMicros: Math.round((e.AI_MONTHLY_BUDGET_USD ?? 1) * 1_000_000),
+  };
+}
+
+export type AIConfig = NonNullable<ReturnType<typeof aiConfig>>;
 
 export function env(): Env {
   cached ??= parseEnv(process.env);

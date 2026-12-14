@@ -77,6 +77,8 @@ Common rules for every feature:
 - **Unresolved questions:** activities with `confusedBy` and no `questionResolvedAt`.
 
 ## Phase 5 — AI Foundation (outline)
+Plan: `AI_FOUNDATION.md`.
+- **AI settings (A1 built):** Settings → AI shows whether AI is set up on the server, Off (default) or On; the disclosure of what is sent and to whom comes before the switch. "Check AI" sends one tiny request. "Your AI use" shows today's requests against the daily limit, this month's requests, tokens and estimated cost, and the last 10 requests (feature, result, model, tokens, cost; never content). Every AI request is refused before sending when AI isn't configured, the student has it off, today's limit is reached, or the month's app-wide budget would be passed, each with one plain message.
 - **Summaries:** only from extracted text we actually have; else return "content not accessible".
 - **Topic suggestions:** stored as `origin=AI` unconfirmed until accepted.
 - **Assistant:** retrieval over user's own records; each answer includes citations.

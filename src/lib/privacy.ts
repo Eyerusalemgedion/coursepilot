@@ -35,10 +35,35 @@ export const DATA_WE_COLLECT: DataEntry[] = [
     detail:
       "Telegram: your Telegram user ID and username, and the messages you forward to the bot, with their files (PDFs, Word files and photos up to 20 MB, stored privately) and the text CoursePilot reads from PDFs and Word files. Moodle or other calendar links: the link, stored encrypted. Google Classroom: your Google email and an access token, stored encrypted, with read-only permission. Disconnecting removes the stored credentials.",
   },
+  {
+    what: "AI use, if you turn AI on",
+    why: "To keep AI within its daily and monthly limits and show you what it cost.",
+    detail:
+      "For each AI request: when, which feature, which model answered, how many tokens it used, its estimated cost, and whether it worked. Not the text that was sent or the answer. Also the date you turned AI on.",
+  },
 ];
 
 export const DATA_PROMISES = [
   "No ads, and your data is never sold.",
   "Nothing is shared with other students. Institutions you type stay yours and are never shown as officially verified.",
-  "No AI service receives your data today. When the AI assistant arrives, it will send only what a request needs, and you'll be told before it does.",
+  "AI is off until you turn it on in Settings. While it is off, nothing of yours is sent to an AI service.",
 ] as const;
+
+// What happens when a student turns AI on (ADR-042). Shown next to the switch
+// in Settings and on /privacy, so the two always say the same thing. Keep it
+// true to src/modules/ai and docs/AI_FOUNDATION.md §4.
+export const AI_DISCLOSURE = {
+  provider: "Anthropic (Claude)",
+  points: [
+    "Off by default. Nothing is sent until you turn AI on, and you can turn it off at any time.",
+    "Only when you press an AI button, and only what that request needs: for example the one Library item you ask it to summarize. Never your email, password, fees, receipts or connected-account tokens.",
+    "It goes to Anthropic, the company that makes the Claude models. Under Anthropic's commercial terms, what CoursePilot sends is not used to train their models, and is deleted from their systems within 30 days (longer only where the law requires or for misuse checks).",
+    "Anything the AI writes is labelled AI. It suggests, and you decide; it never changes your records by itself.",
+    "CoursePilot keeps a log of each AI request (which feature, which model, tokens used and estimated cost), but not what was sent or answered. You can see it under Your AI use.",
+    "There is a daily limit per student and a monthly spending limit for the whole app.",
+  ],
+  links: [
+    { label: "Anthropic: is my data used for model training?", href: "https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training" },
+    { label: "Anthropic: how long is API data kept?", href: "https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data" },
+  ],
+} as const;
