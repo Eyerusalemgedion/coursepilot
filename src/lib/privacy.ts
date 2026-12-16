@@ -39,7 +39,7 @@ export const DATA_WE_COLLECT: DataEntry[] = [
     what: "AI use, if you turn AI on",
     why: "To keep AI within its daily and monthly limits and show you what it cost.",
     detail:
-      "For each AI request: when, which feature, which model answered, how many tokens it used, its estimated cost, and whether it worked. Not the text that was sent or the answer. Also the date you turned AI on, and the AI summaries you ask for, kept with their Library entry, labelled AI, and deleted with it or whenever you choose. AI suggestions (topics, links) are kept with what you decided, as a record you can see on the Suggestions page.",
+      "For each AI request: when, which feature, which model answered, how many tokens it used, its estimated cost, and whether it worked. Not the text that was sent or the answer. Also the date you turned AI on, and the AI summaries you ask for, kept with their Library entry, labelled AI, and deleted with it or whenever you choose. AI suggestions (topics, links) are kept with what you decided, as a record you can see on the Suggestions page. Assistant conversations (your questions and its answers, with links to the records they cite) are kept until you delete them.",
   },
 ];
 
@@ -56,10 +56,10 @@ export const AI_DISCLOSURE = {
   provider: "Anthropic (Claude)",
   points: [
     "Off by default. Nothing is sent until you turn AI on, and you can turn it off at any time.",
-    "Only when you press an AI button, and only what that request needs: the one Library item you ask it to summarize; for topic suggestions, the text of the notes and read files linked to that space or course plus its topic names; to match one Library item to your topics, that item's text plus your topic names and where they are. Never your email, password, fees, receipts or connected-account tokens.",
+    "Only when you press an AI button, and only what that request needs: the one Library item you ask it to summarize; for topic suggestions, the text of the notes and read files linked to that space or course plus its topic names; to match one Library item to your topics, that item's text plus your topic names and where they are. For a question to the Assistant: your question, your last few questions and answers in that conversation, and the records its searches find (entries, notes, read files and topic names, as much as the answer needs). Never your email, password, fees, receipts or connected-account tokens.",
     "It goes to Anthropic, the company that makes the Claude models. Under Anthropic's commercial terms, what CoursePilot sends is not used to train their models, and is deleted from their systems within 30 days (longer only where the law requires or for misuse checks).",
-    "Anything the AI writes is labelled AI. It suggests, and you decide; it never changes your records by itself.",
-    "CoursePilot keeps a log of each AI request (which feature, which model, tokens used and estimated cost), but not what was sent or answered. You can see it under Your AI use.",
+    "Anything the AI writes is labelled AI. It suggests, and you decide. It changes nothing by itself, except adding links between your own items if you choose “Auto for low-risk”, each with Undo.",
+    "CoursePilot keeps a log of each AI request (which feature, which model, tokens used and estimated cost), but not what was sent. You can see it under Your AI use. What you keep (summaries, Assistant conversations) you can delete.",
     "There is a daily limit per student and a monthly spending limit for the whole app.",
   ],
   links: [

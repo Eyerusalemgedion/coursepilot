@@ -24,6 +24,8 @@ export const SECTIONS: Section[] = [
   { slug: "journal", label: "Journal", href: "/journal", status: "available", phase: 4, summary: "Record what you studied, practiced and what confused you, and look back on it." },
   // One place for everything proposed to the student, by the Inbox rules or by AI (A3, ADR-044).
   { slug: "suggestions", label: "Suggestions", href: "/suggestions", status: "available", phase: 5, summary: "Changes CoursePilot proposes, from your Inbox and from AI, for you to accept, change or dismiss." },
+  // "Ask my history" (A5, ADR-046): answers from the student's own records, with sources. Uses AI, which is off until the student turns it on.
+  { slug: "assistant", label: "Assistant", href: "/assistant", status: "available", phase: 5, summary: "Ask questions about your own notes and journal, answered by AI from your records with links to the sources. Off until you turn AI on." },
   { slug: "settings", label: "Settings", href: "/settings", status: "available", summary: "Profile and preferences." },
 ];
 

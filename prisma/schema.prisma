@@ -72,6 +72,9 @@ model User {
   aiRequests           AIRequest[]
   resourceSummaries    ResourceSummary[]
 
+  aiConversations AIConversation[]
+  aiMessages      AIMessage[]
+
   @@map("user")
 }
 
@@ -979,6 +982,9 @@ model SuggestedAction {
   learningSpace   LearningSpace?      @relation(fields: [learningSpaceId], references: [id], onDelete: Cascade)
   courseId        String?
   course          Course?             @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  // Proposed by the assistant in this answer (A5).
+  aiMessageId     String?
+  aiMessage       AIMessage?          @relation(fields: [aiMessageId], references: [id], onDelete: SetNull)
   kind            SuggestedActionKind
   // What was proposed, checked against the kind's schema (src/modules/suggestions/schema.ts).
   payload         Json
@@ -1003,6 +1009,7 @@ model SuggestedAction {
   @@index([resourceId])
   @@index([learningSpaceId])
   @@index([courseId])
+  @@index([aiMessageId])
   @@map("suggested_action")
 }
 
@@ -1442,6 +1449,8 @@ enum AIFeature {
   // A4: "Suggest topics" on a space or course, and "Find matching topics" on a Library item.
   TOPIC_SUGGESTION
   TOPIC_MATCH
+  // A5: one round of the "Ask my history" assistant (a question can take a few: search, open, answer).
+  ASSISTANT
 }
 
 enum AIRequestStatus {
@@ -1507,4 +1516,54 @@ model ResourceSummary {
 
   @@index([userId])
   @@map("resource_summary")
+}
+
+// "Ask my history" (A5, ADR-046). A conversation belongs to one student and is
+// deleted with the account. Only the questions and the checked answers are
+// kept, never the records the tools read (those stay where they are).
+model AIConversation {
+  id        String      @id @default(cuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // The first question, shortened.
+  title     String
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  messages  AIMessage[]
+
+  @@index([userId, updatedAt])
+  @@map("ai_conversation")
+}
+
+enum AIMessageRole {
+  USER
+  ASSISTANT
+}
+
+enum AIAnswerStatus {
+  // The answer cites at least one record the tools returned.
+  ANSWERED
+  // Nothing in the student's records backed an answer, so none is given.
+  NOT_FOUND
+}
+
+model AIMessage {
+  id             String            @id @default(cuid())
+  userId         String
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversationId String
+  conversation   AIConversation    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           AIMessageRole
+  // The question, or the answer with [1], [2] … pointing at `citations`.
+  content        String
+  // [{ n, type: "entry" | "resource" | "topic", id, title }]: only records the tools returned for this student.
+  citations      Json              @default("[]")
+  status         AIAnswerStatus?
+  model          String?
+  createdAt      DateTime          @default(now())
+  suggestions    SuggestedAction[]
+
+  @@index([conversationId, createdAt])
+  @@index([userId])
+  @@map("ai_message")
 }

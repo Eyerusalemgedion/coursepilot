@@ -1,4 +1,4 @@
-import type { AIProvider, AIReply, AIRequestInput } from "./types";
+import { messageText, type AIProvider, type AIReply, type AIRequestInput } from "./types";
 
 // A provider that never touches the network (ADR-042). Tests give it a script
 // of replies (or errors) and read back the requests it received. In
@@ -17,7 +17,8 @@ export const SCRIPTED_MODEL_NOTE = "Scripted test reply: nothing was sent to an 
  */
 export function defaultScriptedText(input: AIRequestInput): string {
   const props = (input.jsonSchema?.properties ?? {}) as Record<string, unknown>;
-  const content = input.messages.at(-1)?.content ?? "";
+  const last = input.messages.at(-1);
+  const content = last ? messageText(last) : "";
   const sentencesOf = (material: string) =>
     material
       .split(/(?<=[.!?\u1362])\s+|\n+/)
@@ -50,6 +51,24 @@ export function defaultScriptedText(input: AIRequestInput): string {
   return SCRIPTED_MODEL_NOTE;
 }
 
+/**
+ * The default turn for a request with tools (A5 assistant): first search for
+ * the question's longest word; once results are back, answer citing the first record
+ * returned, or with no citation when nothing was found (which the assistant
+ * turns into "I couldn't find this in your records").
+ */
+export function defaultScriptedToolTurn(input: AIRequestInput): Partial<AIReply> {
+  const last = input.messages.at(-1);
+  if (last?.role === "user" && Array.isArray(last.content)) {
+    const ref = /<record ref="([A-Z]\d+)"/.exec(messageText(last))?.[1];
+    return { text: ref ? `${SCRIPTED_MODEL_NOTE} The first matching record is this one [${ref}].` : `${SCRIPTED_MODEL_NOTE} Nothing matched.`, toolCalls: [] };
+  }
+  const question = /<question>\n([\s\S]*?)\n<\/question>/.exec(last ? messageText(last) : "")?.[1] ?? "";
+  const query = question.replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter(Boolean).sort((a, b) => b.length - a.length)[0] || question.slice(0, 50);
+  const call = { id: "scripted_1", name: "search", input: { query } };
+  return { text: "", stopReason: "tool_use", toolCalls: [call], providerContent: [{ type: "tool_use", ...call }] };
+}
+
 export function createScriptedProvider(script: ScriptStep[] = []) {
   const queue = [...script];
   const received: { model: string; input: AIRequestInput }[] = [];
@@ -62,16 +81,19 @@ export function createScriptedProvider(script: ScriptStep[] = []) {
       const next = queue.shift();
       const step = typeof next === "function" ? next(input) : next;
       if (step instanceof Error) throw step;
-      const text = step?.text ?? defaultScriptedText(input);
+      const tooled = !step && input.tools?.length ? defaultScriptedToolTurn(input) : null;
+      const text = step?.text ?? tooled?.text ?? defaultScriptedText(input);
       return {
+        toolCalls: step?.toolCalls ?? tooled?.toolCalls,
+        providerContent: step?.providerContent ?? tooled?.providerContent,
         text,
-        stopReason: step?.stopReason ?? "done",
+        stopReason: step?.stopReason ?? tooled?.stopReason ?? "done",
         model: step?.model ?? model,
         // Rough token counts so usage and limits behave as with a real provider.
         usage: step?.usage ?? [
           {
             model,
-            inputTokens: Math.ceil((input.system.length + input.messages.reduce((n, m) => n + m.content.length, 0)) / 4),
+            inputTokens: Math.ceil((input.system.length + input.messages.reduce((n, m) => n + messageText(m).length, 0)) / 4),
             outputTokens: Math.ceil(text.length / 4),
             cacheReadTokens: 0,
             cacheWriteTokens: 0,

@@ -30,7 +30,8 @@ import {
 //      that one is listed under "Done by AI" with Undo.
 // Every query filters by `userId`.
 
-export type ProposeSource = { resourceId?: string; learningSpaceId?: string; courseId?: string };
+/** Where a suggestion came from: the page it was made on, or the assistant answer (A5) that proposed it. */
+export type ProposeSource = { resourceId?: string; learningSpaceId?: string; courseId?: string; aiMessageId?: string };
 export type ProposeResult = { created: number; autoRun: number; skipped: number };
 
 type Tx = Prisma.TransactionClient;
@@ -83,7 +84,8 @@ export async function proposeSuggestions(userId: string, proposals: unknown[], s
     spaces: source.learningSpaceId ? [source.learningSpaceId] : [],
     courses: source.courseId ? [source.courseId] : [],
   });
-  if (!sourceOk) return { ...result, skipped: proposals.length };
+  const messageOk = !source.aiMessageId || (await db.aIMessage.count({ where: { id: source.aiMessageId, userId, role: "ASSISTANT" } })) === 1;
+  if (!sourceOk || !messageOk) return { ...result, skipped: proposals.length };
 
   const profile = await db.profile.findUnique({ where: { userId }, select: { aiAutonomy: true, aiEnabledAt: true } });
   const autoAllowed = profile?.aiAutonomy === "AUTO_LOW_RISK" && profile.aiEnabledAt !== null;
@@ -118,6 +120,7 @@ export async function proposeSuggestions(userId: string, proposals: unknown[], s
           resourceId: source.resourceId,
           learningSpaceId: source.learningSpaceId,
           courseId: source.courseId,
+          aiMessageId: source.aiMessageId,
         },
         select: { id: true, riskLevel: true },
       });
@@ -417,4 +420,21 @@ export async function listSuggestionsFor(userId: string, source: { learningSpace
 
 export async function countPendingSuggestions(userId: string) {
   return db.suggestedAction.count({ where: { userId, status: "PROPOSED" } });
+}
+
+/** The suggestions each assistant answer in a conversation made (A5), by message id, in every state. */
+export async function listSuggestionsForConversation(userId: string, conversationId: string): Promise<Map<string, SuggestionView[]>> {
+  const rows = await db.suggestedAction.findMany({
+    where: { userId, aiMessage: { conversationId, userId } },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    take: 200,
+    select: { ...viewSelect, aiMessageId: true },
+  });
+  const views = await toViews(userId, rows);
+  const out = new Map<string, SuggestionView[]>();
+  rows.forEach((row, i) => {
+    if (!row.aiMessageId) return;
+    out.set(row.aiMessageId, [...(out.get(row.aiMessageId) ?? []), views[i]]);
+  });
+  return out;
 }

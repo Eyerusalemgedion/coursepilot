@@ -127,14 +127,14 @@ Plan and open questions: [`LEARNING_HISTORY.md`](LEARNING_HISTORY.md) (approved 
 | 4.8 | Skills, projects, evidence (minimal) | ⬜ deferred until after Phase 5 (owner, 2026-12-13); evidence on entries comes with H1 as linked Library resources |
 
 ## Phase 5 — AI Foundation
-Plan and open questions: [`AI_FOUNDATION.md`](AI_FOUNDATION.md) (approved 2026-12-14 with the owner's decisions in §7: Sonnet 5.5 default, AI off by default, one PR at a time; increments A1–A6 map to the items below: A1 = 5.1, A2 = 5.2, A3 = 5.5 + 5.6, A4 = 5.3, A5 = 5.4, A6 = 5.7). A1–A4 built 2026-12-14.
+Plan and open questions: [`AI_FOUNDATION.md`](AI_FOUNDATION.md) (approved 2026-12-14 with the owner's decisions in §7: Sonnet 5.5 default, AI off by default, one PR at a time; increments A1–A6 map to the items below: A1 = 5.1, A2 = 5.2, A3 = 5.5 + 5.6, A4 = 5.3, A5 = 5.4, A6 = 5.7). A1–A4 built 2026-12-14, A5 2026-12-16.
 
 | # | Item | Status |
 |---|---|---|
 | 5.1 | Provider-independent `AIService` + config + usage logging | ✅ A1: `runAI` with Anthropic and scripted adapters, off by default per student, daily limit + monthly budget checked before sending, `AIRequest` usage log (no content), Settings switch with disclosure, "Check AI" and "Your AI use" (ADR-042) |
 | 5.2 | Resource summaries (honest about inaccessible content) | ✅ A2: "Summarize with AI" on notes and read files; every key point's quote checked against the text, unmatched points dropped, nothing saved if none match; links/images/scans say why they can't be summarized; stored apart in `ResourceSummary`, labelled AI, marked out of date when the text changes (ADR-043) |
 | 5.3 | Topic suggestions (unconfirmed until accepted) | ✅ A4: "Suggest topics with AI" on spaces and courses and "Find matching topics with AI" on Library entries; every suggestion quotes the student's text (checked), duplicates never proposed, results wait as suggestions (links may auto-run with Undo); accepted topics carry the AI label until renamed (ADR-045) |
-| 5.4 | Study assistant with retrieval + citations | ⬜ |
+| 5.4 | Study assistant with retrieval + citations | ✅ A5: "Assistant" page answers questions about the student's own Journal, Library and topics through read-only search tools; only citations to records the tools returned are kept, otherwise "I couldn't find this in your records"; conversations saved and deletable; can propose topic links (ADR-046) |
 | 5.5 | `AIAction` proposals + approval UI + executor | ✅ A3: proposals are `SuggestedAction` rows (no `AIAction` table); one Suggestions page for Inbox and AI suggestions with accept, edit, dismiss and batch; the executor runs only add-only kinds through the normal services (ADR-044) |
 | 5.6 | Autonomy setting enforced | ✅ A3: only link additions may run without asking ("Auto for low-risk", AI on), listed under "Done by AI" with Undo; everything else waits; enforced in the service and by database checks (ADR-044) |
 | 5.7 | Dashboard AI recommendations | ⬜ |

@@ -55,6 +55,40 @@ describe("Anthropic adapter", () => {
       stopReason: "done",
       model: "claude-sonnet-5-5",
       usage: [{ model: "claude-sonnet-5-5", inputTokens: 12, outputTokens: 3, cacheReadTokens: 0, cacheWriteTokens: 0 }],
+      toolCalls: [],
+      providerContent: [{ type: "text", text: "OK" }],
+    });
+  });
+
+  it("sends tools, passes the model's turn back unchanged and returns its tool calls (A5)", async () => {
+    const turn = [
+      { type: "thinking", thinking: "", signature: "sig" },
+      { type: "tool_use", id: "toolu_1", name: "search", input: { query: "recursion" } },
+    ];
+    const { fn, calls } = fakeFetch(200, message({ content: turn, stop_reason: "tool_use" }));
+    const provider = createAnthropicProvider({ apiKey: "sk-ant-test-key-test-key-test-key", fetch: fn, maxRetries: 0 });
+    const tools = [{ name: "search", description: "Search records", inputSchema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] } }];
+    const reply = await provider.generate("claude-sonnet-5-5", { ...input, tools });
+    expect(reply.stopReason).toBe("tool_use");
+    expect(reply.toolCalls).toEqual([{ id: "toolu_1", name: "search", input: { query: "recursion" } }]);
+    expect(calls[0].body.tools).toEqual([{ name: "search", description: "Search records", input_schema: tools[0].inputSchema }]);
+
+    const next = buildAnthropicParams("claude-sonnet-5-5", {
+      ...input,
+      tools,
+      messages: [
+        { role: "user", content: "hello" },
+        { role: "assistant", content: { providerContent: reply.providerContent } },
+        { role: "user", content: [{ type: "tool_result", toolUseId: "toolu_1", content: "<results/>" }, { type: "tool_result", toolUseId: "toolu_2", content: "bad", isError: true }] },
+      ],
+    });
+    expect(next.messages[1]).toEqual({ role: "assistant", content: turn });
+    expect(next.messages[2]).toEqual({
+      role: "user",
+      content: [
+        { type: "tool_result", tool_use_id: "toolu_1", content: "<results/>" },
+        { type: "tool_result", tool_use_id: "toolu_2", content: "bad", is_error: true },
+      ],
     });
   });
 
