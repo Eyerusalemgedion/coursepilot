@@ -15,7 +15,10 @@ for (const colorScheme of ["light", "dark"] as const) {
     // Off by default, with what turning it on means before the button.
     await expect(ai.getByText("Nothing of yours is sent to an AI service.")).toBeVisible();
     await expect(ai.getByText("Test mode: replies are scripted")).toBeVisible();
-    await expect(ai.getByText(/not used to train their models/)).toBeVisible();
+    // Test mode names no real provider, so it shows no provider's data promises (ADR-048).
+    await expect(ai.getByText(/Provider: Scripted test replies/)).toBeVisible();
+    await expect(ai.getByText(/requests go to no provider \(test mode\)/)).toBeVisible();
+    await expect(ai.getByRole("group", { name: "AI provider" })).toHaveCount(0);
     await expect(ai.getByText("No AI requests yet.")).toBeVisible();
     await expect(ai.getByRole("button", { name: "Check AI" })).toHaveCount(0);
     await expectNoViolations(page);
@@ -42,6 +45,9 @@ for (const colorScheme of ["light", "dark"] as const) {
 test("the privacy page explains what AI sends and to whom", async ({ page }) => {
   await page.goto("/privacy#ai");
   await expect(page.getByRole("heading", { name: "AI", exact: true })).toBeVisible();
-  await expect(page.getByText(/requests go to Anthropic \(Claude\)/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Anthropic (Claude)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Google (Gemini)" })).toBeVisible();
+  // The free-tier caveat is stated, not hidden (ADR-048).
+  await expect(page.getByText(/On Google's free tier, Google may use what CoursePilot sends/)).toBeVisible();
   await expect(page.getByText(/Off by default/)).toBeVisible();
 });

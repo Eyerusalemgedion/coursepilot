@@ -1,9 +1,10 @@
 import "server-only";
 import { db } from "@/server/db";
 import { aiRuntime, type AIRuntime } from "@/server/ai";
+import { availableAIProviders, type AIProviderName } from "@/server/env";
 import { estimateCostMicros } from "@/server/ai/pricing";
 import { AIProviderError, messageText, type AIReply, type AIRequestInput } from "@/server/ai/types";
-import type { AIFeature } from "@/generated/prisma/client";
+import type { AIFeature, AIProviderChoice } from "@/generated/prisma/client";
 import { todayDateOnly, toDateOnlyValue, zonedDateTimeToUtc } from "@/lib/dates";
 import type { AIBlockReason } from "./schema";
 
@@ -16,9 +17,17 @@ import type { AIBlockReason } from "./schema";
 // Then it logs the request (without its content), sends it, and records the
 // tokens and estimated cost. The userId always comes from the session.
 
-export type AIDeps = { runtime: AIRuntime | null; now?: () => Date };
+// `runtime` is the server default; `pick` (set outside tests) chooses the runtime for the student's own provider choice (ADR-048).
+export type AIDeps = {
+  runtime: AIRuntime | null;
+  now?: () => Date;
+  // The runtime for a student's chosen provider (ADR-048); without it every student gets `runtime`.
+  pick?: (choice: AIProviderName | null) => AIRuntime | null;
+  // Providers this server offers; tests pass their own.
+  available?: AIProviderName[];
+};
 
-const defaultDeps = (): AIDeps => ({ runtime: aiRuntime() });
+const defaultDeps = (): AIDeps => ({ runtime: aiRuntime(), pick: (choice) => aiRuntime(choice), available: availableAIProviders() });
 
 // A request still PENDING after this long is treated as abandoned (e.g. the
 // server restarted mid-request). It keeps its reserved cost, to be safe.
@@ -50,7 +59,7 @@ export function reserveCostMicros(model: string, input: AIRequestInput): number 
 }
 
 async function profileFor(userId: string) {
-  return db.profile.upsert({ where: { userId }, update: {}, create: { userId }, select: { aiEnabledAt: true, timezone: true } });
+  return db.profile.upsert({ where: { userId }, update: {}, create: { userId }, select: { aiEnabledAt: true, timezone: true, aiProvider: true, aiEnabledProvider: true } });
 }
 
 export async function runAI(
@@ -59,11 +68,12 @@ export async function runAI(
   input: AIRequestInput,
   deps: AIDeps = defaultDeps(),
 ): Promise<RunAIResult> {
-  const runtime = deps.runtime;
-  if (!runtime) return { ok: false, reason: "not_configured" };
+  if (!deps.runtime) return { ok: false, reason: "not_configured" };
   const now = deps.now?.() ?? new Date();
   const profile = await profileFor(userId);
-  if (!profile.aiEnabledAt) return { ok: false, reason: "off" };
+  const runtime = runtimeFor(profile, deps)!;
+  // On only for the provider whose disclosure the student accepted (ADR-048).
+  if (!isEnabledFor(profile, runtime)) return { ok: false, reason: "off" };
 
   const { config, provider } = runtime;
   const reserved = reserveCostMicros(config.model, input);
@@ -136,30 +146,89 @@ export async function runAI(
 export type AIStatus = {
   configured: boolean;
   scripted: boolean;
+  /** The provider this student's requests go to, and its model. */
+  provider: AIProviderName | null;
   model: string | null;
+  /** Providers this server has a key for (the student can pick one). */
+  available: AIProviderName[];
+  /** True when the student picked it; false when it is the server's default. */
+  chosen: boolean;
   enabled: boolean;
+  providerChanged: boolean;
   enabledAt: Date | null;
   dailyLimit: number | null;
 };
 
+const choiceName = (c: AIProviderChoice | null): AIProviderName | null => (c === "ANTHROPIC" ? "anthropic" : c === "GEMINI" ? "gemini" : null);
+const choiceOf = (p: AIProviderName): AIProviderChoice | null => (p === "anthropic" ? "ANTHROPIC" : p === "gemini" ? "GEMINI" : null);
+
+type ProfileAI = { aiEnabledAt: Date | null; aiProvider: AIProviderChoice | null; aiEnabledProvider: AIProviderChoice | null };
+
+/** The runtime this student's requests go to: their choice if offered, else the server default. */
+function runtimeFor(profile: ProfileAI, deps: AIDeps): AIRuntime | null {
+  if (!deps.runtime) return null;
+  return (deps.pick ? deps.pick(choiceName(profile.aiProvider)) : null) ?? deps.runtime;
+}
+
+/**
+ * AI counts as on only for the provider the student accepted. Turned on before
+ * Gemini existed (no provider stored) means Anthropic. Scripted replies send
+ * nothing anywhere, so any acceptance covers them.
+ */
+function isEnabledFor(profile: ProfileAI, runtime: AIRuntime | null): boolean {
+  if (!profile.aiEnabledAt || !runtime) return false;
+  if (runtime.config.provider === "scripted") return true;
+  return (profile.aiEnabledProvider ?? "ANTHROPIC") === choiceOf(runtime.config.provider);
+}
+
 export async function getAIStatus(userId: string, deps: AIDeps = defaultDeps()): Promise<AIStatus> {
   const profile = await profileFor(userId);
-  const config = deps.runtime?.config ?? null;
+  const choice = choiceName(profile.aiProvider);
+  const runtime = runtimeFor(profile, deps);
+  const config = runtime?.config ?? null;
   return {
     configured: config !== null,
     scripted: config?.provider === "scripted",
+    provider: config?.provider ?? null,
     model: config?.model ?? null,
-    enabled: profile.aiEnabledAt !== null,
-    enabledAt: profile.aiEnabledAt,
+    available: deps.available ?? (config ? [config.provider] : []),
+    chosen: choice !== null && choice === config?.provider,
+    enabled: isEnabledFor(profile, runtime),
+    enabledAt: isEnabledFor(profile, runtime) ? profile.aiEnabledAt : null,
+    // On for an earlier provider: the server's default changed since the student accepted it.
+    providerChanged: profile.aiEnabledAt !== null && runtime !== null && !isEnabledFor(profile, runtime),
     dailyLimit: config?.dailyLimit ?? null,
   };
 }
 
-/** Turns AI on or off for this student only. Turning it on twice keeps the first date. */
-export async function setAIEnabled(userId: string, enabled: boolean, now = new Date()) {
+/**
+ * The student's provider choice (ADR-048). Only a provider this server has a
+ * key for is accepted. A change turns AI off: each provider handles data
+ * differently, so the student reads its disclosure and turns AI on again.
+ */
+export async function setAIProvider(userId: string, provider: "anthropic" | "gemini", available: AIProviderName[] = availableAIProviders()): Promise<{ ok: boolean; changed: boolean }> {
+  if (!available.includes(provider)) return { ok: false, changed: false };
   const profile = await profileFor(userId);
-  const aiEnabledAt = enabled ? (profile.aiEnabledAt ?? now) : null;
-  await db.profile.update({ where: { userId }, data: { aiEnabledAt } });
+  const next: AIProviderChoice = provider === "anthropic" ? "ANTHROPIC" : "GEMINI";
+  if (profile.aiProvider === next) return { ok: true, changed: false };
+  await db.profile.update({ where: { userId }, data: { aiProvider: next, aiEnabledAt: null, aiEnabledProvider: null } });
+  return { ok: true, changed: true };
+}
+
+/** Turns AI on or off for this student only. Turning it on twice keeps the first date. */
+export async function setAIEnabled(userId: string, enabled: boolean, now = new Date(), deps: AIDeps = defaultDeps()) {
+  const profile = await profileFor(userId);
+  if (!enabled) {
+    await db.profile.update({ where: { userId }, data: { aiEnabledAt: null, aiEnabledProvider: null } });
+    return null;
+  }
+  // Records which provider's disclosure the student accepted.
+  const runtime = runtimeFor(profile, deps);
+  // Turning on twice keeps the first date, unless it was for another provider.
+  const keep = profile.aiEnabledAt !== null && (!runtime || isEnabledFor(profile, runtime));
+  const aiEnabledAt = keep ? profile.aiEnabledAt! : now;
+  const provider = runtime ? (choiceOf(runtime.config.provider) ?? profile.aiEnabledProvider) : profile.aiEnabledProvider;
+  await db.profile.update({ where: { userId }, data: { aiEnabledAt, aiEnabledProvider: provider } });
   return aiEnabledAt;
 }
 

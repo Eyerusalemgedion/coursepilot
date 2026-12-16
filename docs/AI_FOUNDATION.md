@@ -143,3 +143,22 @@ API key: the owner will confirm separately before live API testing. Development 
 - **What it shows:** the dashboard's "Next steps" card (replacing the "AI recommendations" placeholder): up to three steps, at most one of each kind, in a fixed order: urgent deadline, topic to practise, open question, next step from the journal, goal due soon. Each has a reason built from the record's own dates and a link to act (open the course, record practice for the topic, open the entry, continue, open the space).
 - **Not built:** the optional "Explain" button from Q6 (asking the assistant about a step). The owner chose data-driven Next steps; the Assistant page already answers such questions with citations, so it can be added later if wanted.
 - **Phase 5 is complete** with A1–A6. Deferred until now and still open: Inbox AI (I5), reading photos and scans, AI-assisted setup (O10); projects and skills (H7) come after Phase 5.
+
+## 14. Gemini as a second provider (2026-12-16)
+
+The owner asked for a Gemini adapter as one separate PR, for a free first live test, with Anthropic kept fully working and the default provider unchanged. Decision record: ADR-048.
+
+- **Where the code is:** `src/server/ai/gemini.ts` (adapter), `src/server/env.ts` (`AI_PROVIDER=gemini`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `availableAIProviders`, `aiConfig(choice)`), `src/server/ai/index.ts` (one runtime per provider), `src/modules/ai/service.ts` (`setAIProvider`, per-provider consent in `runAI`), Settings AI card, `src/lib/privacy.ts`, migration `ai_provider_choice` (`Profile.aiProvider`, `Profile.aiEnabledProvider`).
+- **Google's terms, checked 2026-12-16** ([Gemini API Additional Terms](https://ai.google.dev/gemini-api/terms), last updated 2026-04-28):
+  - **Free tier:** Google may use what is sent and answered to improve its products and machine-learning technologies (which can include training); human reviewers may read and annotate it after it is disconnected from the account. Google says: don't send sensitive, confidential or personal information.
+  - **Paid tier:** not used to improve products; kept for a limited time (not stated) to detect misuse.
+  - 18 or older; apps for users in the EEA, Switzerland or the UK must use the paid tier.
+- **Rate limits:** per Google Cloud project, not per key; requests per minute, tokens per minute and requests per day (the daily count resets at midnight Pacific time). The free-tier numbers are shown only in [AI Studio](https://aistudio.google.com) and change ([Google: rate limits](https://ai.google.dev/gemini-api/docs/rate-limits)); going over returns 429, which CoursePilot shows as "AI is busy".
+- **Prices** (paid, per million tokens, in/out): `gemini-3.1-flash-lite` $0.25/$1.50 (default, has a free tier), `gemini-3.5-flash` $1.50/$9, `gemini-2.5-flash` $0.30/$2.50, `gemini-2.5-flash-lite` $0.10/$0.40, `gemini-2.5-pro` $1.25/$10, `gemini-3.1-pro-preview` $2/$12. CoursePilot estimates at these prices even on the free tier.
+- **What is safe to send on a free key:** only made-up content: invented course codes, notes written for the test, a test account. Not real notes, uploaded files, names, student numbers, grades or messages from classmates or teachers. `npm run ai:smoke` uses only `scripts/ai-smoke/fixtures.ts`.
+- **How to test by hand:**
+  1. In `.env` (never committed): `GEMINI_API_KEY=...` from AI Studio, and `AI_MONTHLY_BUDGET_USD=1`.
+  2. `AI_SMOKE_PROVIDER=gemini npm run ai:smoke`: about 12 requests, prints pass/fail and the estimated cost. It does not touch the database.
+  3. To try it in the app: `AI_PROVIDER=gemini` (or keep `anthropic` with both keys set and pick Gemini in Settings), sign in with a test account, Settings → AI → read the Gemini block → Turn AI on → Check AI. Then Summarize a made-up note.
+- **What a pass means:** the connection, JSON replies, tool calls and error handling work with this provider today. It does not mean the AI is production-ready: answer quality across real material, free-tier limits under several students, monthly cost and the data terms for real users still need judging (Phase 6).
+

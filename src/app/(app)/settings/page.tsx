@@ -56,6 +56,10 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         configured={aiStatus.configured}
         scripted={aiStatus.scripted}
         model={aiStatus.model}
+        provider={aiStatus.provider}
+        available={aiStatus.available}
+        chosen={aiStatus.chosen}
+        providerChanged={aiStatus.providerChanged}
         enabled={aiStatus.enabled}
         enabledSince={aiStatus.enabledAt ? formatDateTime(aiStatus.enabledAt, profile.timezone) : null}
         dailyLimit={aiStatus.dailyLimit}
