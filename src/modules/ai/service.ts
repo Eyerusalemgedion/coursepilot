@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "@/server/db";
 import { aiRuntime, type AIRuntime } from "@/server/ai";
 import { estimateCostMicros } from "@/server/ai/pricing";
-import { AIProviderError, type AIReply, type AIRequestInput } from "@/server/ai/types";
+import { AIProviderError, messageText, type AIReply, type AIRequestInput } from "@/server/ai/types";
 import type { AIFeature } from "@/generated/prisma/client";
 import { todayDateOnly, toDateOnlyValue, zonedDateTimeToUtc } from "@/lib/dates";
 import type { AIBlockReason } from "./schema";
@@ -43,7 +43,7 @@ export function startOfLocalDay(now: Date, timeZone: string): Date {
  * Amharic); output at the full limit.
  */
 export function reserveCostMicros(model: string, input: AIRequestInput): number {
-  const chars = input.system.length + input.messages.reduce((n, m) => n + m.content.length, 0);
+  const chars = input.system.length + input.messages.reduce((n, m) => n + messageText(m).length, 0);
   return estimateCostMicros([
     { model, inputTokens: Math.ceil(chars / 3), outputTokens: input.maxOutputTokens, cacheReadTokens: 0, cacheWriteTokens: 0 },
   ]);

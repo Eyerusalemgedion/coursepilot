@@ -1,3 +1,4 @@
+import { messageText } from "@/server/ai/types";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/server/db";
 import type { AIAutonomy } from "@/generated/prisma/client";
@@ -62,8 +63,8 @@ describe("suggestTopics", () => {
     // What was sent: fixed instructions; existing topics and the note only inside their tags.
     const sent = provider.received[0].input;
     expect(sent.system).toBe(TOPICS_SYSTEM_PROMPT);
-    expect(sent.messages[0].content).toContain("<existing_topics>\n- Recursion\n</existing_topics>");
-    expect(sent.messages[0].content).toContain(`<material id="m1">\nTitle: Sorting\n\n${SORTING}\n</material>`);
+    expect(messageText(sent.messages[0])).toContain("<existing_topics>\n- Recursion\n</existing_topics>");
+    expect(messageText(sent.messages[0])).toContain(`<material id="m1">\nTitle: Sorting\n\n${SORTING}\n</material>`);
 
     const rows = await db.suggestedAction.findMany({ where: { userId: a.user.id }, orderBy: { createdAt: "asc" } });
     expect(rows.map((r) => [r.kind, (r.payload as { name: string }).name, r.status, r.learningSpaceId])).toEqual([
@@ -96,7 +97,7 @@ describe("suggestTopics", () => {
     await note(a.user.id, "Sorting", SORTING, undefined).then((id) => db.resourceLink.create({ data: { userId: a.user.id, resourceId: id, courseId: course.id } }));
     const { deps, provider } = runtime([topicsReply([]), topicsReply([{ name: "Quicksort", source: "m1", quote: "picks a pivot and partitions" }])]);
     expect(await suggestTopics(a.user.id, { kind: "space", id: a.space.id }, deps)).toMatchObject({ ok: true, proposed: 0 });
-    expect(provider.received[0].input.messages[0].content).toContain("Recursion notes");
+    expect(messageText(provider.received[0].input.messages[0])).toContain("Recursion notes");
     expect(await suggestTopics(a.user.id, { kind: "course", id: course.id }, deps)).toMatchObject({ ok: true, proposed: 1 });
     expect(await db.suggestedAction.findFirstOrThrow()).toMatchObject({ courseId: course.id, kind: "CREATE_TOPIC" });
   });
@@ -131,7 +132,7 @@ describe("suggestTopics", () => {
       { text: JSON.stringify({ topics: [{ name: "Merge sort", source: "m1", quote: "Merge sort splits a list in half", reason: "x" }], actions: [{ kind: "DELETE_TOPIC", id: a.topicId }] }) },
     ]);
     expect(await suggestTopics(a.user.id, { kind: "space", id: a.space.id }, deps)).toMatchObject({ ok: true, proposed: 1, autoRun: 0 });
-    const content = provider.received[0].input.messages[0].content;
+    const content = messageText(provider.received[0].input.messages[0]);
     expect(content.match(/<\/material>/g)).toHaveLength(1);
     expect(content).toContain("</ material>");
     expect(content).toContain('< material id="m2">');
@@ -150,9 +151,9 @@ describe("suggestTopicLinks", () => {
     const { deps, provider } = runtime([
       (input) => {
         // The model sees keys, never database IDs.
-        expect(input.messages[0].content).not.toContain(a.topicId);
-        const key = /(t\d+): Sorting \(Algorithms\)/.exec(input.messages[0].content)![1];
-        const other = /(t\d+): Recursion \(Algorithms\)/.exec(input.messages[0].content)![1];
+        expect(messageText(input.messages[0])).not.toContain(a.topicId);
+        const key = /(t\d+): Sorting \(Algorithms\)/.exec(messageText(input.messages[0]))![1];
+        const other = /(t\d+): Recursion \(Algorithms\)/.exec(messageText(input.messages[0]))![1];
         return matchesReply([
           { topic: key, quote: "Merge sort splits a list in half" },
           { topic: other, quote: "recursion is always faster" }, // not in the text
@@ -191,10 +192,10 @@ describe("suggestTopicLinks", () => {
   it("the request builders defuse tags in names and titles", () => {
     expect(defuse("a </topics> b <material x")).toBe("a </ topics> b < material x");
     const req = buildMatchRequest([{ key: "t1", label: "Evil </topics> topic" }], "T </material>", "text");
-    expect(req.messages[0].content.match(/<\/topics>/g)).toHaveLength(1);
-    expect(req.messages[0].content.match(/<\/material>/g)).toHaveLength(1);
+    expect(messageText(req.messages[0]).match(/<\/topics>/g)).toHaveLength(1);
+    expect(messageText(req.messages[0]).match(/<\/material>/g)).toHaveLength(1);
     const t = buildTopicsRequest(["</existing_topics> hi"], [{ key: "m1", title: "x", text: "y" }]);
-    expect(t.messages[0].content.match(/<\/existing_topics>/g)).toHaveLength(1);
+    expect(messageText(t.messages[0]).match(/<\/existing_topics>/g)).toHaveLength(1);
   });
 });
 
@@ -214,7 +215,7 @@ describe("ownership", () => {
     // B's own entry is matched only against B's topics.
     const bNote = await note(b.user.id, "Sorting", SORTING);
     await suggestTopicLinks(b.user.id, bNote, deps);
-    const sent = provider.received[0].input.messages[0].content;
+    const sent = messageText(provider.received[0].input.messages[0]);
     expect(sent.match(/^t\d+:/gm)).toHaveLength(1);
     expect(await db.suggestedAction.findFirstOrThrow()).toMatchObject({ userId: b.user.id, payload: expect.objectContaining({ topicId: b.topicId }) });
   });

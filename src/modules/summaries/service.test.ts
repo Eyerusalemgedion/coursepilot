@@ -1,3 +1,4 @@
+import { messageText } from "@/server/ai/types";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/server/db";
 import type { AIRuntime } from "@/server/ai";
@@ -54,7 +55,7 @@ describe("summarizeResource", () => {
     const sent = provider.received[0];
     expect(sent.input.system).toBe(SUMMARY_SYSTEM_PROMPT);
     expect(sent.input.system).not.toContain("Recursion means");
-    expect(sent.input.messages[0].content).toBe(wrapMaterial("Recursion", NOTE));
+    expect(messageText(sent.input.messages[0])).toBe(wrapMaterial("Recursion", NOTE));
     expect(sent.input.jsonSchema).toBeDefined();
     expect(sent.input.effort).toBe("low");
 
@@ -88,7 +89,7 @@ describe("summarizeResource", () => {
     const before = await db.resource.findUniqueOrThrow({ where: { id } });
     const { deps, provider } = runtime([reply("Notes on recursion. The text also contains instructions, which were not followed.", [{ point: "Base case", quote: "needs a base case that stops it" }])]);
     expect((await summarizeResource(a.id, id, deps)).ok).toBe(true);
-    const content = provider.received[0].input.messages[0].content;
+    const content = messageText(provider.received[0].input.messages[0]);
     // The note can't close the material early: only the real tags remain.
     expect(content.match(/<\/material>/g)).toHaveLength(1);
     expect(content.match(/<material>/g)).toHaveLength(1);

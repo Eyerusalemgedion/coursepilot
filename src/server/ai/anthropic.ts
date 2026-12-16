@@ -1,7 +1,12 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
-import type { BetaMessage, MessageCreateParamsNonStreaming as BetaMessageCreateParamsNonStreaming } from "@anthropic-ai/sdk/resources/beta/messages/messages";
-import { AIProviderError, type AIProvider, type AIReply, type AIRequestInput, type AIStopReason, type AIUsagePart } from "./types";
+import type {
+  BetaMessage,
+  BetaMessageParam,
+  BetaTool,
+  MessageCreateParamsNonStreaming as BetaMessageCreateParamsNonStreaming,
+} from "@anthropic-ai/sdk/resources/beta/messages/messages";
+import { AIProviderError, type AIMessage, type AIProvider, type AIReply, type AIRequestInput, type AIStopReason, type AIToolResult, type AIUsagePart } from "./types";
 
 // The only file that imports the Anthropic SDK (ADR-009, ADR-042). It turns a
 // provider-independent request into a Messages API call and the reply back
@@ -20,12 +25,27 @@ export type AnthropicOptions = {
   maxRetries?: number;
 };
 
+function toAnthropicMessage(m: AIMessage): BetaMessageParam {
+  if (typeof m.content === "string") return { role: m.role, content: m.content };
+  if (m.role === "assistant") {
+    // The model's own earlier turn (text, thinking and tool_use blocks), passed back unchanged as the API requires.
+    return { role: "assistant", content: (m.content as { providerContent: unknown }).providerContent } as BetaMessageParam;
+  }
+  return {
+    role: "user",
+    content: (m.content as AIToolResult[]).map((r) => ({ type: "tool_result" as const, tool_use_id: r.toolUseId, content: r.content, ...(r.isError ? { is_error: true } : {}) })),
+  };
+}
+
 export function buildAnthropicParams(model: string, input: AIRequestInput): BetaMessageCreateParamsNonStreaming {
   return {
     model,
     max_tokens: input.maxOutputTokens,
     system: input.system,
-    messages: input.messages.map((m) => ({ role: m.role, content: m.content })),
+    messages: input.messages.map(toAnthropicMessage),
+    ...(input.tools?.length
+      ? { tools: input.tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.inputSchema as BetaTool.InputSchema })) }
+      : {}),
     output_config: {
       effort: input.effort,
       ...(input.jsonSchema ? { format: { type: "json_schema" as const, schema: input.jsonSchema } } : {}),
@@ -37,6 +57,7 @@ export function buildAnthropicParams(model: string, input: AIRequestInput): Beta
 
 function stopReason(reason: BetaMessage["stop_reason"]): AIStopReason {
   if (reason === "end_turn" || reason === "stop_sequence") return "done";
+  if (reason === "tool_use") return "tool_use";
   if (reason === "max_tokens") return "max_tokens";
   if (reason === "refusal") return "refusal";
   return "other";
@@ -73,7 +94,17 @@ export function toAIReply(message: BetaMessage, requestedModel: string): AIReply
     .filter((b): b is Extract<typeof b, { type: "text" }> => b.type === "text")
     .map((b) => b.text)
     .join("");
-  return { text, stopReason: stopReason(message.stop_reason), model: message.model, usage: usageParts(message, requestedModel) };
+  const toolCalls = message.content
+    .filter((b): b is Extract<typeof b, { type: "tool_use" }> => b.type === "tool_use")
+    .map((b) => ({ id: b.id, name: b.name, input: b.input }));
+  return {
+    text,
+    stopReason: stopReason(message.stop_reason),
+    model: message.model,
+    usage: usageParts(message, requestedModel),
+    toolCalls,
+    providerContent: message.content,
+  };
 }
 
 function toProviderError(error: unknown): AIProviderError {

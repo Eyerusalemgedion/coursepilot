@@ -19,10 +19,10 @@ function refresh() {
   revalidatePath("/", "layout");
 }
 
-/** Pages a decision may return to: the Suggestions page, or the page that shows it in context (A4). */
+/** Pages a decision may return to: the Suggestions page, or the page that shows it in context (A4, and the assistant chat in A5). */
 function returnTo(formData: FormData): string {
   const v = formText(formData, "returnTo");
-  return /^\/(learn|academic\/courses|library)\/[A-Za-z0-9]{1,64}$/.test(v) ? v : "/suggestions";
+  return /^\/(learn|academic\/courses|library|assistant)\/[A-Za-z0-9]{1,64}$/.test(v) ? v : "/suggestions";
 }
 
 /** Accept or dismiss one AI suggestion from its card. */

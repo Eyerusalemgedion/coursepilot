@@ -13,6 +13,7 @@ import {
   Library,
   Lightbulb,
   Menu,
+  MessageSquareText,
   NotebookPen,
   Settings,
   Wallet,
@@ -39,6 +40,7 @@ const SECTION_ICONS: Record<string, LucideIcon> = {
   settings: Settings,
   fees: Wallet,
   suggestions: Lightbulb,
+  assistant: MessageSquareText,
 };
 
 // `counts`: how many things wait in a section (pending suggestions), shown next to its name.
