@@ -4,7 +4,7 @@ import type { AIRuntime } from "@/server/ai";
 import { createScriptedProvider, type ScriptStep } from "@/server/ai/scripted";
 import { AIProviderError, type AIRequestInput } from "@/server/ai/types";
 import { createTestUser, resetDatabase } from "../../../tests/db-helpers";
-import { getAIStatus, getAIUsage, runAI, runConnectionCheck, setAIEnabled, startOfLocalDay } from "./service";
+import { getAIStatus, getAIUsage, runAI, runConnectionCheck, setAIEnabled, setAIProvider, startOfLocalDay } from "./service";
 
 // The AI service: every check runs before anything is sent, every request is
 // logged without its content, and one student never sees or uses up another's.
@@ -188,5 +188,93 @@ describe("settings and usage are per student", () => {
       expect(result.model).toBe("claude-sonnet-5-5");
       expect(result.tokens).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("choosing a provider (ADR-048)", () => {
+  // Two fake runtimes that say they are Anthropic and Gemini; the replies are
+  // scripted, so nothing leaves the machine.
+  function providers() {
+    const anthropic = createScriptedProvider([]);
+    const gemini = createScriptedProvider([]);
+    const make = (provider: "anthropic" | "gemini", p: typeof anthropic, model: string): AIRuntime => ({
+      provider: p,
+      config: { provider, apiKey: null, model, dailyLimit: 10, monthlyBudgetMicros: 1_000_000 },
+    });
+    const rts = { anthropic: make("anthropic", anthropic, "claude-sonnet-5-5"), gemini: make("gemini", gemini, "gemini-3.1-flash-lite") };
+    const deps = {
+      runtime: rts.anthropic, // the server's default
+      pick: (choice: string | null) => (choice === "gemini" ? rts.gemini : choice === "anthropic" ? rts.anthropic : null),
+      available: ["anthropic", "gemini"] as ("anthropic" | "gemini")[],
+    };
+    return { deps, anthropic, gemini };
+  }
+
+  it("uses the server's default until the student picks another provider", async () => {
+    const a = await student("a@example.com", false);
+    const { deps, anthropic, gemini } = providers();
+    await setAIEnabled(a.id, true, new Date(), deps);
+    const status = await getAIStatus(a.id, deps);
+    expect([status.provider, status.model, status.chosen, status.enabled]).toEqual(["anthropic", "claude-sonnet-5-5", false, true]);
+    expect(status.available).toEqual(["anthropic", "gemini"]);
+    await runAI(a.id, "CONNECTION_CHECK", input, deps);
+    expect([anthropic.received.length, gemini.received.length]).toEqual([1, 0]);
+  });
+
+  it("turns AI off when the student switches, so nothing goes to Gemini before they accept its terms", async () => {
+    const a = await student("a@example.com", false);
+    const { deps, gemini } = providers();
+    await setAIEnabled(a.id, true, new Date(), deps);
+    expect(await setAIProvider(a.id, "gemini", deps.available)).toEqual({ ok: true, changed: true });
+
+    const off = await getAIStatus(a.id, deps);
+    expect([off.provider, off.chosen, off.enabled]).toEqual(["gemini", true, false]);
+    expect(await runAI(a.id, "CONNECTION_CHECK", input, deps)).toEqual({ ok: false, reason: "off" });
+    expect(gemini.received).toHaveLength(0);
+
+    await setAIEnabled(a.id, true, new Date(), deps);
+    expect((await runAI(a.id, "CONNECTION_CHECK", input, deps)).ok).toBe(true);
+    expect(gemini.received).toHaveLength(1);
+    const logged = await db.aIRequest.findFirstOrThrow({ where: { userId: a.id } });
+    expect(logged.model).toBe("gemini-3.1-flash-lite");
+    expect((await db.profile.findUniqueOrThrow({ where: { userId: a.id } })).aiEnabledProvider).toBe("GEMINI");
+  });
+
+  it("keeps AI on when the student picks the provider they already use", async () => {
+    const a = await student("a@example.com", false);
+    const { deps } = providers();
+    await setAIEnabled(a.id, true, new Date(), deps);
+    expect(await setAIProvider(a.id, "anthropic", deps.available)).toEqual({ ok: true, changed: true });
+    expect((await getAIStatus(a.id, deps)).enabled).toBe(false);
+    await setAIEnabled(a.id, true, new Date(), deps);
+    expect(await setAIProvider(a.id, "anthropic", deps.available)).toEqual({ ok: true, changed: false });
+    expect((await getAIStatus(a.id, deps)).enabled).toBe(true);
+  });
+
+  it("refuses a provider this server doesn't offer", async () => {
+    const a = await student("a@example.com", false);
+    expect(await setAIProvider(a.id, "gemini", ["anthropic"])).toEqual({ ok: false, changed: false });
+    expect((await db.profile.findUnique({ where: { userId: a.id } }))?.aiProvider ?? null).toBeNull();
+  });
+
+  it("treats AI as off when the server's default moved to a provider the student never accepted", async () => {
+    const a = await student("a@example.com", false);
+    const { deps, gemini } = providers();
+    await setAIEnabled(a.id, true, new Date(), deps); // accepted Anthropic
+    const moved = { ...deps, runtime: deps.pick("gemini") };
+    const status = await getAIStatus(a.id, moved);
+    expect([status.provider, status.enabled, status.providerChanged]).toEqual(["gemini", false, true]);
+    expect(await runAI(a.id, "CONNECTION_CHECK", input, moved)).toEqual({ ok: false, reason: "off" });
+    expect(gemini.received).toHaveLength(0);
+  });
+
+  it("changes only the student's own choice", async () => {
+    const [a, b] = await Promise.all([student("a@example.com", false), student("b@example.com", false)]);
+    const { deps } = providers();
+    await setAIEnabled(b.id, true, new Date(), deps);
+    await setAIProvider(a.id, "gemini", deps.available);
+    const [sa, sb] = await Promise.all([getAIStatus(a.id, deps), getAIStatus(b.id, deps)]);
+    expect([sa.provider, sb.provider]).toEqual(["gemini", "anthropic"]);
+    expect(sb.enabled).toBe(true);
   });
 });

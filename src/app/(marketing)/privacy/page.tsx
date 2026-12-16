@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AI_DISCLOSURE, DATA_PROMISES, DATA_WE_COLLECT } from "@/lib/privacy";
+import { AI_COMMON_POINTS, AI_PROVIDER_DISCLOSURES, DATA_PROMISES, DATA_WE_COLLECT } from "@/lib/privacy";
 import { getCurrentUser } from "@/server/session";
 import { MarketingFooter, MarketingHeader } from "../marketing-chrome";
 
@@ -45,20 +45,31 @@ export default async function PrivacyPage() {
 
           <h2 id="ai" className="mt-10 text-xl font-semibold">AI</h2>
           <p className="mt-4 text-muted-foreground">
-            If you turn AI on, requests go to {AI_DISCLOSURE.provider}. What that means:
+            If you turn AI on, requests go to the provider shown in Settings: Anthropic (Claude), or Google (Gemini) where this server offers it.
+            Settings always shows which one is active, and switching provider turns AI off until you turn it on again. For every provider:
           </p>
           <ul className="mt-4 list-disc space-y-2 pl-5 text-muted-foreground">
-            {AI_DISCLOSURE.points.map((p) => (
+            {AI_COMMON_POINTS.map((p) => (
               <li key={p}>{p}</li>
             ))}
           </ul>
-          <ul className="mt-4 space-y-1 text-sm">
-            {AI_DISCLOSURE.links.map((l) => (
-              <li key={l.href}>
-                <a href={l.href} className="font-medium text-primary underline-offset-4 hover:underline">{l.label}</a>
-              </li>
-            ))}
-          </ul>
+          {Object.entries(AI_PROVIDER_DISCLOSURES).map(([key, d]) => (
+            <section key={key} aria-labelledby={`ai-${key}`}>
+              <h3 id={`ai-${key}`} className="mt-6 font-semibold">{d.provider}</h3>
+              <ul className="mt-2 list-disc space-y-2 pl-5 text-muted-foreground">
+                {d.points.map((p) => (
+                  <li key={p}>{p}</li>
+                ))}
+              </ul>
+              <ul className="mt-3 space-y-1 text-sm">
+                {d.links.map((l) => (
+                  <li key={l.href}>
+                    <a href={l.href} className="font-medium text-primary underline-offset-4 hover:underline">{l.label}</a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
 
           <h2 className="mt-10 text-xl font-semibold">Your control</h2>
           <ul className="mt-4 list-disc space-y-2 pl-5 text-muted-foreground">

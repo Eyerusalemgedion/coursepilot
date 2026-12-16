@@ -153,6 +153,13 @@ enum AIAutonomy {
   AUTO_LOW_RISK
 }
 
+// The AI provider a student picked in Settings (ADR-048). Only providers the
+// server has a key for are offered; null = the server's default (AI_PROVIDER).
+enum AIProviderChoice {
+  ANTHROPIC
+  GEMINI
+}
+
 model Profile {
   id             String          @id @default(cuid())
   userId         String          @unique
@@ -166,6 +173,13 @@ model Profile {
   // When the student turned AI on (ADR-042). Null = off, the default: nothing
   // is ever sent to an AI provider for this student while it is null.
   aiEnabledAt    DateTime?
+  // Changing it turns AI off, so the student reads that provider's disclosure first.
+  aiProvider     AIProviderChoice?
+  // The provider whose disclosure the student accepted when turning AI on.
+  // Null for students who turned it on before Gemini existed (Anthropic then).
+  // If the provider in use differs (the server's default changed), nothing is
+  // sent until the student turns AI on again.
+  aiEnabledProvider AIProviderChoice?
   onboardedAt    DateTime?
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
