@@ -35,7 +35,7 @@ Phases 1–5 built the product: Academic Hub, Inbox, Fees, Learning Hub, Journal
 | R5 | **Speed.** Lighthouse on the landing page, dashboard, Journal, Library and Inbox (phone profile, slow network); `EXPLAIN` on the heaviest queries (dashboard, timeline, search) with indexes where they help; image sizes and fonts checked; print stylesheet for notes and journal entries. Before/after numbers in the PR. | 6.6 | — | S |
 | R6 | **Hosting and deployment.** Host and database per Q1; **S3-compatible storage driver** next to the local one (ADR-033 planned it); `prisma migrate deploy` on each release; secrets only in the host's settings; HTTPS domain; Telegram webhook and Google OAuth redirect switched to the real URL; daily database backups with **one restore actually tried**; a staging copy for UAT. `/privacy` hosting section filled. `docs/DEPLOYMENT.md` with every step so you can redo it alone. | 6.7 | R1, R3 | L |
 | R7 | **Email: password reset and verify email.** Better Auth's reset and verification flows through the provider in Q2, with rate limits and tests using a fake mail sender. Closes 1.12. | 1.12 | R6 | S |
-| R8 | **Release candidate and user testing.** Terms page and final `/privacy` (6.5); social preview image; a short Help/FAQ page with a contact address; live AI check on production with a small budget; UAT with a few students (Q6) using a written script and a feedback form; bugs fixed; `CHANGELOG.md`; tag **v1.0** after your approval. | 6.5, 6.8 | R2–R7 | M |
+| R8 | **Release candidate and user testing.** Terms page and final `/privacy` (6.5); social preview image; a short Help/FAQ page with a contact address; live AI check on production with a small budget (`npm run ai:smoke`; a free-tier Gemini key is for made-up data only, so real students' notes need a paid key, ADR-048); UAT with a few students (Q6) using a written script and a feedback form; bugs fixed; `CHANGELOG.md`; tag **v1.0** after your approval. | 6.5, 6.8 | R2–R7 | M |
 
 Each increment: tests first where they find bugs, Zod-validated actions returning `{ ok, data | error, fieldErrors }`, axe on any new page, docs updated, its own branch → PR into `main`, explained (architecture, key decisions, how to test by hand) before the next starts.
 
@@ -74,7 +74,7 @@ Each increment: tests first where they find bugs, Zod-validated actions returnin
 
 5. **Export format.** Recommended: **ZIP with JSON per section plus your original files**. Alternative: JSON only (smaller, but files would have to be downloaded one by one).
 
-6. **User testing (Q6).** Recommended: **3–5 classmates for one or two weeks on the staging copy**, AI off by default (they can turn it on; the daily limit and monthly budget apply), with a short task script and a feedback form. Who would you ask, and is their data allowed to move to the real site afterwards or should staging be wiped?
+6. **User testing (Q6).** Recommended: **3–5 classmates for one or two weeks on the staging copy**, AI off by default (they can turn it on; the daily limit and monthly budget apply; only with a paid provider key, because free-tier Gemini is for made-up data only), with a short task script and a feedback form. Who would you ask, and is their data allowed to move to the real site afterwards or should staging be wiped?
 
 7. **Analytics (Q7).** Recommended: **none for v1**, so no cookie banner is needed (sign-in cookies are essential and need no banner). Alternative: privacy-friendly analytics, opt-in, with a banner.
 
