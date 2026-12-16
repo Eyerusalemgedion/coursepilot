@@ -2,7 +2,7 @@
 
 Status legend: ✅ Done · 🟡 In progress · ⬜ Planned. Update this file in the same commit as the work.
 
-_Last updated: 2026-12-14 (Phase 5 A2 built: Library summaries with checked quotes)_
+_Last updated: 2026-12-16 (Phase 5 complete: A5 assistant and A6 Next steps built)_
 
 ## Phase overview
 
@@ -127,7 +127,7 @@ Plan and open questions: [`LEARNING_HISTORY.md`](LEARNING_HISTORY.md) (approved 
 | 4.8 | Skills, projects, evidence (minimal) | ⬜ deferred until after Phase 5 (owner, 2026-12-13); evidence on entries comes with H1 as linked Library resources |
 
 ## Phase 5 — AI Foundation
-Plan and open questions: [`AI_FOUNDATION.md`](AI_FOUNDATION.md) (approved 2026-12-14 with the owner's decisions in §7: Sonnet 5.5 default, AI off by default, one PR at a time; increments A1–A6 map to the items below: A1 = 5.1, A2 = 5.2, A3 = 5.5 + 5.6, A4 = 5.3, A5 = 5.4, A6 = 5.7). A1–A4 built 2026-12-14, A5 2026-12-16.
+Plan and open questions: [`AI_FOUNDATION.md`](AI_FOUNDATION.md) (approved 2026-12-14 with the owner's decisions in §7: Sonnet 5.5 default, AI off by default, one PR at a time; increments A1–A6 map to the items below: A1 = 5.1, A2 = 5.2, A3 = 5.5 + 5.6, A4 = 5.3, A5 = 5.4, A6 = 5.7). A1–A4 built 2026-12-14, A5 and A6 2026-12-16: Phase 5 complete.
 
 | # | Item | Status |
 |---|---|---|
@@ -137,7 +137,7 @@ Plan and open questions: [`AI_FOUNDATION.md`](AI_FOUNDATION.md) (approved 2026-1
 | 5.4 | Study assistant with retrieval + citations | ✅ A5: "Assistant" page answers questions about the student's own Journal, Library and topics through read-only search tools; only citations to records the tools returned are kept, otherwise "I couldn't find this in your records"; conversations saved and deletable; can propose topic links (ADR-046) |
 | 5.5 | `AIAction` proposals + approval UI + executor | ✅ A3: proposals are `SuggestedAction` rows (no `AIAction` table); one Suggestions page for Inbox and AI suggestions with accept, edit, dismiss and batch; the executor runs only add-only kinds through the normal services (ADR-044) |
 | 5.6 | Autonomy setting enforced | ✅ A3: only link additions may run without asking ("Auto for low-risk", AI on), listed under "Done by AI" with Undo; everything else waits; enforced in the service and by database checks (ADR-044) |
-| 5.7 | Dashboard AI recommendations | ⬜ |
+| 5.7 | Dashboard AI recommendations | ✅ A6, as the owner decided: **Next steps**, computed from the student's own data, not AI. Up to three steps (one urgent deadline, a topic to practise, an open question, a next step from the journal, a goal), each with its reason and a link; an exam soon puts its course's topics first (ADR-047). Replaces the "AI recommendations" placeholder card |
 
 ## Phase 6 — Testing and Release
 | # | Item | Status |

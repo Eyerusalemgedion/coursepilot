@@ -354,3 +354,14 @@ Each decision is short: context, the choice, alternatives, and why. New decision
   - **Kept until deleted.** Conversations belong to the student, are deleted with the account, and can be deleted any time; suggestions they made stay on the Suggestions page.
 - **Alternatives:** stuffing recent records into one prompt (no search, misses older records, sends more than needed); embeddings / pgvector (H5 search first, revisit if answers miss things); trusting the model's citations (it can invent them); streaming with citations checked afterwards (the student would see sources disappear).
 - **Why:** every claim shown links to a record the student owns and the server checked, "not found" is an honest answer, and the cost per question stays bounded by the same limits as every other AI request.
+
+## ADR-047 Dashboard "Next steps" are picked by fixed rules from the student's own records, not by AI
+- **Date:** 2026-12-16 · **Status:** Accepted (A6 in `AI_FOUNDATION.md`; roadmap 5.7; owner's decision §7.6)
+- **Context:** The roadmap planned "AI recommendations" on the dashboard. A daily AI-written plan would cost a request a day per student, can't be checked line by line, and could suggest things that aren't in the student's records. Most of what a student should do next is already in their data: deadlines, topics they marked shaky, questions they wrote down, next steps they planned.
+- **Decision:**
+  - **Rules, not a model.** `pickNextSteps` (`src/lib/next-steps.ts`, pure) takes the records the existing services already return and picks at most one step of each kind in a fixed order: the most urgent deadline (within 7 days or overdue by at most 14; oldest overdue first), a topic needing practice (H6 rules; a topic in the course of an exam within 14 days first), the newest open question, the newest unfinished "What's next", the nearest goal due within 14 days. At most three are shown.
+  - **Every step explains itself** with the record's own facts ("Due tomorrow · CS101, and not marked submitted", "You marked it “Needs review” on Dec 3") in the student's time zone, and links to where to act.
+  - **Ownership by construction:** the service only calls existing services that filter by the session user's ID; a cross-user test checks it.
+  - **Honest empty state:** with nothing to show, the card says what would appear there.
+- **Alternatives:** an AI-written daily plan (cost per student per day, hard to keep honest); a weighted score mixing all kinds (harder to explain; one kind could crowd out the rest); showing everything (the other dashboard cards already list deadlines and topics in full).
+- **Why:** the student can see why each step is there and check it against their records, it costs nothing to compute, and it keeps the owner's rule that AI never invents work for the student.
