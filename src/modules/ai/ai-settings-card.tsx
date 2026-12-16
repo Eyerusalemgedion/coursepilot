@@ -5,8 +5,9 @@ import { Sparkles } from "lucide-react";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { FormAlert } from "@/components/ui/form";
 import type { ActionResult } from "@/lib/action-result";
-import { AI_DISCLOSURE } from "@/lib/privacy";
-import { checkAIAction, setAIEnabledAction, type CheckAIState } from "./actions";
+import { AI_COMMON_POINTS, AI_PROVIDER_DISCLOSURES } from "@/lib/privacy";
+import { checkAIAction, setAIEnabledAction, setAIProviderAction, type CheckAIState } from "./actions";
+import { AI_PROVIDER_LABELS } from "./schema";
 
 export type AIUsageRow = { id: string; when: string; feature: string; status: string; model: string; tokens: number; cost: string };
 
@@ -14,6 +15,10 @@ type Props = {
   configured: boolean;
   scripted: boolean;
   model: string | null;
+  provider: string | null;
+  available: string[];
+  chosen: boolean;
+  providerChanged: boolean;
   enabled: boolean;
   enabledSince: string | null;
   dailyLimit: number | null;
@@ -32,9 +37,12 @@ const STATUS_LABELS: Record<string, string> = {
 // Settings > AI (ADR-042): the on/off switch with what it means, a check
 // that the setup works, and the student's own usage. Shows only real states:
 // not set up on this server, off, or on.
-export function AISettingsCard({ configured, scripted, model, enabled, enabledSince, dailyLimit, usage }: Props) {
+export function AISettingsCard({ configured, scripted, model, provider, available, chosen, providerChanged, enabled, enabledSince, dailyLimit, usage }: Props) {
   const [toggleState, toggle, toggling] = useActionState<ActionResult | undefined, FormData>(setAIEnabledAction, undefined);
   const [checkState, check, checking] = useActionState<CheckAIState, FormData>(() => checkAIAction(), undefined);
+  const [providerState, chooseProvider, choosing] = useActionState<ActionResult<string> | undefined, FormData>(setAIProviderAction, undefined);
+  const disclosure = provider === "anthropic" || provider === "gemini" ? AI_PROVIDER_DISCLOSURES[provider] : null;
+  const realProviders = available.filter((p) => p === "anthropic" || p === "gemini");
 
   return (
     <section aria-labelledby="ai-heading" className="space-y-4 rounded-xl border border-border bg-surface p-5">
@@ -58,15 +66,46 @@ export function AISettingsCard({ configured, scripted, model, enabled, enabledSi
           {configured && scripted && (
             <p className="text-sm text-warning">Test mode: replies are scripted on this server and nothing is sent to an AI provider.</p>
           )}
+          {configured && provider && (
+            <p className="text-sm">
+              Provider: <span className="font-medium">{AI_PROVIDER_LABELS[provider] ?? provider}</span>
+              {model && <span className="text-muted-foreground"> · model {model}</span>}
+              <span className="text-muted-foreground"> · {chosen ? "your choice" : "this server's default"}</span>
+            </p>
+          )}
+          {providerChanged && (
+            <p className="text-sm text-warning">
+              This server&rsquo;s AI provider changed since you turned AI on, so AI is off until you read what the new provider does with your data and turn it on again.
+            </p>
+          )}
         </div>
       </div>
 
       {configured && (
         <>
+          {realProviders.length > 1 && (
+            <form action={chooseProvider} className="space-y-2">
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-semibold">AI provider</legend>
+                <p className="text-sm text-muted-foreground">This server has keys for more than one provider. Switching turns AI off until you turn it on again for the new one.</p>
+                {realProviders.map((p) => (
+                  <label key={p} className="flex items-center gap-2 text-sm">
+                    <input type="radio" name="provider" value={p} defaultChecked={p === provider} className="size-4 accent-primary" />
+                    {AI_PROVIDER_LABELS[p]}
+                  </label>
+                ))}
+              </fieldset>
+              <button type="submit" disabled={choosing} className={buttonStyles.secondary}>
+                {choosing ? "Saving…" : "Use this provider"}
+              </button>
+              <div aria-live="polite">{providerState && <FormAlert tone={providerState.ok ? "success" : "error"}>{providerState.ok ? providerState.data : providerState.error}</FormAlert>}</div>
+            </form>
+          )}
+
           <div className="space-y-2 rounded-lg bg-surface-muted p-3 text-sm">
-            <p className="font-medium">When AI is on, requests go to {AI_DISCLOSURE.provider}:</p>
+            <p className="font-medium">When AI is on, requests go to {disclosure?.provider ?? "no provider (test mode)"}:</p>
             <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
-              {AI_DISCLOSURE.points.map((p) => (
+              {[...AI_COMMON_POINTS, ...(disclosure?.points ?? [])].map((p) => (
                 <li key={p}>{p}</li>
               ))}
             </ul>
@@ -146,7 +185,7 @@ export function AISettingsCard({ configured, scripted, model, enabled, enabledSi
                 </table>
               </div>
             )}
-            <p className="text-xs text-muted-foreground">Costs are estimates from public prices. Only the request details are kept, never what was sent or answered.</p>
+            <p className="text-xs text-muted-foreground">Costs are estimates from the providers&rsquo; public paid prices, also on a free tier (where the provider charges nothing), so the monthly limit still works. Only the request details are kept, never what was sent or answered.</p>
           </div>
         </>
       )}

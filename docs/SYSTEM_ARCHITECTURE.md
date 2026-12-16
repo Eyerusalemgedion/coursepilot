@@ -120,7 +120,7 @@ flowchart TB
   Act -->|user approves| Exec["Action executor<br/>(calls normal module services)"]
 ```
 
-Built in A1 (ADR-042): `src/server/ai/` holds the provider-independent types, the Anthropic adapter and a scripted adapter; `src/modules/ai/service.ts` holds `runAI`, the single entry point that checks (configured → student turned AI on → daily limit → monthly budget), logs each request in `AIRequest` without its content, and records tokens and estimated cost. Retrieval, conversations and proposals arrive in A3–A5 (`AI_FOUNDATION.md`); proposals reuse `SuggestedAction` instead of a separate `AIAction` table (owner's decision 3).
+Built in A1 (ADR-042): `src/server/ai/` holds the provider-independent types, the Anthropic adapter, the Gemini adapter (ADR-048) and a scripted adapter; `src/modules/ai/service.ts` holds `runAI`, the single entry point that checks (configured → student turned AI on → daily limit → monthly budget), logs each request in `AIRequest` without its content, and records tokens and estimated cost. Retrieval, conversations and proposals arrive in A3–A5 (`AI_FOUNDATION.md`); proposals reuse `SuggestedAction` instead of a separate `AIAction` table (owner's decision 3).
 
 Rules:
 - Features depend on an `AIService` interface, not a vendor SDK. Swapping providers is a config change.
@@ -146,6 +146,7 @@ Connectors (`src/modules/inbox/connectors/<kind>`) fetch from a source and hand 
 | Better Auth (library, runs in-app) | Authentication | 1 | Planned |
 | S3-compatible storage | Uploaded files | 3 | Planned |
 | LLM provider (Anthropic Claude, `AI_PROVIDER=anthropic`) | AI features | 5 | Adapter built (A1); needs an API key and `AI_MONTHLY_BUDGET_USD` to run |
+| LLM provider (Google Gemini, `AI_PROVIDER=gemini` or chosen in Settings) | AI features | 5 | Adapter built (ADR-048); needs `GEMINI_API_KEY` and `AI_MONTHLY_BUDGET_USD`; free tier = made-up data only |
 | Email provider (Resend or similar) | Password reset, reminders | 1/2 | Planned |
 | Hosting (Vercel or similar) | Deployment | 6 | Planned |
 | Telegram Bot API | Inbox: forward-to-bot (webhook `/api/telegram/webhook`, `TELEGRAM_SETUP.md`); later admin-added bots | 2B | Forwarding done (needs a bot token to run) |

@@ -16,11 +16,13 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "ai:smoke": "vitest run --config vitest.smoke.config.ts",
     "telegram:poll": "node --env-file=.env scripts/telegram-dev-poll.mjs",
     "telegram:webhook": "node --env-file=.env scripts/telegram-set-webhook.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
+    "@google/genai": "^3.10.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "better-auth": "1.7",

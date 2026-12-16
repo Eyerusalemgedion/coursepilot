@@ -2,7 +2,7 @@
 
 > **Status: Proposed 2026-12-16, waiting for the owner's decisions (§6).** Nothing is built until this plan is merged. Increments ship one small PR at a time, each reviewed and merged by the owner before the next starts. `DEVELOPMENT_ROADMAP.md` (section "Phase 6") stays the status list.
 >
-> _Audited against `main` @ `d43ed49` (after PR #51, Phase 5 complete)._
+> _Audited against `main` @ `d43ed49` (after PR #51, Phase 5 complete); ADR numbers updated after PR #53 (Gemini provider, ADR-048)._
 
 ## 1. What Phase 6 adds, in one paragraph
 
@@ -22,7 +22,7 @@ Phases 1–5 built the product: Academic Hub, Inbox, Fees, Learning Hub, Journal
 | Privacy / terms | Plain-language `/privacy` (hosting section empty), AI disclosure. | Terms page; hosting, processors and retention in `/privacy`. |
 | Hosting | None. Files on a local folder (`.data/files`); `after()` for background work; job runner deferred (ADR-021). | Host, managed Postgres, S3-compatible file storage driver, HTTPS domain, secrets, backups, migrations on deploy, Telegram webhook and Google redirect URL for the real domain. |
 | Email | None. | Password reset and email verification need an email provider (1.12, deferred since Phase 1). |
-| Live AI | Built and tested with the scripted adapter only. | A real provider check (being handled separately; see R8). |
+| Live AI | Built and tested with the scripted adapter only. | A live check script (`npm run ai:smoke`, PR #53, Anthropic or Gemini); a run against production comes in R8. |
 
 ## 3. Scope and order (proposed)
 
@@ -52,11 +52,11 @@ Each increment: tests first where they find bugs, Zod-validated actions returnin
 
 ## 5. Decisions to make (ADRs written when answered)
 
-- **ADR-048 Security headers and rate limits** (R1).
-- **ADR-049 Data export and account deletion** (R2): ZIP format, order of deletion, third-party revocation.
-- **ADR-050 Logging, redaction and monitoring** (R3).
-- **ADR-051 Hosting, database, file storage and backups** (R6).
-- **ADR-052 Email provider** (R7).
+- **ADR-049 Security headers and rate limits** (R1).
+- **ADR-050 Data export and account deletion** (R2): ZIP format, order of deletion, third-party revocation.
+- **ADR-051 Logging, redaction and monitoring** (R3).
+- **ADR-052 Hosting, database, file storage and backups** (R6).
+- **ADR-053 Email provider** (R7).
 
 ## 6. Questions for the owner
 

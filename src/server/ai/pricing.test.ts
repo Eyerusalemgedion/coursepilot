@@ -36,6 +36,23 @@ describe("estimateCostMicros", () => {
   });
 });
 
+describe("Gemini prices (ADR-048)", () => {
+  it("are Google's paid prices, not Claude's", () => {
+    // Flash-Lite: $0.25 in / $1.50 out per million tokens.
+    expect(priceFor("gemini-3.1-flash-lite").known).toBe(true);
+    expect(estimateCostMicros([part("gemini-3.1-flash-lite", { inputTokens: 1_000_000 })])).toBe(250_000);
+    expect(estimateCostMicros([part("gemini-3.1-flash-lite", { outputTokens: 1_000_000 })])).toBe(1_500_000);
+    expect(estimateCostMicros([part("gemini-2.5-flash", { inputTokens: 1_000_000, outputTokens: 1_000_000 })])).toBe(300_000 + 2_500_000);
+  });
+
+  it("price an unknown Gemini model at the cautious rate, so the budget stops early", () => {
+    expect(priceFor("gemini-9-ultra").known).toBe(false);
+    expect(estimateCostMicros([part("gemini-9-ultra", { outputTokens: 1000 })])).toBeGreaterThan(
+      estimateCostMicros([part("gemini-3.1-pro-preview", { outputTokens: 1000 })]),
+    );
+  });
+});
+
 describe("formatUsd", () => {
   it("shows small amounts with four decimals", () => {
     expect(formatUsd(0)).toBe("$0.00");

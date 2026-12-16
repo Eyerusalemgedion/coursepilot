@@ -2,7 +2,7 @@
 
 Status legend: ✅ Done · 🟡 In progress · ⬜ Planned. Update this file in the same commit as the work.
 
-_Last updated: 2026-12-16 (Phase 6 plan proposed in `TESTING_AND_RELEASE.md`; CI confirmed running)_
+_Last updated: 2026-12-16 (Phase 6 plan proposed in `TESTING_AND_RELEASE.md`; CI confirmed running; Gemini added as a second AI provider, ADR-048)_
 
 ## Phase overview
 
@@ -132,6 +132,7 @@ Plan and open questions: [`AI_FOUNDATION.md`](AI_FOUNDATION.md) (approved 2026-1
 | # | Item | Status |
 |---|---|---|
 | 5.1 | Provider-independent `AIService` + config + usage logging | ✅ A1: `runAI` with Anthropic and scripted adapters, off by default per student, daily limit + monthly budget checked before sending, `AIRequest` usage log (no content), Settings switch with disclosure, "Check AI" and "Your AI use" (ADR-042) |
+| 5.1b | Second provider: Google Gemini | ✅ Gemini adapter (JSON, tools, errors), `AI_PROVIDER=gemini`, provider picked per student in Settings with consent per provider, Gemini prices, Gemini disclosure (free tier may be used for training: made-up data only), `npm run ai:smoke` live check. Default provider unchanged (ADR-048) |
 | 5.2 | Resource summaries (honest about inaccessible content) | ✅ A2: "Summarize with AI" on notes and read files; every key point's quote checked against the text, unmatched points dropped, nothing saved if none match; links/images/scans say why they can't be summarized; stored apart in `ResourceSummary`, labelled AI, marked out of date when the text changes (ADR-043) |
 | 5.3 | Topic suggestions (unconfirmed until accepted) | ✅ A4: "Suggest topics with AI" on spaces and courses and "Find matching topics with AI" on Library entries; every suggestion quotes the student's text (checked), duplicates never proposed, results wait as suggestions (links may auto-run with Undo); accepted topics carry the AI label until renamed (ADR-045) |
 | 5.4 | Study assistant with retrieval + citations | ✅ A5: "Assistant" page answers questions about the student's own Journal, Library and topics through read-only search tools; only citations to records the tools returned are kept, otherwise "I couldn't find this in your records"; conversations saved and deletable; can propose topic links (ADR-046) |

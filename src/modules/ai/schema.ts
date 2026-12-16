@@ -28,3 +28,8 @@ export const AI_BLOCK_MESSAGES: Record<AIBlockReason, string> = {
 
 // Settings switch: the form sends "on" or "off".
 export const SetAIEnabledSchema = z.enum(["on", "off"], { error: "Please choose on or off." }).transform((v) => v === "on");
+
+// Settings provider choice (ADR-048): only real providers; the service also checks the server offers it.
+export const SetAIProviderSchema = z.enum(["anthropic", "gemini"], { error: "Please choose a provider." });
+
+export const AI_PROVIDER_LABELS: Record<string, string> = { anthropic: "Anthropic (Claude)", gemini: "Google (Gemini)", scripted: "Scripted test replies" };
