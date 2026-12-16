@@ -2,7 +2,7 @@
 
 Status legend: ✅ Done · 🟡 In progress · ⬜ Planned. Update this file in the same commit as the work.
 
-_Last updated: 2026-12-16 (Phase 5 complete: A5 assistant and A6 Next steps built; Gemini added as a second AI provider, ADR-048)_
+_Last updated: 2026-12-16 (Phase 6 plan proposed in `TESTING_AND_RELEASE.md`; CI confirmed running; Gemini added as a second AI provider, ADR-048)_
 
 ## Phase overview
 
@@ -31,9 +31,9 @@ Phase 3 depends only on Phase 1, so it could run in parallel with Phase 2. Phase
 | 1.7 | Dashboard layout with real empty states | 1.5, 1.6 | ✅ |
 | 1.8 | Profile & preferences page | 1.5 | ✅ |
 | 1.9 | Site basics: 404, error page, metadata, favicon, robots.txt, sitemap | 1.6 | ✅ |
-| 1.10 | CI: GitHub Actions running lint, typecheck, tests on PRs | 1.3 | 🟡 workflow added, first run pending |
+| 1.10 | CI: GitHub Actions running lint, typecheck, tests on PRs | 1.3 | ✅ runs lint, typecheck, unit/integration tests, migrations, seed and E2E on every PR and on `main` |
 | 1.11 | E2E smoke test (Playwright): sign up → dashboard | 1.7 | ✅ |
-| 1.12 | Password reset by email (needs an email provider) | 1.5 | ⬜ |
+| 1.12 | Password reset by email (needs an email provider) | 1.5 | ⬜ planned in Phase 6 as R7 |
 | 1.13 | Adopt the user's existing dashboard design, if one exists outside the repo | 1.7 | ⬜ waiting on owner |
 | 1.14 | UI toolkit: shadcn/ui setup, Lucide icons, shadcn token names, design skills (`.claude/skills`) | 1.6 | ✅ |
 | 1.15 | Automated accessibility checks (axe in Playwright) + WCAG 2.2 AA checklist (`ACCESSIBILITY.md`) | 1.6 | ✅ |
@@ -141,16 +141,19 @@ Plan and open questions: [`AI_FOUNDATION.md`](AI_FOUNDATION.md) (approved 2026-1
 | 5.7 | Dashboard AI recommendations | ✅ A6, as the owner decided: **Next steps**, computed from the student's own data, not AI. Up to three steps (one urgent deadline, a topic to practise, an open question, a next step from the journal, a goal), each with its reason and a link; an exam soon puts its course's topics first (ADR-047). Replaces the "AI recommendations" placeholder card |
 
 ## Phase 6 — Testing and Release
-| # | Item | Status |
-|---|---|---|
-| 6.1 | Security test pass (authz, IDOR, uploads, AI) | ⬜ |
-| 6.2 | Data export (JSON) and account deletion | ⬜ |
-| 6.3 | Responsive + accessibility audit (keyboard, screen reader, contrast; axe already runs in E2E since 1.15) | ⬜ |
-| 6.4 | Error handling review, logging/monitoring | ⬜ |
-| 6.5 | Privacy policy and terms pages | 🟡 plain-language `/privacy` draft done in O1 (not legal advice; hosting section to fill at 6.7); terms not started |
-| 6.6 | Performance pass (image compression, page speed) | ⬜ |
-| 6.7 | Deployment (hosting, managed Postgres, HTTPS, env secrets) | ⬜ |
-| 6.8 | User acceptance testing with a few students | ⬜ |
+Plan and open questions: [`TESTING_AND_RELEASE.md`](TESTING_AND_RELEASE.md) (proposed 2026-12-16, waiting for the owner's decisions; increments R1–R8 map to the items below). Feature freeze until v1.0 is proposed there.
+
+| # | Item | Increment | Status |
+|---|---|---|---|
+| 6.1 | Security test pass (authz, IDOR, uploads, AI), security headers, rate limits | R1 | ⬜ |
+| 6.2 | Data export (ZIP of JSON + files) and account deletion | R2 | ⬜ |
+| 6.3 | Responsive + accessibility audit (keyboard, screen reader, contrast; axe already runs in E2E since 1.15) | R4 | ⬜ |
+| 6.4 | Error handling review, logging with redaction, health check | R3 | ⬜ |
+| 6.5 | Privacy policy and terms pages | R8 | 🟡 plain-language `/privacy` draft done in O1 (not legal advice; hosting section to fill at R6); terms not started |
+| 6.6 | Performance pass (image compression, page speed, query plans) | R5 | ⬜ |
+| 6.7 | Deployment (hosting, managed Postgres, S3-compatible file storage, HTTPS, env secrets, backups) | R6 | ⬜ |
+| 6.8 | User acceptance testing with a few students, v1.0 | R8 | ⬜ |
+| 1.12 | Password reset and email verification (needs an email provider) | R7 | ⬜ |
 
 ## Polish backlog (ideas from shared "website checklist" videos)
 
