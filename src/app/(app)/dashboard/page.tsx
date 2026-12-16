@@ -30,6 +30,8 @@ import { CompactActivityList } from "@/components/journal/activity-list";
 import { recentActivities } from "@/modules/journal/service";
 import { continueLearning } from "@/modules/journal/questions";
 import { formatOccurredAt } from "@/lib/journal";
+import { getNextSteps } from "@/modules/next-steps/service";
+import { NextStepsCard } from "@/modules/next-steps/next-steps-card";
 import { requireUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -59,7 +61,7 @@ export default async function DashboardPage() {
     recentActivities(user.id, {}, DASHBOARD_LIST_LIMIT),
     continueLearning(user.id),
   ]);
-  const setup = await getSetupStatus(user.id, now);
+  const [setup, nextSteps] = await Promise.all([getSetupStatus(user.id, now), getNextSteps(user.id, profile.timezone, now)]);
   const showSetup = !setup.hidden && !setup.complete;
   const weekCount = weekItems.filter((i) => !i.done).length;
   const name = firstName(profile.displayName ?? user.name);
@@ -120,6 +122,8 @@ export default async function DashboardPage() {
           </ul>
         </section>
       )}
+
+      <NextStepsCard steps={nextSteps} />
 
       <section aria-labelledby="quick-capture-heading" className="rounded-xl border border-border bg-surface p-5 shadow-sm">
         <h2 id="quick-capture-heading" className="text-base font-semibold">Quick Capture</h2>
@@ -409,9 +413,6 @@ export default async function DashboardPage() {
         </section>
       </div>
 
-      <Card title="AI recommendations" description="Suggestions based on your own learning records." badge="Phase 5">
-        <EmptyState message="Once you have learning records, the AI assistant can suggest what to review or learn next. It will always show which records it used." />
-      </Card>
     </div>
   );
 }
