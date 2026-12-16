@@ -44,7 +44,7 @@ async function ownScope(tx: Prisma.TransactionClient, userId: string, scope: Top
   return course ? { kind: "course", id: course.id } : null;
 }
 
-const topicSelect = { id: true, name: true, understanding: true, understandingUpdatedAt: true, createdAt: true } satisfies Prisma.TopicSelect;
+const topicSelect = { id: true, name: true, understanding: true, understandingUpdatedAt: true, createdAt: true, origin: true } satisfies Prisma.TopicSelect;
 
 /** An outline: top-level topics (oldest first), each with its subtopics. */
 export async function listTopics(userId: string, scope: TopicScope) {
@@ -111,7 +111,8 @@ export async function renameTopic(userId: string, topicId: string, name: string)
       const topic = await ownTopic(tx, userId, topicId);
       if (!topic) return { ok: false as const, reason: "not-found" as const };
       if (await siblingNameTaken(tx, userId, topic.scope, topic.parentId, name, topic.id)) return { ok: false as const, reason: "duplicate-name" as const };
-      await tx.topic.updateMany({ where: { id: topic.id, userId }, data: { name } });
+      // Renaming makes it the student's own wording, so an AI-suggested topic loses its AI label (A4).
+      await tx.topic.updateMany({ where: { id: topic.id, userId }, data: { name, origin: "USER" } });
       return { ok: true as const, id: topic.id, scope: topic.scope };
     });
   } catch (error) {

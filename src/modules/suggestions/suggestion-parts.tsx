@@ -52,16 +52,19 @@ type DecideProps = {
   // CREATE_TOPIC: the proposed name, which the student can change first.
   topicName?: string;
   acceptLabel: string;
+  // Where to go after a decision; the Suggestions page if left out.
+  returnTo?: string;
 };
 
 /** Accept (optionally after changing the topic name) or dismiss one AI suggestion. */
-export function DecideForm({ id, topicName, acceptLabel }: DecideProps) {
+export function DecideForm({ id, topicName, acceptLabel, returnTo }: DecideProps) {
   const [state, action, pending] = useActionState<SuggestionActionState, FormData>(decideSuggestionAction, undefined);
   const errors = state && !state.ok ? state.fieldErrors : undefined;
   const name = state && !state.ok && state.values?.name !== undefined ? state.values.name : topicName;
   return (
     <form action={action} className="space-y-3" noValidate>
       <input type="hidden" name="id" value={id} />
+      {returnTo && <input type="hidden" name="returnTo" value={returnTo} />}
       {state && !state.ok && !errors?.name && <FormAlert tone="error">{state.error}</FormAlert>}
       {topicName !== undefined && (
         <TextField label="Topic name" name="name" id={`sg-${id}-name`} defaultValue={name} maxLength={120} errors={errors?.name} hint="You can change it before adding." />

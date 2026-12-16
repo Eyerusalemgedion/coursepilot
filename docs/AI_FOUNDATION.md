@@ -120,3 +120,11 @@ API key: the owner will confirm separately before live API testing. Development 
 - **Suggestions page** (`/suggestions`, nav item with the number waiting): Waiting for you (Inbox and AI suggestions; AI ones carry the AI badge, the reason and the quote), Accept selected / Dismiss selected, Done by AI with Undo, Couldn't be done, Recently decided.
 - **Autonomy:** as decided in §7.4; *Ask each time* behaves like *Suggest only* until the assistant (A5) can show proposals in its replies.
 - **Not yet:** nothing produces AI suggestions until A4 ("Suggest topics"); the page shows Inbox suggestions until then.
+
+## 11. What A4 built (2026-12-14)
+
+- **Where the code is:** `src/modules/topic-suggestions/` (prompts, request builders, checks, actions, the in-context card). Decision record: ADR-045.
+- **Data:** `AIFeature` values `TOPIC_SUGGESTION` and `TOPIC_MATCH` (migration `ai_topic_features`). Results are A3 `SuggestedAction` rows with the space, course or Library entry as source; no new table.
+- **Pages:** a "Topic suggestions" card on Learning Space and course pages, a "Matching topics" card on Library entries (both only when AI is set up on the server; "AI is off" with a link otherwise). Accept and Dismiss there return to the same page. The topic outline shows the AI label on topics added from a suggestion until they are renamed.
+- **Also:** `/privacy` and the landing page now say what these requests send and that summaries and topic suggestions exist; the scripted provider answers topic and match requests with real quotes so development and e2e run the whole path without a key.
+- **Not yet:** subtopic suggestions (topics are proposed at the top level); suggestions from journal entries' text.

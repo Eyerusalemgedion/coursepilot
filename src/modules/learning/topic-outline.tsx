@@ -6,11 +6,13 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { UNDERSTANDING_LEVELS, type UnderstandingLevel } from "@/lib/learning-spaces";
 import { deleteTopicAction } from "./actions";
 import { AddTopicForm, RenameTopicForm, UnderstandingForm } from "./forms";
+import { AIBadge } from "@/components/ai-badge";
 import { UnderstandingBadge } from "./parts";
 
 // The topic outline card, shared by Learning Space pages (L2) and course pages (L3).
 
-type TopicRow = { id: string; name: string; understanding: UnderstandingLevel };
+// `origin: "AI"`: added from an AI suggestion and not renamed since (A4); shown with the AI label.
+type TopicRow = { id: string; name: string; understanding: UnderstandingLevel; origin?: "USER" | "AI" };
 type OutlineTopic = TopicRow & { children: TopicRow[] };
 
 const small = "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-surface-muted hover:text-foreground";
@@ -21,6 +23,7 @@ function TopicItem({ topic, isSub }: { topic: TopicRow; isSub?: boolean }) {
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="flex min-w-0 flex-wrap items-center gap-2">
           <span className={isSub ? "text-sm" : "font-medium"}>{topic.name}</span>
+          {topic.origin === "AI" && <AIBadge srLabel="Suggested by AI" />}
           <UnderstandingBadge level={topic.understanding} />
         </p>
         <div className="flex flex-wrap items-center gap-1">

@@ -395,6 +395,26 @@ export async function listSuggestions(userId: string, now = new Date()) {
   return { pending: p, doneByAI: d, failed: f, recent: r };
 }
 
+/**
+ * Suggestions shown in context (A4): the ones waiting that came from this
+ * space, course or Library entry, and the links AI added for it on its own
+ * in the last 30 days (with Undo).
+ */
+export async function listSuggestionsFor(userId: string, source: { learningSpaceId: string } | { courseId: string } | { resourceId: string }, now = new Date()) {
+  const since = new Date(now.getTime() - DONE_BY_AI_DAYS * 24 * 60 * 60 * 1000);
+  const [pending, doneByAI] = await Promise.all([
+    db.suggestedAction.findMany({ where: { userId, ...source, status: "PROPOSED" }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 50, select: viewSelect }),
+    db.suggestedAction.findMany({
+      where: { userId, ...source, autoRun: true, status: { in: ["ACCEPTED", "UNDONE"] }, executedAt: { gte: since } },
+      orderBy: [{ executedAt: "desc" }, { id: "desc" }],
+      take: 20,
+      select: viewSelect,
+    }),
+  ]);
+  const [p, d] = await Promise.all([toViews(userId, pending), toViews(userId, doneByAI)]);
+  return { pending: p, doneByAI: d };
+}
+
 export async function countPendingSuggestions(userId: string) {
   return db.suggestedAction.count({ where: { userId, status: "PROPOSED" } });
 }

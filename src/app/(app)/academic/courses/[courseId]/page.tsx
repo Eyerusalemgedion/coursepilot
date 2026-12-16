@@ -26,6 +26,9 @@ import { ResourcesCard } from "@/modules/library/resources-card";
 import { listResourcesFor } from "@/modules/library/service";
 import { JournalCard } from "@/modules/journal/journal-card";
 import { recentActivities } from "@/modules/journal/service";
+import { getAIStatus } from "@/modules/ai/service";
+import { listSuggestionsFor } from "@/modules/suggestions/service";
+import { AISuggestionsCard } from "@/modules/topic-suggestions/ai-suggestions-card";
 import { requireUser } from "@/server/session";
 
 export async function generateMetadata({ params }: PageProps<"/academic/courses/[courseId]">): Promise<Metadata> {
@@ -37,7 +40,7 @@ export async function generateMetadata({ params }: PageProps<"/academic/courses/
 export default async function CoursePage({ params }: PageProps<"/academic/courses/[courseId]">) {
   const user = await requireUser();
   const { courseId } = await params;
-  const [course, profile, impact, topics, spaces, resources, activities] = await Promise.all([
+  const [course, profile, impact, topics, spaces, resources, activities, ai, suggestions] = await Promise.all([
     getCourse(user.id, courseId),
     getProfile(user.id),
     getDropImpact(user.id, courseId),
@@ -45,6 +48,8 @@ export default async function CoursePage({ params }: PageProps<"/academic/course
     listCourseSpaces(user.id, courseId),
     listResourcesFor(user.id, { kind: "course", id: courseId }),
     recentActivities(user.id, { course: courseId }),
+    getAIStatus(user.id),
+    listSuggestionsFor(user.id, { courseId }),
   ]);
   // Another user's course looks exactly like one that doesn't exist.
   if (!course || !impact) notFound();
@@ -174,6 +179,9 @@ export default async function CoursePage({ params }: PageProps<"/academic/course
           description="What this course covers. Set how well you understand each topic; CoursePilot never changes it for you."
           emptyMessage='No topics yet. Add the course&apos;s main units, like "Sorting" or "Linked lists", then subtopics under them.'
         />
+        {ai.configured && (
+          <AISuggestionsCard mode="topics" scope={{ kind: "course", id: course.id }} aiEnabled={ai.enabled} returnTo={`/academic/courses/${course.id}`} suggestions={suggestions} />
+        )}
         <ResourcesCard items={resources} addHref={`/library/new?course=${course.id}`} what="course" />
         <JournalCard items={activities} scope={{ kind: "course", id: course.id }} timeZone={profile.timezone} />
         <Card title="Linked Learning Spaces" description="Your own learning that relates to this course. Link a space from its page.">
